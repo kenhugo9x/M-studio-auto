@@ -1,0 +1,109 @@
+// Offline-first: tải sẵn toàn bộ vỏ app, sau đó đọc từ bộ nhớ đệm.
+// Tăng VERSION mỗi khi phát hành để người dùng nhận bản mới.
+const VERSION = 'm-studio-0.2.0';
+const SHELL = [
+  './',
+  'assets/demo/clip-a.webm',
+  'assets/demo/clip-b.webm',
+  'assets/demo/clip-c.webm',
+  'assets/demo/music-120bpm.mp3',
+  'assets/demo/photo-d.jpg',
+  'assets/fonts/be-vietnam-pro-latin-400-normal.woff2',
+  'assets/fonts/be-vietnam-pro-latin-600-normal.woff2',
+  'assets/fonts/be-vietnam-pro-latin-800-italic.woff2',
+  'assets/fonts/be-vietnam-pro-vietnamese-400-normal.woff2',
+  'assets/fonts/be-vietnam-pro-vietnamese-600-normal.woff2',
+  'assets/fonts/be-vietnam-pro-vietnamese-800-italic.woff2',
+  'assets/icons/emblem.webp',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+  'assets/icons/mark-192.png',
+  'assets/icons/maskable-192.png',
+  'assets/icons/maskable-512.png',
+  'assets/icons/mini-32.png',
+  'assets/icons/mini-48.png',
+  'assets/icons/mini-96.png',
+  'assets/icons/mini-maskable-192.png',
+  'index.html',
+  'manifest.json',
+  'schema/project.sample.json',
+  'schema/project.schema.json',
+  'src/app/owner.js',
+  'src/app/store.js',
+  'src/app/version.js',
+  'src/core/animation/keyframes.js',
+  'src/core/cache/hash.js',
+  'src/core/project/migrate.js',
+  'src/core/project/validate.js',
+  'src/core/timeline/edit.js',
+  'src/core/timeline/source.js',
+  'src/core/timeline/time.js',
+  'src/main.js',
+  'src/media/import.js',
+  'src/media/thumbs.js',
+  'src/preview/player.js',
+  'src/render/compositor.js',
+  'src/render/transitions.js',
+  'src/render/watermark.js',
+  'src/storage/db.js',
+  'src/storage/files.js',
+  'src/ui/about.js',
+  'src/ui/dom.js',
+  'src/ui/report.js',
+  'src/ui/tabs/audio.js',
+  'src/ui/tabs/edit.js',
+  'src/ui/tabs/export.js',
+  'src/ui/tabs/vfx.js',
+  'src/ui/timeline/timeline.js',
+  'styles/components.css',
+  'styles/layout.css',
+  'styles/tokens.css',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(VERSION)
+      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('m-studio-') && k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
+  event.respondWith(respond(request));
+});
+
+async function respond(request) {
+  const cache = await caches.open(VERSION);
+  const hit = await cache.match(request.mode === 'navigate' ? './' : request, { ignoreSearch: true });
+  if (!hit) return fetch(request);
+  const range = request.headers.get('range');
+  return range ? slice(hit, range) : hit;
+}
+
+// Thẻ video và audio xin từng khúc; bộ nhớ đệm chỉ giữ bản đầy đủ nên phải tự cắt.
+async function slice(response, range) {
+  const body = await response.blob();
+  const [, from, to] = /bytes=(\d*)-(\d*)/.exec(range) ?? [];
+  const start = from ? Number(from) : Math.max(0, body.size - Number(to));
+  const end = from && to ? Math.min(Number(to), body.size - 1) : body.size - 1;
+  if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${body.size}` } });
+  return new Response(body.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      'Content-Type': response.headers.get('Content-Type') ?? '',
+      'Content-Range': `bytes ${start}-${end}/${body.size}`,
+      'Content-Length': String(end - start + 1),
+      'Accept-Ranges': 'bytes',
+    },
+  });
+}

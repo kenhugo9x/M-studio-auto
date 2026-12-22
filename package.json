@@ -1,0 +1,11 @@
+{
+  "name": "m-studio-auto",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "M-Studio Auto: ứng dụng dựng video PWA cho Android và Windows",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8080"
+  }
+}

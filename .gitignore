@@ -1,0 +1,8 @@
+# Khóa chủ sở hữu: không bao giờ đưa lên repo
+khoa-chu-so-huu*
+m-studio-owner/
+*.key
+
+node_modules/
+*.zip
+.DS_Store

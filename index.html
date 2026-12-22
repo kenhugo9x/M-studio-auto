@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>M-Studio Auto</title>
+  <meta name="claude:search" content="Trình dựng video tiếng Việt chạy trong trình duyệt. Người dùng thêm video, ảnh và nhạc, xem trước, cắt, đổi chỗ và tách đoạn trên timeline bám theo nhịp nhạc. Giao diện tối, vàng kim, bốn tab Edit, VFX/Color, Audio, Export.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0B0D">
+  <meta name="description" content="Dựng video khớp nhịp nhạc ngay trên máy, không cần mạng.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icons/mini-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="assets/icons/mini-96.png" sizes="96x96" type="image/png">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+</head>
+<body>
+  <div id="splash" role="status" aria-label="Đang mở M-Studio Auto">
+    <img src="assets/icons/emblem.webp" width="795" height="585" alt="">
+    <p class="wordmark"><span class="silver">M-STUDIO</span> <span class="gold">AUTO</span></p>
+    <p id="splash-note">Đang mở dự án</p>
+  </div>
+
+  <div id="app">
+    <header id="top">
+      <button id="about-open" type="button" aria-label="Giới thiệu M-Studio Auto"><img src="assets/icons/mark-192.png" width="34" height="34" alt=""></button>
+      <h1 class="wordmark"><span class="silver">M-STUDIO</span> <span class="gold">AUTO</span></h1>
+      <button id="undo" class="icon" type="button" aria-label="Hoàn tác"></button>
+      <button id="redo" class="icon" type="button" aria-label="Làm lại"></button>
+      <div class="switch" role="group" aria-label="Chế độ giao diện">
+        <button id="mode-simple" type="button">Simple</button>
+        <button id="mode-pro" type="button">Pro</button>
+      </div>
+    </header>
+
+    <section id="preview" aria-label="Xem trước">
+      <div id="stage"><canvas id="screen" width="540" height="960"></canvas></div>
+      <button id="sync" type="button"></button>
+    </section>
+
+    <div id="transport" role="toolbar" aria-label="Điều khiển phát">
+      <button id="play" class="primary round" type="button" aria-label="Phát"></button>
+      <output id="clock">0:00.0 / 0:00.0</output>
+      <div id="loop" role="group" aria-label="Lặp AB">
+        <button id="loop-a" type="button">A</button>
+        <button id="loop-b" type="button">B</button>
+        <button id="loop-toggle" type="button">Lặp đoạn</button>
+      </div>
+    </div>
+
+    <section id="timeline" aria-label="Timeline"></section>
+    <section id="panel" aria-live="off"></section>
+    <nav id="tabs" role="tablist" aria-label="Quy trình"></nav>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

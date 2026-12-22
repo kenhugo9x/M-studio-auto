@@ -1,0 +1,1363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "M-Studio Auto project.json",
+  "type": "object",
+  "description": "Dự án M-Studio Auto, phiên bản 2",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "createdAt",
+    "updatedAt",
+    "revision",
+    "settings",
+    "media",
+    "beatMarkers",
+    "segments",
+    "tracks",
+    "transitions",
+    "textAnimations",
+    "overlays",
+    "effects",
+    "keyframes",
+    "easing",
+    "audioClips",
+    "lut",
+    "export"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^proj_[A-Za-z0-9_-]+$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "sampleRate",
+        "maxDurationSec",
+        "uiMode",
+        "ripple",
+        "preview"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "multipleOf": 2
+        },
+        "height": {
+          "type": "integer",
+          "multipleOf": 2
+        },
+        "fps": {
+          "enum": [
+            24,
+            25,
+            30,
+            60
+          ]
+        },
+        "sampleRate": {
+          "enum": [
+            44100,
+            48000
+          ]
+        },
+        "maxDurationSec": {
+          "const": 300
+        },
+        "uiMode": {
+          "enum": [
+            "simple",
+            "pro"
+          ]
+        },
+        "ripple": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "snapTo",
+            "maxAbsorbSec",
+            "minSegmentSec"
+          ],
+          "properties": {
+            "snapTo": {
+              "enum": [
+                "beat",
+                "downbeat"
+              ]
+            },
+            "maxAbsorbSec": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minSegmentSec": {
+              "type": "number",
+              "minimum": 0.1
+            }
+          }
+        },
+        "preview": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "proxyHeight",
+            "abLoop"
+          ],
+          "properties": {
+            "proxyHeight": {
+              "enum": [
+                360,
+                540,
+                720
+              ]
+            },
+            "abLoop": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/timeRange"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/media"
+      }
+    },
+    "beatMarkers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/beatMarker"
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/segment"
+      },
+      "minItems": 1
+    },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/track"
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/transition"
+      }
+    },
+    "textAnimations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/textAnimation"
+      }
+    },
+    "overlays": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/overlay"
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/effect"
+      }
+    },
+    "keyframes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/keyframe"
+      }
+    },
+    "easing": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/easing"
+      }
+    },
+    "audioClips": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/audioClip"
+      }
+    },
+    "lut": {
+      "type": "object",
+      "description": "LUT dùng chung",
+      "additionalProperties": false,
+      "required": [
+        "globalLutId",
+        "globalIntensity",
+        "items"
+      ],
+      "properties": {
+        "globalLutId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^lut_[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "globalIntensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "format",
+              "size",
+              "path"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^lut_[A-Za-z0-9_-]+$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "format": {
+                "const": "cube"
+              },
+              "size": {
+                "enum": [
+                  17,
+                  33,
+                  65
+                ]
+              },
+              "path": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "export": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine",
+        "container",
+        "videoCodec",
+        "videoBitrate",
+        "audioCodec",
+        "audioBitrate",
+        "watermark"
+      ],
+      "properties": {
+        "engine": {
+          "enum": [
+            "auto",
+            "webcodecs",
+            "ffmpegWasm",
+            "nativeWorker"
+          ]
+        },
+        "container": {
+          "enum": [
+            "mp4",
+            "webm"
+          ]
+        },
+        "videoCodec": {
+          "type": "string"
+        },
+        "videoBitrate": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "audioCodec": {
+          "type": "string"
+        },
+        "audioBitrate": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "watermark": {
+          "type": "object",
+          "description": "Luôn có trong dự án. Quyền tắt (ownerNoWatermark) lưu theo máy, không nằm ở đây",
+          "additionalProperties": false,
+          "required": [
+            "style",
+            "corner",
+            "opacity"
+          ],
+          "properties": {
+            "style": {
+              "enum": [
+                "mark",
+                "text"
+              ]
+            },
+            "corner": {
+              "enum": [
+                "topLeft",
+                "topRight",
+                "bottomLeft",
+                "bottomRight"
+              ]
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0.25,
+              "maximum": 0.35
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "timeRange": {
+      "type": "object",
+      "description": "Giây. Mốc 0 do đối tượng chứa nó quy định.",
+      "additionalProperties": false,
+      "required": [
+        "startSec",
+        "endSec"
+      ],
+      "properties": {
+        "startSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "endSec": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "layerRange": {
+      "type": "object",
+      "description": "Giây, tính từ đầu segment. Có thể âm hoặc vượt độ dài segment; phần nằm ngoài không hiển thị.",
+      "additionalProperties": false,
+      "required": [
+        "startSec",
+        "endSec"
+      ],
+      "properties": {
+        "startSec": {
+          "type": "number"
+        },
+        "endSec": {
+          "type": "number"
+        }
+      }
+    },
+    "vec2": {
+      "type": "object",
+      "description": "Tọa độ chuẩn hóa 0..1 theo khung hình",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "description": "renderHash là hash nội dung lúc render; chunkPath nằm trong OPFS",
+      "additionalProperties": false,
+      "required": [
+        "renderHash",
+        "chunkPath"
+      ],
+      "properties": {
+        "renderHash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chunkPath": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "animPhase": {
+      "type": "object",
+      "description": "Pha vào/ra của chữ",
+      "additionalProperties": false,
+      "required": [
+        "preset",
+        "durationSec",
+        "easingId"
+      ],
+      "properties": {
+        "preset": {
+          "enum": [
+            "none",
+            "fade",
+            "slideUp",
+            "pop",
+            "typewriter",
+            "bounce"
+          ]
+        },
+        "durationSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "easingId": {
+          "type": "string",
+          "pattern": "^ease_[A-Za-z0-9_-]+$"
+        }
+      }
+    },
+    "transform": {
+      "type": "object",
+      "description": "Giá trị tĩnh; keyframes ghi đè khi có",
+      "additionalProperties": false,
+      "required": [
+        "position",
+        "scale",
+        "rotation",
+        "opacity"
+      ],
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/vec2"
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "description": "Tệp gốc và proxy",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "mimeType",
+        "path",
+        "sizeBytes",
+        "sha256",
+        "durationSec",
+        "width",
+        "height",
+        "hasAudio",
+        "proxy"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^media_[A-Za-z0-9_-]+$"
+        },
+        "kind": {
+          "enum": [
+            "video",
+            "image",
+            "audio"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "durationSec": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hasAudio": {
+          "type": "boolean"
+        },
+        "proxy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "path",
+            "height"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "none",
+                "building",
+                "ready",
+                "failed"
+              ]
+            },
+            "path": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "height": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "beatMarker": {
+      "type": "object",
+      "description": "Mốc nhịp theo timeline",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "timeSec",
+        "strength",
+        "isDownbeat",
+        "origin",
+        "audioClipId"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^beat_[A-Za-z0-9_-]+$"
+        },
+        "timeSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "isDownbeat": {
+          "type": "boolean"
+        },
+        "origin": {
+          "enum": [
+            "auto",
+            "manual"
+          ]
+        },
+        "audioClipId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^audio_[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "segment": {
+      "type": "object",
+      "description": "Một đoạn trên track video chính; thứ tự trong mảng là thứ tự phát",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "timeRange",
+        "anchorBeatId",
+        "lockSync",
+        "syncOffsetSec",
+        "swapGroup",
+        "cacheStatus",
+        "cache",
+        "source",
+        "transform",
+        "lutOverride"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^seg_[A-Za-z0-9_-]+$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "timeRange": {
+          "$ref": "#/$defs/timeRange",
+          "description": "Vị trí trên TIMELINE. Các segment nối liền nhau, không hở, không chồng."
+        },
+        "anchorBeatId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^beat_[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Beat mà ĐIỂM ĐẦU segment bám vào"
+        },
+        "lockSync": {
+          "type": "boolean",
+          "description": "true: điểm đầu đứng tại anchorBeatId + syncOffsetSec"
+        },
+        "syncOffsetSec": {
+          "type": "number",
+          "description": "Độ lệch so với anchorBeatId do người dùng chọn bằng nút Chính xác. 0: đúng beat"
+        },
+        "swapGroup": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Nhãn gợi ý các đoạn nên đổi chỗ cho nhau. Hoán đổi luôn theo ô nhịp và chỉ làm dirty hai đoạn được đổi."
+        },
+        "cacheStatus": {
+          "enum": [
+            "clean",
+            "dirty",
+            "rendering"
+          ]
+        },
+        "cache": {
+          "$ref": "#/$defs/cache"
+        },
+        "source": {
+          "type": "object",
+          "description": "Điểm cắt trong FILE GỐC. Độ dài timeline = (outSec - inSec) / speed + freezeTailSec",
+          "additionalProperties": false,
+          "required": [
+            "mediaId",
+            "inSec",
+            "outSec",
+            "speed",
+            "freezeTailSec",
+            "fit",
+            "volume",
+            "muted"
+          ],
+          "properties": {
+            "mediaId": {
+              "type": "string",
+              "pattern": "^media_[A-Za-z0-9_-]+$"
+            },
+            "inSec": {
+              "type": "number",
+              "minimum": 0
+            },
+            "outSec": {
+              "type": "number",
+              "minimum": 0
+            },
+            "speed": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 10
+            },
+            "freezeTailSec": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fit": {
+              "enum": [
+                "cover",
+                "contain"
+              ]
+            },
+            "volume": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "muted": {
+              "type": "boolean"
+            }
+          }
+        },
+        "transform": {
+          "$ref": "#/$defs/transform"
+        },
+        "lutOverride": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "lutId",
+                "intensity"
+              ],
+              "properties": {
+                "lutId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^lut_[A-Za-z0-9_-]+$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "intensity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null: dùng LUT toàn dự án. lutId null: tắt LUT ở đoạn này."
+        }
+      }
+    },
+    "track": {
+      "type": "object",
+      "description": "itemIds trỏ tới segments, overlays, textAnimations, effects hoặc audioClips theo type",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "name",
+        "order",
+        "locked",
+        "hidden",
+        "muted",
+        "itemIds"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^track_[A-Za-z0-9_-]+$"
+        },
+        "type": {
+          "enum": [
+            "video",
+            "overlay",
+            "text",
+            "effect",
+            "audio"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "itemIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "transition": {
+      "type": "object",
+      "description": "Nằm giữa điểm cắt, không làm đổi độ dài timeline. from null: mở đầu; to null: kết thúc",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "fromSegmentId",
+        "toSegmentId",
+        "type",
+        "durationSec",
+        "easingId",
+        "params",
+        "cacheStatus",
+        "cache"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^trans_[A-Za-z0-9_-]+$"
+        },
+        "fromSegmentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^seg_[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "toSegmentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^seg_[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "enum": [
+            "fade",
+            "dissolve",
+            "slide",
+            "zoom",
+            "whip",
+            "glitch",
+            "lightLeak"
+          ]
+        },
+        "durationSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "easingId": {
+          "type": "string",
+          "pattern": "^ease_[A-Za-z0-9_-]+$"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ]
+          }
+        },
+        "cacheStatus": {
+          "enum": [
+            "clean",
+            "dirty",
+            "rendering"
+          ]
+        },
+        "cache": {
+          "$ref": "#/$defs/cache"
+        }
+      }
+    },
+    "textAnimation": {
+      "type": "object",
+      "description": "segmentId có giá trị: timeRange tính từ đầu segment. null: tính theo timeline",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "segmentId",
+        "timeRange",
+        "kind",
+        "text",
+        "words",
+        "style",
+        "transform",
+        "enter",
+        "exit"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^text_[A-Za-z0-9_-]+$"
+        },
+        "segmentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^seg_[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeRange": {
+          "$ref": "#/$defs/layerRange"
+        },
+        "kind": {
+          "enum": [
+            "title",
+            "subtitle"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Thời gian tính từ đầu khối chữ",
+            "additionalProperties": false,
+            "required": [
+              "text",
+              "startSec",
+              "endSec"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "startSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endSec": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "style": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fontFamily",
+            "sizePx",
+            "color",
+            "strokeColor",
+            "strokePx",
+            "align"
+          ],
+          "properties": {
+            "fontFamily": {
+              "type": "string"
+            },
+            "sizePx": {
+              "type": "number",
+              "minimum": 1
+            },
+            "color": {
+              "type": "string"
+            },
+            "strokeColor": {
+              "type": "string"
+            },
+            "strokePx": {
+              "type": "number",
+              "minimum": 0
+            },
+            "align": {
+              "enum": [
+                "left",
+                "center",
+                "right"
+              ]
+            }
+          }
+        },
+        "transform": {
+          "$ref": "#/$defs/transform"
+        },
+        "enter": {
+          "$ref": "#/$defs/animPhase"
+        },
+        "exit": {
+          "$ref": "#/$defs/animPhase"
+        }
+      }
+    },
+    "overlay": {
+      "type": "object",
+      "description": "Ảnh/video chồng lên hình; quy tắc thời gian như textAnimation",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "segmentId",
+        "timeRange",
+        "mediaId",
+        "sourceInSec",
+        "transform",
+        "blendMode"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^overlay_[A-Za-z0-9_-]+$"
+        },
+        "segmentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^seg_[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeRange": {
+          "$ref": "#/$defs/layerRange"
+        },
+        "mediaId": {
+          "type": "string",
+          "pattern": "^media_[A-Za-z0-9_-]+$"
+        },
+        "sourceInSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "transform": {
+          "$ref": "#/$defs/transform"
+        },
+        "blendMode": {
+          "enum": [
+            "normal",
+            "screen",
+            "multiply",
+            "add"
+          ]
+        }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "description": "Quy tắc thời gian như textAnimation",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "segmentId",
+        "timeRange",
+        "type",
+        "presetId",
+        "params",
+        "beatReactive",
+        "seed"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^fx_[A-Za-z0-9_-]+$"
+        },
+        "segmentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^seg_[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeRange": {
+          "$ref": "#/$defs/layerRange"
+        },
+        "type": {
+          "enum": [
+            "glow",
+            "blur",
+            "lightLeak",
+            "filmGrain",
+            "particles"
+          ]
+        },
+        "presetId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ]
+          }
+        },
+        "beatReactive": {
+          "type": "boolean"
+        },
+        "seed": {
+          "type": "integer"
+        }
+      }
+    },
+    "keyframe": {
+      "type": "object",
+      "description": "timeSec tính từ đầu đối tượng đích; easingId áp cho quãng tới keyframe kế tiếp",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "targetId",
+        "property",
+        "timeSec",
+        "value",
+        "easingId"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^kf_[A-Za-z0-9_-]+$"
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "property": {
+          "enum": [
+            "position.x",
+            "position.y",
+            "scale",
+            "rotation",
+            "opacity"
+          ]
+        },
+        "timeSec": {
+          "type": "number"
+        },
+        "value": {
+          "type": "number"
+        },
+        "easingId": {
+          "type": "string",
+          "pattern": "^ease_[A-Za-z0-9_-]+$"
+        }
+      }
+    },
+    "easing": {
+      "type": "object",
+      "description": "cubicBezier dùng points [x1,y1,x2,y2]; đồ thị Velocity là đạo hàm của đường này",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "type",
+        "points"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ease_[A-Za-z0-9_-]+$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "linear",
+            "hold",
+            "cubicBezier"
+          ]
+        },
+        "points": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "audioClip": {
+      "type": "object",
+      "description": "Nhạc/thu âm. segmentId null: cố định theo timeline, không bị ripple",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "segmentId",
+        "timeRange",
+        "mediaId",
+        "sourceInSec",
+        "volume",
+        "fadeInSec",
+        "fadeOutSec",
+        "role"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^audio_[A-Za-z0-9_-]+$"
+        },
+        "segmentId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^seg_[A-Za-z0-9_-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeRange": {
+          "$ref": "#/$defs/timeRange"
+        },
+        "mediaId": {
+          "type": "string",
+          "pattern": "^media_[A-Za-z0-9_-]+$"
+        },
+        "sourceInSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "volume": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "fadeInSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fadeOutSec": {
+          "type": "number",
+          "minimum": 0
+        },
+        "role": {
+          "enum": [
+            "music",
+            "voice",
+            "sfx"
+          ]
+        }
+      }
+    }
+  }
+}
