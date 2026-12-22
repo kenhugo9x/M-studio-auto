@@ -1,6 +1,7 @@
 // Timeline: chạm để chọn, kéo mép để đổi độ dài, giữ rồi kéo để hoán đổi hai đoạn.
 import { resizeSegment, snappedEnd, swapSegments } from '../../core/timeline/edit.js';
 import { duration, mediaOf, snapFrame, totalDuration } from '../../core/timeline/time.js';
+import { EFFECTS } from '../../render/effect-spec.js';
 import { thumbnail } from '../../media/thumbs.js';
 import { el, formatLength, formatOffset, formatTime, icon } from '../dom.js';
 import { describe } from '../report.js';
@@ -150,14 +151,20 @@ export class Timeline {
     const p = this.project;
     const row = el('div', { className: 'track', title: track.name });
     const items = [...p.textAnimations, ...p.overlays, ...p.effects, ...p.audioClips];
+    const grouped = new Set();
     for (const id of track.itemIds) {
       const item = items.find((x) => x.id === id);
+      // Các hiệu ứng phủ cả đoạn trùng khít nhau nên gộp thành một thanh ghi đủ tên.
+      const isFull = (x) => x.segmentId === item.segmentId && x.timeRange.endSec - x.timeRange.startSec >= 599;
+      const stack = track.type === 'effect' && isFull(item) ? p.effects.filter(isFull) : null;
+      if (stack && grouped.has(item.segmentId)) continue;
+      if (stack) grouped.add(item.segmentId);
       const owner = p.segments.find((s) => s.id === item.segmentId);
       const base = owner?.timeRange.startSec ?? 0;
       const from = base + Math.max(owner ? 0 : -Infinity, item.timeRange.startSec);
       const to = Math.min(owner?.timeRange.endSec ?? totalDuration(p), base + item.timeRange.endSec);
       if (to <= from) continue;
-      const label = item.text ?? item.presetId ?? item.type ?? mediaOf(p, item.mediaId)?.name ?? track.name;
+      const label = stack?.map((x) => EFFECTS[x.type].name).join(', ') ?? item.text ?? EFFECTS[item.type]?.name ?? mediaOf(p, item.mediaId)?.name ?? track.name;
       row.append(el('div', {
         className: `clip ${track.type}`, textContent: label,
         style: { left: `${this.x(from)}px`, width: `${(to - from) * this.pps - 1}px` },

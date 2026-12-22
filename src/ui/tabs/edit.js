@@ -29,7 +29,7 @@ export function filePicker(label, accept, multiple, onFiles, className = '') {
   return el('span', {}, el('button', { type: 'button', className, textContent: label, onclick: () => input.click() }), input);
 }
 
-export function editTab({ store, player }) {
+export function editTab({ store, player, showAuto }) {
   const p = store.project;
   const seg = store.selected;
   const index = p.segments.indexOf(seg);
@@ -37,7 +37,7 @@ export function editTab({ store, player }) {
   const off = index > 0 && seg.lockSync && seg.syncOffsetSec !== 0;
   const isSample = p.id === 'proj_demo';
 
-  const addMedia = filePicker(isSample ? 'Dùng video, ảnh của bạn' : 'Thêm video, ảnh', 'video/*,image/*', true, async (files) => {
+  const addMedia = filePicker(isSample ? 'Tự dựng tay' : 'Thêm video, ảnh', 'video/*,image/*', true, async (files) => {
     const items = await readFiles(files, ['video', 'image']);
     if (!items.length) return;
     const report = store.edit((project) => {
@@ -46,7 +46,7 @@ export function editTab({ store, player }) {
       return result;
     }, () => `Đã thêm ${items.length} tệp.`);
     if (report && isSample) player.seek(0);
-  }, isSample ? 'primary' : '');
+  });
 
   const length = el('input', {
     id: 'seg-length', type: 'number', min: 0.1, max: 300, step: 0.1, inputMode: 'decimal', value: Number(duration(seg).toFixed(2)),
@@ -66,9 +66,8 @@ export function editTab({ store, player }) {
   type.onchange = () => store.edit((project) => setTransition(project, seg.id, type.value, enter?.durationSec || 0.4), describe);
 
   return [
-    el('div', { className: 'row head' },
-      el('h2', { textContent: off ? `${seg.name} lệch ${formatOffset(seg.syncOffsetSec)}` : seg.name, className: off ? 'warn' : '' }),
-      addMedia),
+    el('div', { className: 'row' }, el('button', { id: 'auto-open', type: 'button', className: 'primary', textContent: '1-Tap Auto', onclick: showAuto }), addMedia),
+    el('h2', { textContent: off ? `${seg.name} lệch ${formatOffset(seg.syncOffsetSec)}` : seg.name, className: off ? 'warn' : '' }),
     el('form', { className: 'row', onsubmit: applyLength },
       el('label', {}, store.exact ? 'Độ dài chính xác (giây)' : 'Độ dài, bám beat (giây)', length),
       el('button', { type: 'submit', textContent: 'Áp dụng' }),

@@ -10,6 +10,7 @@ import { Store } from './app/store.js';
 import { Player } from './preview/player.js';
 import { Timeline } from './ui/timeline/timeline.js';
 import { $, el, formatOffset, formatTime, icon, toast } from './ui/dom.js';
+import { openAuto } from './ui/auto.js';
 import { openAbout } from './ui/about.js';
 import { editTab } from './ui/tabs/edit.js';
 import { vfxTab } from './ui/tabs/vfx.js';
@@ -28,7 +29,7 @@ async function openProject(schema) {
     for (const item of [...saved.segments, ...saved.transitions]) {
       if (item.cacheStatus === 'rendering') item.cacheStatus = 'dirty';
     }
-    await removeUnusedFiles(new Set(saved.media.map((m) => m.id)));
+    await removeUnusedFiles(new Set([...saved.media, ...saved.lut.items].map((m) => m.id)));
     return saved;
   }
   return (await fetch('schema/project.sample.json')).json();
@@ -49,7 +50,8 @@ async function start() {
   refreshCacheStatus(project);
   const store = new Store(project);
   const player = new Player($('screen'), store);
-  const context = { store, player, schema };
+  const templates = await (await fetch('assets/presets/templates.json')).json();
+  const context = { store, player, schema, templates };
   let loopStart = null;
 
   $('undo').append(icon('undo'));
@@ -70,6 +72,7 @@ async function start() {
     setWatermarkOn(!owner.ownerNoWatermark);
     store.recheckCache();
   });
+  context.showAuto = () => openAuto(context);
   $('about-open').onclick = context.showAbout;
 
   $('play').onclick = () => player.toggle();
@@ -139,6 +142,10 @@ async function start() {
 
   const timeline = new Timeline($('timeline'), store, player);
   store.addEventListener('change', ({ detail }) => {
+    if (detail === 'peek') {
+      player.draw();
+      return;
+    }
     const had = player.watermark;
     syncWatermark();
     if (detail === 'project') player.refresh();
@@ -186,6 +193,7 @@ async function start() {
   renderShell();
   renderPanel();
   renderPlay();
+  player.loadLuts();
   player.draw();
   await new Promise((resolve) => setTimeout(resolve, Math.max(0, MIN_SPLASH_MS - (performance.now() - began))));
   $('splash').classList.add('done');

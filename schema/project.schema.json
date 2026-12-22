@@ -263,11 +263,9 @@
                 "const": "cube"
               },
               "size": {
-                "enum": [
-                  17,
-                  33,
-                  65
-                ]
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 65
               },
               "path": {
                 "type": "string"

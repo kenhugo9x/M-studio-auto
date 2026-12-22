@@ -1,6 +1,7 @@
 // Ghép một khung hình tại thời điểm bất kỳ. Preview và bộ xuất dùng chung lớp này.
 import { activeSegmentIndex, duration, mediaOf } from '../core/timeline/time.js';
 import { ease, easingOf, transformAt } from '../core/animation/keyframes.js';
+import { lookAt } from './look.js';
 import { mix } from './transitions.js';
 import { drawWatermark } from './watermark.js';
 
@@ -37,8 +38,10 @@ export function sceneAt(p, t) {
 
 export class Compositor {
   // `frameOf(media, seg)` trả về ảnh hoặc video đang ở đúng khung hình, hay null khi chưa sẵn sàng.
-  constructor(frameOf) {
+  // `effects` là lớp WebGL2; thiếu nó thì hình vẫn hiện nhưng không có hiệu ứng và LUT.
+  constructor(frameOf, effects = null) {
     this.frameOf = frameOf;
+    this.effects = effects;
     this.buffers = [new OffscreenCanvas(2, 2), new OffscreenCanvas(2, 2), new OffscreenCanvas(2, 2)];
   }
 
@@ -79,12 +82,27 @@ export class Compositor {
     const local = t - seg.timeRange.startSec;
     const media = mediaOf(p, seg.source.mediaId);
     const frame = this.frameOf(media, seg);
-    if (frame) this.drawPicture(ctx, frame, transformAt(p, seg, local), seg.source.fit);
+    if (frame) this.drawTreated(ctx, p, seg, frame, t);
     // Trong transition, đoạn sau hiện sớm và đoạn trước hiện muộn; chữ dừng ở biên đoạn.
     const clamped = Math.max(0, Math.min(local, duration(seg) - 1e-4));
     for (const layer of [...p.overlays, ...p.textAnimations]) {
       if (layer.segmentId === seg.id) this.drawLayer(ctx, p, layer, clamped, duration(seg));
     }
+  }
+
+  drawTreated(ctx, p, seg, frame, t) {
+    const local = t - seg.timeRange.startSec;
+    const tf = transformAt(p, seg, local);
+    const look = this.effects?.ready ? lookAt(p, seg, t) : null;
+    if (!look) {
+      this.drawPicture(ctx, frame, tf, seg.source.fit);
+      return;
+    }
+    const scratch = this.buffers[2].getContext('2d');
+    scratch.fillStyle = '#000';
+    scratch.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    this.drawPicture(scratch, frame, tf, seg.source.fit);
+    ctx.drawImage(this.effects.render(this.buffers[2], look), 0, 0);
   }
 
   drawPicture(ctx, frame, tf, fit) {

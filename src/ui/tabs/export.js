@@ -2,6 +2,7 @@ import { owner } from '../../app/owner.js';
 import { setWatermark } from '../../core/timeline/edit.js';
 import { migrateProject } from '../../core/project/migrate.js';
 import { validateProject } from '../../core/project/validate.js';
+import { runSelfTest } from '../../export/encoder-check.js';
 import { totalDuration } from '../../core/timeline/time.js';
 import { credits } from '../about.js';
 import { el, formatLength, toast } from '../dom.js';
@@ -11,6 +12,8 @@ import { fact, filePicker } from './edit.js';
 const embedded = window.self !== window.top;
 let probing;
 let installPrompt = null;
+let lastTest = null;
+let testing = false;
 
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
 
@@ -65,7 +68,40 @@ function watermarkFields(store) {
     el('p', { textContent: 'Preview đang hiện watermark đúng vị trí sẽ có trên video xuất.' }));
 }
 
-export function exportTab({ store, schema, showAbout }) {
+const minutes = (sec) => (sec < 90 ? `${Math.max(1, Math.round(sec))} giây` : `${Math.round(sec / 60)} phút`);
+
+function testRows(p) {
+  if (!lastTest) return [];
+  const { ok, reason, codec, hardware, fps, audio } = lastTest;
+  const rows = [fact('Mã hóa rồi đọc lại 60 khung', ok ? 'Đạt' : reason, ok ? 'yes' : 'no')];
+  if (ok) {
+    rows.push(
+      fact('Tốc độ mã hóa', `${Math.round(fps)} khung/giây`),
+      fact('Riêng phần mã hóa video 5 phút', `khoảng ${minutes((300 * p.settings.fps) / fps)}`),
+      fact('Kiểu mã hóa', `${codec}, ${hardware ? 'chip của máy' : 'trình duyệt tự chọn'}`));
+  }
+  rows.push(fact('Mã hóa âm thanh AAC', audio ? 'Đạt' : 'Không được', audio ? 'yes' : 'no'));
+  return rows;
+}
+
+function encoderTest(p, player) {
+  const rows = el('ul', { className: 'facts' }, ...testRows(p));
+  const button = el('button', { type: 'button', className: 'primary', textContent: testing ? 'Đang thử' : 'Thử mã hóa trên máy này', disabled: testing });
+  button.onclick = async () => {
+    player.pause();
+    testing = true;
+    button.disabled = true;
+    button.textContent = 'Đang thử';
+    lastTest = await runSelfTest(p.settings, p.export, player.canvas);
+    testing = false;
+    button.disabled = false;
+    button.textContent = 'Thử lại';
+    rows.replaceChildren(...testRows(p));
+  };
+  return [el('div', { className: 'row' }, button), rows];
+}
+
+export function exportTab({ store, player, schema, showAbout }) {
   const p = store.project;
   const dirty = p.segments.filter((s) => s.cacheStatus !== 'clean').length;
   const list = el('ul', { className: 'facts' }, fact('Đang kiểm tra', ''));
@@ -118,7 +154,8 @@ export function exportTab({ store, schema, showAbout }) {
     watermarkFields(store),
     el('h2', { textContent: 'Máy này xuất video được không' }),
     list,
-    el('p', { textContent: 'Bản khung chưa có bộ xuất video. Kết quả trên cho biết máy có chạy được WebCodecs ở giai đoạn sau hay không.' }),
+    ...encoderTest(p, player),
+    el('p', { textContent: 'Bản này chưa có bộ xuất video. Phép thử trên mã hóa hai giây hình thật, chưa tính thời gian đọc clip và dựng hiệu ứng.' }),
     credits(),
     el('div', { className: 'row center' }, el('button', { type: 'button', textContent: 'Giới thiệu', onclick: showAbout })),
   ];

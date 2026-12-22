@@ -30,6 +30,7 @@ export class Store extends EventTarget {
   // Chạy một thao tác sửa. `describe` nhận báo cáo và trả về câu thông báo.
   edit(action, describe) {
     let result;
+    this.endPeek();
     try {
       result = action(this.project);
     } catch (error) {
@@ -46,6 +47,18 @@ export class Store extends EventTarget {
     return result.report;
   }
 
+  // Xem trước khi đang kéo thanh trượt: hình đổi ngay nhưng chưa ghi vào lịch sử.
+  peek(action) {
+    this.settled ??= this.project;
+    this.project = action(this.settled).project;
+    this.emit('peek');
+  }
+
+  endPeek() {
+    if (this.settled) this.project = this.settled;
+    this.settled = null;
+  }
+
   replace(project) {
     this.project = project;
     if (!this.selected) this.selectedId = project.segments[0].id;
@@ -55,6 +68,7 @@ export class Store extends EventTarget {
   }
 
   travel(from, to) {
+    this.endPeek();
     if (!from.length) return;
     to.push(this.project);
     this.lastChanged = new Set();
@@ -83,6 +97,7 @@ export class Store extends EventTarget {
   }
 
   setSettings(change) {
+    this.endPeek();
     this.project = structuredClone(this.project);
     change(this.project.settings);
     this.save();

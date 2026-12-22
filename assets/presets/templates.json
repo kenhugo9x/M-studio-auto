@@ -1,0 +1,164 @@
+[
+  {
+    "id": "energy",
+    "name": "Năng động",
+    "beats": {
+      "low": 8,
+      "mid": 4,
+      "high": 2
+    },
+    "transitions": [
+      "whip",
+      "zoom",
+      "slide",
+      "glitch"
+    ],
+    "transitionSec": 0.26,
+    "kenBurns": 0.18,
+    "lut": "teal-orange",
+    "lutIntensity": 0.7,
+    "effects": [
+      {
+        "type": "glow",
+        "params": {
+          "intensity": 0.55,
+          "radius": 0.5
+        },
+        "beatReactive": true,
+        "when": "high"
+      }
+    ],
+    "title": {
+      "enter": "pop",
+      "exit": "fade",
+      "style": {
+        "fontFamily": "Be Vietnam Pro",
+        "sizePx": 130,
+        "color": "#F5C542",
+        "strokeColor": "#000000",
+        "strokePx": 5,
+        "align": "center"
+      }
+    }
+  },
+  {
+    "id": "cinema",
+    "name": "Điện ảnh",
+    "beats": {
+      "low": 16,
+      "mid": 8,
+      "high": 8
+    },
+    "transitions": [
+      "dissolve",
+      "fade"
+    ],
+    "transitionSec": 0.6,
+    "kenBurns": 0.1,
+    "lut": "film-fade",
+    "lutIntensity": 0.8,
+    "effects": [
+      {
+        "type": "filmGrain",
+        "params": {
+          "intensity": 0.35,
+          "size": 0.4
+        },
+        "beatReactive": false,
+        "when": "all"
+      }
+    ],
+    "title": {
+      "enter": "fade",
+      "exit": "fade",
+      "style": {
+        "fontFamily": "Be Vietnam Pro",
+        "sizePx": 110,
+        "color": "#FFFFFF",
+        "strokeColor": "#000000",
+        "strokePx": 5,
+        "align": "center"
+      }
+    }
+  },
+  {
+    "id": "memory",
+    "name": "Kỷ niệm",
+    "beats": {
+      "low": 8,
+      "mid": 8,
+      "high": 4
+    },
+    "transitions": [
+      "lightLeak",
+      "dissolve",
+      "zoom"
+    ],
+    "transitionSec": 0.5,
+    "kenBurns": 0.12,
+    "lut": "warm-gold",
+    "lutIntensity": 0.85,
+    "effects": [
+      {
+        "type": "lightLeak",
+        "params": {
+          "intensity": 0.45,
+          "speed": 0.35
+        },
+        "beatReactive": false,
+        "when": "all"
+      },
+      {
+        "type": "particles",
+        "params": {
+          "intensity": 0.4,
+          "size": 0.45,
+          "speed": 0.3
+        },
+        "beatReactive": false,
+        "when": "low"
+      }
+    ],
+    "title": {
+      "enter": "slideUp",
+      "exit": "fade",
+      "style": {
+        "fontFamily": "Be Vietnam Pro",
+        "sizePx": 120,
+        "color": "#FFFFFF",
+        "strokeColor": "#000000",
+        "strokePx": 5,
+        "align": "center"
+      }
+    }
+  },
+  {
+    "id": "clean",
+    "name": "Tối giản",
+    "beats": {
+      "low": 8,
+      "mid": 4,
+      "high": 4
+    },
+    "transitions": [
+      "dissolve"
+    ],
+    "transitionSec": 0.3,
+    "kenBurns": 0.08,
+    "lut": null,
+    "lutIntensity": 1,
+    "effects": [],
+    "title": {
+      "enter": "fade",
+      "exit": "fade",
+      "style": {
+        "fontFamily": "Be Vietnam Pro",
+        "sizePx": 110,
+        "color": "#FFFFFF",
+        "strokeColor": "#000000",
+        "strokePx": 5,
+        "align": "center"
+      }
+    }
+  }
+]

@@ -24,11 +24,16 @@ rồi thay `OWNER_KEY_SHA256` bằng kết quả của lệnh:
 
 App chạy hoàn toàn trên máy người dùng nên người sửa được mã vẫn bỏ được watermark.
 
-## Đã có trong bản 0.2.1
+## Đã có trong bản 0.3.1
 
 - Bốn tab, Simple/Pro, hoàn tác, tự lưu, chạy offline
 - Preview: phát, AB Loop, chỉ báo khớp nhịp, chữ, keyframe, chuyển cảnh
 - Watermark mặc định trong tab Export, xem trước đúng vị trí; khóa chủ sở hữu để tắt
 - Timeline: bám beat, Chính xác, hoán đổi theo ô nhịp, tách, xóa, đánh dấu đoạn cần render lại
 
-Chưa có: 1-Tap Auto, tự dò beat, proxy, bộ VFX và LUT, template và QR, bộ xuất video.
+- 1-Tap Auto với bốn phong cách trong `assets/presets/templates.json`
+- Tự dò beat, đặt BPM, gõ nhịp
+- Thử mã hóa WebCodecs trên máy đang dùng, đo tốc độ thật
+- Glow, Blur, Light Leak, Film Grain, Particles và LUT .cube trên WebGL2
+
+Chưa có: proxy, chia sẻ template và QR, bộ xuất video.

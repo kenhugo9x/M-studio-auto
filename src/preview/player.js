@@ -2,6 +2,8 @@
 import { mediaOf, totalDuration } from '../core/timeline/time.js';
 import { Clip } from './clip.js';
 import { Compositor, sceneAt, sourceTime } from '../render/compositor.js';
+import { Effects } from '../render/webgl/effects.js';
+import { parseCube } from '../core/lut/cube.js';
 import { mediaUrl } from '../storage/files.js';
 
 const MAX_VIDEOS = 3;
@@ -24,7 +26,9 @@ export class Player extends EventTarget {
     this.watermark = null;
     this.music = new Audio();
     this.musicId = null;
-    this.compositor = new Compositor((media, item) => this.frameOf(media, item));
+    this.effects = new Effects(() => this.draw());
+    this.luts = new Set();
+    this.compositor = new Compositor((media, item) => this.frameOf(media, item), this.effects);
     this.resize();
   }
 
@@ -70,6 +74,20 @@ export class Player extends EventTarget {
     entry.node.onload = () => { entry.ready = true; this.draw(); };
     entry.node.onerror = () => this.reportMissing(media);
     entry.node.src = url;
+  }
+
+  async loadLuts() {
+    for (const item of this.project.lut.items) {
+      if (this.luts.has(item.id)) continue;
+      this.luts.add(item.id);
+      const url = await mediaUrl(item);
+      if (!url) {
+        this.reportMissing(item);
+        continue;
+      }
+      this.effects.addLut(item.id, parseCube(await (await fetch(url)).text()));
+      this.draw();
+    }
   }
 
   video(media, item) {
@@ -260,6 +278,7 @@ export class Player extends EventTarget {
   // Sau khi sửa dự án: đổi khung, dừng phần thừa rồi vẽ lại tại chỗ.
   refresh() {
     this.resize();
+    this.loadLuts();
     const ids = new Set([...this.project.segments, ...this.project.overlays].map((x) => x.id));
     for (const id of [...this.videos.keys()]) if (!ids.has(id)) this.dropVideo(id);
     if (this.time > totalDuration(this.project)) this.seek(totalDuration(this.project));

@@ -15,7 +15,7 @@ export function offBeatSegments(p) {
     .map((s) => ({ id: s.id, name: s.name, offsetSec: s.syncOffsetSec }));
 }
 
-function apply(project, mutate) {
+export function apply(project, mutate) {
   const p = structuredClone(project);
   const before = snapshotHashes(project);
   const oldStart = new Map(project.segments.map((s) => [s.id, s.timeRange.startSec]));
@@ -57,7 +57,7 @@ function unlock(seg, notes) {
   notes.unlocked.push(seg.id);
 }
 
-function anchorAt(p, seg, sec) {
+export function anchorAt(p, seg, sec) {
   const beat = nearestBeat(p, sec);
   seg.anchorBeatId = beat.id;
   const offset = round(sec - snapFrame(p, beat.timeSec));
@@ -375,7 +375,7 @@ export function appendClips(project, mediaItems, { lengthSec = 4, replace = fals
   });
 }
 
-function createSegment(media, number) {
+export function createSegment(media, number) {
   return {
     id: newId('seg'), name: `Đoạn ${number}`, timeRange: { startSec: 0, endSec: 0 },
     anchorBeatId: null, lockSync: false, syncOffsetSec: 0, swapGroup: null, cacheStatus: 'dirty',
@@ -389,23 +389,23 @@ function createSegment(media, number) {
   };
 }
 
-export function setMusic(project, media) {
-  return apply(project, (p) => {
-    const old = p.audioClips.filter((c) => c.role === 'music' && c.segmentId === null);
-    const oldIds = new Set(old.map((c) => c.id));
-    const id = old[0]?.id ?? newId('audio');
-    p.audioClips = p.audioClips.filter((c) => !oldIds.has(c.id));
-    p.audioClips.push({
-      id, segmentId: null, timeRange: { startSec: 0, endSec: 0 }, mediaId: media.id,
-      sourceInSec: 0, volume: old[0]?.volume ?? 1, fadeInSec: 0, fadeOutSec: 0.8, role: 'music',
-    });
-    p.media.push(media);
-    const track = p.tracks.find((t) => t.type === 'audio');
-    track.itemIds = [...track.itemIds.filter((x) => !oldIds.has(x)), id];
-    const stale = new Set(old.map((c) => c.mediaId));
-    const used = usedMediaIds(p);
-    p.media = p.media.filter((m) => !stale.has(m.id) || used.has(m.id));
+export const setMusic = (project, media) => apply(project, (p) => placeMusic(p, media));
+
+export function placeMusic(p, media) {
+  const old = p.audioClips.filter((c) => c.role === 'music' && c.segmentId === null);
+  const oldIds = new Set(old.map((c) => c.id));
+  const id = old[0]?.id ?? newId('audio');
+  p.audioClips = p.audioClips.filter((c) => !oldIds.has(c.id));
+  p.audioClips.push({
+    id, segmentId: null, timeRange: { startSec: 0, endSec: 0 }, mediaId: media.id,
+    sourceInSec: 0, volume: old[0]?.volume ?? 1, fadeInSec: 0, fadeOutSec: 0.8, role: 'music',
   });
+  p.media.push(media);
+  const track = p.tracks.find((t) => t.type === 'audio');
+  track.itemIds = [...track.itemIds.filter((x) => !oldIds.has(x)), id];
+  const stale = new Set(old.map((c) => c.mediaId));
+  const used = usedMediaIds(p);
+  p.media = p.media.filter((m) => !stale.has(m.id) || used.has(m.id));
 }
 
 export const usedMediaIds = (p) =>
@@ -415,18 +415,27 @@ export const usedMediaIds = (p) =>
 export function setBeatGrid(project, bpm, firstBeatSec) {
   if (!(bpm >= 40 && bpm <= 240)) throw new EditError('BPM cần nằm trong khoảng 40 đến 240.');
   if (!(firstBeatSec >= 0 && firstBeatSec < 60)) throw new EditError('Beat đầu cần nằm trong khoảng 0 đến 60 giây.');
+  return setBeats(project, evenBeats(bpm, firstBeatSec, project.settings.maxDurationSec), 'manual');
+}
+
+export function evenBeats(bpm, firstBeatSec, limitSec) {
+  const beats = [];
+  for (let n = 0; firstBeatSec + (n * 60) / bpm <= limitSec; n++) {
+    beats.push({ timeSec: round(firstBeatSec + (n * 60) / bpm), strength: n % 4 === 0 ? 1 : 0.6, isDownbeat: n % 4 === 0 });
+  }
+  return beats;
+}
+
+export function placeBeats(p, beats, origin) {
+  const music = p.audioClips.find((c) => c.role === 'music' && c.segmentId === null);
+  p.beatMarkers = beats.map((b, n) => ({
+    id: `beat_${String(n).padStart(3, '0')}`, ...b, origin, audioClipId: music?.id ?? null,
+  }));
+}
+
+export function setBeats(project, beats, origin) {
   return apply(project, (p, notes) => {
-    const music = p.audioClips.find((c) => c.role === 'music' && c.segmentId === null);
-    const step = 60 / bpm;
-    const limit = p.settings.maxDurationSec;
-    p.beatMarkers = [];
-    for (let n = 0; round(firstBeatSec + n * step) <= limit; n++) {
-      p.beatMarkers.push({
-        id: `beat_${String(n).padStart(3, '0')}`, timeSec: round(firstBeatSec + n * step),
-        strength: n % 4 === 0 ? 1 : 0.6, isDownbeat: n % 4 === 0, origin: 'manual',
-        audioClipId: music?.id ?? null,
-      });
-    }
+    placeBeats(p, beats, origin);
     p.segments.forEach((seg, i) => {
       if (i === 0) {
         if (seg.lockSync) anchorFirst(p, seg, notes);
@@ -481,7 +490,7 @@ function clampTransitions(p) {
   }
 }
 
-function syncVideoTrack(p) {
+export function syncVideoTrack(p) {
   p.tracks.find((t) => t.type === 'video').itemIds = p.segments.map((s) => s.id);
 }
 
@@ -489,3 +498,65 @@ export function newId(prefix) {
   return `${prefix}_${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`;
 }
 
+
+// Hiệu ứng phủ cả đoạn dùng khoảng rất rộng để vẫn phủ kín khi đoạn đổi độ dài.
+export const FULL_RANGE = { startSec: -300, endSec: 300 };
+
+export function createEffect(segmentId, type, params, { beatReactive = false, presetId = null, seed = 1 } = {}) {
+  return { id: newId('fx'), segmentId, timeRange: { ...FULL_RANGE }, type, presetId, params: { ...params }, beatReactive, seed };
+}
+
+const effectTrack = (p) => p.tracks.find((t) => t.type === 'effect');
+
+export function addEffect(project, segmentId, type, params) {
+  return apply(project, (p) => {
+    const effect = createEffect(segmentId, type, params, { seed: p.effects.length + 1 });
+    p.effects.push(effect);
+    effectTrack(p).itemIds.push(effect.id);
+  });
+}
+
+export function updateEffect(project, id, { params, ...values }) {
+  return apply(project, (p) => {
+    const effect = p.effects.find((e) => e.id === id);
+    if (!effect) throw new EditError('Không tìm thấy hiệu ứng này.');
+    Object.assign(effect, values);
+    Object.assign(effect.params, params);
+  });
+}
+
+function dropEffects(p, test) {
+  const gone = new Set(p.effects.filter(test).map((e) => e.id));
+  p.effects = p.effects.filter((e) => !gone.has(e.id));
+  p.keyframes = p.keyframes.filter((k) => !gone.has(k.targetId));
+  effectTrack(p).itemIds = effectTrack(p).itemIds.filter((id) => !gone.has(id));
+}
+
+export const removeEffect = (project, id) => apply(project, (p) => dropEffects(p, (e) => e.id === id));
+
+export function copyEffectsToAll(project, segmentId) {
+  return apply(project, (p) => {
+    const source = p.effects.filter((e) => e.segmentId === segmentId);
+    dropEffects(p, (e) => e.segmentId !== null && e.segmentId !== segmentId);
+    for (const seg of p.segments) {
+      if (seg.id === segmentId) continue;
+      for (const effect of source) {
+        const copy = { ...structuredClone(effect), id: newId('fx'), segmentId: seg.id };
+        p.effects.push(copy);
+        effectTrack(p).itemIds.push(copy.id);
+      }
+    }
+  });
+}
+
+export function setGlobalLut(project, { item, id, intensity }) {
+  return apply(project, (p) => {
+    if (item && !p.lut.items.some((x) => x.id === item.id)) p.lut.items.push(item);
+    if (id !== undefined) p.lut.globalLutId = id;
+    if (intensity !== undefined) p.lut.globalIntensity = intensity;
+  });
+}
+
+export function setLutOverride(project, segmentId, override) {
+  return apply(project, (p) => { p.segments[segmentAt(p, segmentId)].lutOverride = override; });
+}

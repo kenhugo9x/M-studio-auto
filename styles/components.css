@@ -108,6 +108,16 @@ input[type="range"] { accent-color: var(--gold); padding: 0; border: 0; backgrou
 #tl-loop { position: absolute; top: 0; height: 26px; background: #F5C54240; border-inline: 2px solid var(--gold); pointer-events: none; }
 
 #about-open { background: none; border: 0; padding: 0; min-height: 40px; display: grid; place-items: center; flex: none; }
+#auto { width: min(94vw, 440px); max-height: 92dvh; overflow-y: auto; background: var(--panel); color: var(--ink); border: 1.5px solid var(--gold-deep); border-radius: var(--radius); padding: 18px; }
+#auto::backdrop { background: #000000B3; }
+#auto > * + * { margin-top: 10px; }
+#auto h2 { font-size: 20px; }
+#auto > button { width: 100%; }
+#auto > span, #auto > span button { display: block; width: 100%; }
+#auto .row { margin-bottom: 0; }
+.muted { overflow-wrap: anywhere; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.choices button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 #about { width: min(92vw, 400px); max-height: 92dvh; overflow-y: auto; background: var(--panel); color: var(--ink); border: 1.5px solid var(--gold-deep); border-radius: var(--radius); padding: 20px; text-align: center; }
 #about::backdrop { background: #000000B3; }
 #about img { width: 62%; height: auto; mix-blend-mode: lighten; }
