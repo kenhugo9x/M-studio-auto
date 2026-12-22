@@ -89,8 +89,8 @@ export class Compositor {
 
   drawPicture(ctx, frame, tf, fit) {
     const { width: w, height: h } = ctx.canvas;
-    const fw = frame.videoWidth || frame.naturalWidth;
-    const fh = frame.videoHeight || frame.naturalHeight;
+    const fw = frame.videoWidth || frame.naturalWidth || frame.width;
+    const fh = frame.videoHeight || frame.naturalHeight || frame.height;
     const scale = (fit === 'contain' ? Math.min : Math.max)(w / fw, h / fh) * tf.scale;
     ctx.save();
     ctx.globalAlpha *= tf.opacity;

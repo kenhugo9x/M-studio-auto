@@ -34,9 +34,20 @@ async function readFile(id) {
   }
 }
 
+// Tệp mẫu cũng đọc trọn vào bộ nhớ. Video đọc từng khúc qua mạng chậm có thể kẹt giữa lúc tua và không ra khung hình.
+function assetUrl(path) {
+  if (!urls.has(path)) {
+    urls.set(path, fetch(path)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status))))
+      .then((blob) => URL.createObjectURL(blob))
+      .catch(() => { urls.delete(path); return path; }));
+  }
+  return urls.get(path);
+}
+
 // Trả về URL phát được, hoặc null khi tệp không còn trên máy.
 export async function mediaUrl(media) {
-  if (media.path.startsWith('assets/')) return media.path;
+  if (media.path.startsWith('assets/')) return assetUrl(media.path);
   if (!urls.has(media.id)) {
     const file = await readFile(media.id);
     if (!file) return null;

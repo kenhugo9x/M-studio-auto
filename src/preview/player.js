@@ -1,10 +1,12 @@
 // Phát thử theo thời gian thực. Chỉ giữ vài thẻ video quanh đầu phát để không tràn bộ nhớ trên Android.
 import { mediaOf, totalDuration } from '../core/timeline/time.js';
+import { Clip } from './clip.js';
 import { Compositor, sceneAt, sourceTime } from '../render/compositor.js';
 import { mediaUrl } from '../storage/files.js';
 
 const MAX_VIDEOS = 3;
 const PRELOAD_SEC = 1.5;
+const POSTER_HEIGHT = 320;
 
 export class Player extends EventTarget {
   constructor(canvas, store) {
@@ -16,6 +18,8 @@ export class Player extends EventTarget {
     this.playing = false;
     this.videos = new Map();
     this.images = new Map();
+    this.posters = new Map();
+    this.picture = 'ready';
     this.missing = new Set();
     this.watermark = null;
     this.music = new Audio();
@@ -38,8 +42,23 @@ export class Player extends EventTarget {
   frameOf(media, item) {
     if (!media) return null;
     if (media.kind === 'image') return this.images.get(media.id)?.ready ? this.images.get(media.id).node : null;
-    const entry = this.videos.get(item.id);
-    return entry && entry.node.readyState >= 2 ? entry.node : null;
+    return this.videos.get(item.id)?.picture ?? this.poster(media);
+  }
+
+  // Ảnh thay thế trong lúc chờ khung hình thật: ảnh kèm sẵn của clip mẫu, hoặc ảnh nhỏ giữ lại từ lần xem trước.
+  poster(media) {
+    if (!this.posters.has(media.id)) {
+      this.posters.set(media.id, null);
+      if (media.path.startsWith('assets/')) {
+        const node = new Image();
+        node.onload = () => {
+          if (!this.posters.get(media.id)) this.posters.set(media.id, node);
+          if (!this.playing) this.draw();
+        };
+        node.src = media.path.replace(/\.\w+$/, '.jpg');
+      }
+    }
+    return this.posters.get(media.id);
   }
 
   async loadImage(media) {
@@ -54,42 +73,34 @@ export class Player extends EventTarget {
   }
 
   video(media, item) {
-    let entry = this.videos.get(item.id);
-    if (entry && entry.mediaId !== media.id) {
+    let clip = this.videos.get(item.id);
+    if (clip && clip.mediaId !== media.id) {
       this.dropVideo(item.id);
-      entry = null;
+      clip = null;
     }
-    if (!entry) {
-      const node = document.createElement('video');
-      Object.assign(node, { playsInline: true, preload: 'auto', muted: true });
-      entry = { node, mediaId: media.id, usedAt: 0, pending: true };
-      this.videos.set(item.id, entry);
-      node.onseeked = () => { if (!this.playing) this.draw(); };
-      node.onloadeddata = () => { entry.pending = false; if (!this.playing) this.draw(); };
-      node.onerror = () => this.reportMissing(media);
-      this.redrawOnFrame(node);
+    if (!clip) {
+      clip = new Clip(media.id, this.canvas.height, () => { if (!this.playing) this.draw(); }, () => this.reportMissing(media));
+      this.videos.set(item.id, clip);
       mediaUrl(media).then((url) => {
-        if (this.videos.get(item.id) !== entry) return;
-        if (url) node.src = url;
+        if (clip.dropped) return;
+        if (url) clip.load(url);
         else this.reportMissing(media);
       });
     }
-    entry.usedAt = performance.now();
-    return entry;
-  }
-
-  // Sự kiện seeked có thể tới trước khi khung hình sẵn sàng, nhất là trên điện thoại.
-  redrawOnFrame(node) {
-    node.requestVideoFrameCallback?.(() => { if (!this.playing) this.draw(); });
+    clip.usedAt = performance.now();
+    return clip;
   }
 
   dropVideo(id) {
-    const { node } = this.videos.get(id);
+    const clip = this.videos.get(id);
     this.videos.delete(id);
-    node.pause();
-    node.onerror = node.onseeked = node.onloadeddata = null;
-    node.removeAttribute('src');
-    node.load();
+    if (clip.still) {
+      const scale = Math.min(1, POSTER_HEIGHT / clip.still.height);
+      const small = new OffscreenCanvas(Math.max(1, Math.round(clip.still.width * scale)), Math.round(clip.still.height * scale));
+      small.getContext('2d').drawImage(clip.still, 0, 0, small.width, small.height);
+      this.posters.set(clip.mediaId, small);
+    }
+    clip.drop();
   }
 
   reportMissing(media) {
@@ -119,7 +130,11 @@ export class Player extends EventTarget {
       const at = t - (owner?.timeRange.startSec ?? 0) - layer.timeRange.startSec + layer.sourceInSec;
       this.place(mediaOf(p, layer.mediaId), layer, Math.max(0, at), true, 1, { volume: 0, muted: true });
     }
-    for (const [id, entry] of this.videos) if (entry.stamp !== t && !entry.node.paused) entry.node.pause();
+    for (const clip of this.videos.values()) {
+      if (clip.stamp === t) continue;
+      clip.running = false;
+      if (!clip.node.paused && !clip.waking) clip.node.pause();
+    }
     const spare = [...this.videos].sort((a, b) => a[1].usedAt - b[1].usedAt);
     while (this.videos.size > MAX_VIDEOS && spare.length) {
       const [id, entry] = spare.shift();
@@ -135,24 +150,11 @@ export class Player extends EventTarget {
       this.loadImage(media);
       return;
     }
-    const entry = this.video(media, item);
-    entry.stamp = this.stamp;
-    const { node } = entry;
-    if (node.readyState < 1) return;
-    const ended = want >= media.durationSec - 0.05;
-    if (this.playing && live && !ended) {
-      node.playbackRate = speed;
-      node.muted = sound.muted || sound.volume === 0;
-      node.volume = Math.min(1, sound.volume);
-      if (Math.abs(node.currentTime - want) > 0.2 && !node.seeking) node.currentTime = want;
-      if (node.paused) node.play().catch(() => { node.muted = true; });
-    } else {
-      if (!node.paused) node.pause();
-      if (Math.abs(node.currentTime - want) > 0.017 && !node.seeking) {
-        node.currentTime = want;
-        this.redrawOnFrame(node);
-      }
-    }
+    const clip = this.video(media, item);
+    clip.stamp = this.stamp;
+    clip.visible = live;
+    if (this.playing && live && want < media.durationSec - 0.05) clip.play(want, speed, sound);
+    else clip.hold(want);
   }
 
   async syncMusic(force) {
@@ -243,6 +245,16 @@ export class Player extends EventTarget {
     this.prepare(this.time);
     this.compositor.draw(this.ctx, this.project, this.time, this.watermark);
     this.dispatchEvent(new Event('time'));
+    this.reportPicture();
+  }
+
+  // Báo cho giao diện biết khung đang hiện là hình thật, đang chờ, hay không lấy được.
+  reportPicture() {
+    const waiting = [...this.videos.values()].filter((c) => c.stamp === this.stamp && c.visible && !c.picture);
+    const picture = !waiting.length ? 'ready' : waiting.some((c) => c.stuck) ? 'stuck' : 'loading';
+    if (picture === this.picture) return;
+    this.picture = picture;
+    this.dispatchEvent(new Event('picture'));
   }
 
   // Sau khi sửa dự án: đổi khung, dừng phần thừa rồi vẽ lại tại chỗ.

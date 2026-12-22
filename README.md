@@ -24,7 +24,7 @@ rồi thay `OWNER_KEY_SHA256` bằng kết quả của lệnh:
 
 App chạy hoàn toàn trên máy người dùng nên người sửa được mã vẫn bỏ được watermark.
 
-## Đã có trong bản 0.2.0
+## Đã có trong bản 0.2.1
 
 - Bốn tab, Simple/Pro, hoàn tác, tự lưu, chạy offline
 - Preview: phát, AB Loop, chỉ báo khớp nhịp, chữ, keyframe, chuyển cảnh

@@ -1,4 +1,5 @@
 // Ảnh nhỏ cho timeline. Chụp lần lượt bằng một thẻ video duy nhất.
+import { Clip } from '../preview/clip.js';
 import { mediaUrl } from '../storage/files.js';
 
 const HEIGHT = 56;
@@ -11,6 +12,8 @@ export function thumbnail(media, atSec) {
     const job = queue.then(() => capture(media, atSec)).catch(() => null);
     queue = job;
     cache.set(key, job);
+    // Lần này không chụp được thì lần vẽ sau thử lại.
+    job.then((image) => { if (!image) cache.delete(key); });
   }
   return cache.get(key);
 }
@@ -18,23 +21,33 @@ export function thumbnail(media, atSec) {
 async function capture(media, atSec) {
   const url = await mediaUrl(media);
   if (!url) return null;
-  const node = media.kind === 'image' ? new Image() : document.createElement('video');
-  await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('timeout')), 8000);
-    const done = () => { clearTimeout(timer); resolve(); };
-    node.onerror = () => { clearTimeout(timer); reject(new Error('decode')); };
-    if (media.kind === 'image') node.onload = done;
-    else {
-      node.muted = true;
-      node.preload = 'auto';
-      node.onloadeddata = () => { node.onseeked = done; node.currentTime = Math.max(0.01, atSec); };
-    }
-    node.src = url;
-  });
+  const node = media.kind === 'image' ? await loadImage(url) : await grab(media, url, Math.max(0.01, atSec));
   const width = Math.max(1, Math.round((HEIGHT * media.width) / media.height));
   const canvas = Object.assign(document.createElement('canvas'), { width, height: HEIGHT });
   canvas.getContext('2d').drawImage(node, 0, 0, width, HEIGHT);
-  node.onerror = null;
-  node.removeAttribute('src');
   return canvas.toDataURL('image/jpeg', 0.7);
+}
+
+function loadImage(url) {
+  const node = new Image();
+  node.src = url;
+  return node.decode().then(() => node);
+}
+
+function grab(media, url, atSec) {
+  return new Promise((resolve, reject) => {
+    const finish = (settle, value) => {
+      clearTimeout(timer);
+      clip.drop();
+      settle(value);
+    };
+    const fail = () => finish(reject, new Error('decode'));
+    const clip = new Clip(media.id, HEIGHT * 2, () => {
+      if (clip.done) finish(resolve, clip.still);
+      else if (clip.stuck) fail();
+    }, fail);
+    const timer = setTimeout(fail, 12000);
+    clip.load(url);
+    clip.hold(atSec);
+  });
 }

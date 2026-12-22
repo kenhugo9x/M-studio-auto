@@ -126,5 +126,5 @@ input[type="range"] { accent-color: var(--gold); padding: 0; border: 0; backgrou
 #toast.bad { border-color: var(--alert); }
 
 @media (min-width: 900px) { .wordmark { font-size: 21px; } #tl-scroll { padding-bottom: 8px; } }
-@media (max-width: 400px) { #top { gap: 3px; padding: 0 8px; } #top img { width: 28px; height: 28px; } #top h1 { font-size: 13.5px; } #top .icon { width: 34px; } #top .switch button { padding: 0 8px; } #loop button { padding: 0 9px; } }
+@media (max-width: 480px) { .switch button { padding: 0 8px; } #top .switch button { font-size: 12.5px; } #loop button { padding: 0 9px; } #top h1 { font-size: 15px; } #top h1 span { display: block; line-height: 1.1; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

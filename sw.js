@@ -1,10 +1,13 @@
 // Offline-first: tải sẵn toàn bộ vỏ app, sau đó đọc từ bộ nhớ đệm.
 // Tăng VERSION mỗi khi phát hành để người dùng nhận bản mới.
-const VERSION = 'm-studio-0.2.0';
+const VERSION = 'm-studio-0.2.1';
 const SHELL = [
   './',
+  'assets/demo/clip-a.jpg',
   'assets/demo/clip-a.webm',
+  'assets/demo/clip-b.jpg',
   'assets/demo/clip-b.webm',
+  'assets/demo/clip-c.jpg',
   'assets/demo/clip-c.webm',
   'assets/demo/music-120bpm.mp3',
   'assets/demo/photo-d.jpg',
@@ -41,6 +44,7 @@ const SHELL = [
   'src/main.js',
   'src/media/import.js',
   'src/media/thumbs.js',
+  'src/preview/clip.js',
   'src/preview/player.js',
   'src/render/compositor.js',
   'src/render/transitions.js',

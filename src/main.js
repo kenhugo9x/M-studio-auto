@@ -150,6 +150,10 @@ async function start() {
   });
   player.addEventListener('time', renderClock);
   player.addEventListener('state', renderPlay);
+  player.addEventListener('picture', () => {
+    $('picture-note').hidden = player.picture === 'ready';
+    $('picture-note').textContent = player.picture === 'stuck' ? 'Chưa lấy được hình. Bấm Phát để thử lại.' : 'Đang tải hình';
+  });
   player.addEventListener('missing', ({ detail }) => toast(`Không tìm thấy tệp "${detail.name}" trên máy này.`, true));
 
   document.addEventListener('keydown', (e) => {
