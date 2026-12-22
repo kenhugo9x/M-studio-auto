@@ -2,6 +2,10 @@
 import { duration, toFrame } from '../timeline/time.js';
 import { layersOf } from '../timeline/source.js';
 
+// Tăng số này khi cách dựng hình thay đổi, để các phần đã render bằng bản cũ không bị dùng lại.
+const RENDERER = 1;
+const BEAT_TAIL_SEC = 2;
+
 function cyrb53(text, seed) {
   let a = 0xdeadbeef ^ seed;
   let b = 0x41c6ce57 ^ seed;
@@ -38,7 +42,7 @@ function segmentContent(p, seg) {
   const targets = new Set([seg.id, ...layers.map((l) => l.id)]);
   const beats = layers.some((l) => l.beatReactive)
     ? p.beatMarkers
-        .filter((b) => b.timeSec >= startSec - 1e-6 && b.timeSec < endSec)
+        .filter((b) => b.timeSec >= startSec - BEAT_TAIL_SEC && b.timeSec < endSec)
         .map((b) => [toFrame(p, b.timeSec) - toFrame(p, startSec), b.strength])
     : [];
   return {
@@ -74,23 +78,38 @@ export function setWatermarkOn(value) {
   watermarkOn = value;
 }
 
-export const segmentHash = (p, seg) => digest([segmentContent(p, seg), bodyWindow(p, seg)]);
+export const segmentHash = (p, seg) => digest([RENDERER, segmentContent(p, seg), bodyWindow(p, seg)]);
 
 export function transitionHash(p, transition) {
   const side = (id) => (id ? segmentContent(p, p.segments.find((s) => s.id === id)) : null);
   const { type, durationSec, easingId, params } = transition;
   return digest([
-    type, durationSec, easingId, params,
+    RENDERER, type, durationSec, easingId, params,
     side(transition.fromSegmentId), side(transition.toSegmentId),
   ]);
 }
 
+// Dấu vân tay của các phần đang nằm trong kho trên máy. Hoàn tác về bản đã render thì không phải render lại.
+const rendered = new Set();
+export function setRendered(hashes) {
+  rendered.clear();
+  for (const hash of hashes) rendered.add(hash);
+}
+export const addRendered = (hash) => rendered.add(hash);
+
 export function refreshCacheStatus(p) {
-  for (const seg of p.segments) {
-    seg.cacheStatus = seg.cache.renderHash === segmentHash(p, seg) ? 'clean' : 'dirty';
-  }
-  for (const t of p.transitions) {
-    t.cacheStatus = t.cache.renderHash === transitionHash(p, t) ? 'clean' : 'dirty';
+  const check = (item, hash) => {
+    if (rendered.has(hash)) item.cache = { renderHash: hash, chunkPath: `chunks/${hash}.bin` };
+    item.cacheStatus = item.cache.renderHash === hash ? 'clean' : 'dirty';
+  };
+  for (const seg of p.segments) check(seg, segmentHash(p, seg));
+  for (const t of p.transitions) check(t, transitionHash(p, t));
+}
+
+// Dự án mở lại có thể nhớ phần đã bị trình duyệt xóa khỏi máy.
+export function forgetLostChunks(p) {
+  for (const item of [...p.segments, ...p.transitions]) {
+    if (item.cache.renderHash && !rendered.has(item.cache.renderHash)) item.cache = { renderHash: null, chunkPath: null };
   }
 }
 

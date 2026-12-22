@@ -4,6 +4,7 @@ import { migrateProject } from '../../core/project/migrate.js';
 import { validateProject } from '../../core/project/validate.js';
 import { runSelfTest } from '../../export/encoder-check.js';
 import { totalDuration } from '../../core/timeline/time.js';
+import { exportPanel } from '../export-panel.js';
 import { credits } from '../about.js';
 import { el, formatLength, toast } from '../dom.js';
 import { describe } from '../report.js';
@@ -101,7 +102,8 @@ function encoderTest(p, player) {
   return [el('div', { className: 'row' }, button), rows];
 }
 
-export function exportTab({ store, player, schema, showAbout }) {
+export function exportTab(context) {
+  const { store, player, schema, showAbout } = context;
   const p = store.project;
   const dirty = p.segments.filter((s) => s.cacheStatus !== 'clean').length;
   const list = el('ul', { className: 'facts' }, fact('Đang kiểm tra', ''));
@@ -140,6 +142,9 @@ export function exportTab({ store, player, schema, showAbout }) {
   };
 
   return [
+    ...exportPanel(context),
+    el('h2', { textContent: 'Watermark' }),
+    watermarkFields(store),
     el('h2', { textContent: 'Dự án' }),
     el('ul', { className: 'facts' },
       fact('Tên', p.name),
@@ -150,12 +155,10 @@ export function exportTab({ store, player, schema, showAbout }) {
       filePicker('Mở project.json', 'application/json,.json', false, openFile),
       installPrompt && el('button', { type: 'button', className: 'primary', textContent: 'Cài lên máy', onclick: () => installPrompt.prompt() })),
     embedded && el('p', { textContent: 'Trang xem thử chặn tải tệp. Bản cài đặt lưu được project.json.' }),
-    el('h2', { textContent: 'Watermark' }),
-    watermarkFields(store),
     el('h2', { textContent: 'Máy này xuất video được không' }),
     list,
     ...encoderTest(p, player),
-    el('p', { textContent: 'Bản này chưa có bộ xuất video. Phép thử trên mã hóa hai giây hình thật, chưa tính thời gian đọc clip và dựng hiệu ứng.' }),
+    el('p', { textContent: 'Phép thử mã hóa hai giây hình thật, chưa tính thời gian đọc clip và dựng hiệu ứng.' }),
     credits(),
     el('div', { className: 'row center' }, el('button', { type: 'button', textContent: 'Giới thiệu', onclick: showAbout })),
   ];

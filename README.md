@@ -24,7 +24,7 @@ rồi thay `OWNER_KEY_SHA256` bằng kết quả của lệnh:
 
 App chạy hoàn toàn trên máy người dùng nên người sửa được mã vẫn bỏ được watermark.
 
-## Đã có trong bản 0.3.1
+## Đã có trong bản 0.4.0
 
 - Bốn tab, Simple/Pro, hoàn tác, tự lưu, chạy offline
 - Preview: phát, AB Loop, chỉ báo khớp nhịp, chữ, keyframe, chuyển cảnh
@@ -33,7 +33,12 @@ App chạy hoàn toàn trên máy người dùng nên người sửa được m�
 
 - 1-Tap Auto với bốn phong cách trong `assets/presets/templates.json`
 - Tự dò beat, đặt BPM, gõ nhịp
+- Xuất MP4 H.264 và AAC ngay trên máy bằng WebCodecs, watermark theo cờ chủ sở hữu, chỉ render lại phần đã sửa
 - Thử mã hóa WebCodecs trên máy đang dùng, đo tốc độ thật
 - Glow, Blur, Light Leak, Film Grain, Particles và LUT .cube trên WebGL2
 
-Chưa có: proxy, chia sẻ template và QR, bộ xuất video.
+Chưa có: proxy, chia sẻ template và QR.
+
+## Mã nguồn bên thứ ba
+
+`vendor/mediabunny` dùng để đọc và ghi MP4, giấy phép MPL-2.0. Phông Be Vietnam Pro dùng giấy phép OFL.

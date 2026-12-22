@@ -106,6 +106,7 @@ export class Store extends EventTarget {
 
   // Trạng thái cache phụ thuộc quyền watermark của máy nên phải tính lại khi quyền đổi.
   recheckCache() {
+    this.endPeek();
     this.project = structuredClone(this.project);
     refreshCacheStatus(this.project);
     this.save();

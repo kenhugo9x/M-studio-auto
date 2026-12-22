@@ -45,6 +45,13 @@ function assetUrl(path) {
   return urls.get(path);
 }
 
+// Trả về nội dung tệp cho bộ xuất, hoặc null khi tệp không còn trên máy.
+export async function mediaBlob(media) {
+  if (!media.path.startsWith('assets/')) return readFile(media.id);
+  const response = await fetch(media.path).catch(() => null);
+  return response?.ok ? response.blob() : null;
+}
+
 // Trả về URL phát được, hoặc null khi tệp không còn trên máy.
 export async function mediaUrl(media) {
   if (media.path.startsWith('assets/')) return assetUrl(media.path);

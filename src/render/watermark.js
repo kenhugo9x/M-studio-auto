@@ -21,7 +21,7 @@ export function drawWatermark(ctx, { style, corner, opacity }, mark) {
   ctx.shadowBlur = short * 0.012;
   if (style === 'mark') {
     const boxW = short * MARK_WIDTH;
-    const boxH = (boxW * mark.naturalHeight) / mark.naturalWidth;
+    const boxH = (boxW * (mark.naturalHeight || mark.height)) / (mark.naturalWidth || mark.width);
     const { x, y } = watermarkBox(corner, boxW, boxH, w, h);
     ctx.drawImage(mark, x, y, boxW, boxH);
   } else {

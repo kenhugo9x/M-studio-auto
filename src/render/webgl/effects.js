@@ -87,7 +87,7 @@ void main() {
 
 export class Effects {
   constructor(onRestore) {
-    this.canvas = document.createElement('canvas');
+    this.canvas = globalThis.document ? document.createElement('canvas') : new OffscreenCanvas(2, 2);
     this.luts = new Map();
     this.ready = false;
     const gl = this.canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false });
@@ -98,6 +98,11 @@ export class Effects {
     // Android có thể thu hồi GPU khi app chạy nền; dựng lại khi được trả về.
     this.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.ready = false; });
     this.canvas.addEventListener('webglcontextrestored', () => { this.setup(); onRestore(); });
+  }
+
+  dispose() {
+    this.ready = false;
+    this.gl?.getExtension('WEBGL_lose_context')?.loseContext();
   }
 
   setup() {

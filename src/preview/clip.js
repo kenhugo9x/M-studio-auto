@@ -31,6 +31,8 @@ export class Clip {
     this.dropped = false;
     this.node = document.createElement('video');
     Object.assign(this.node, { playsInline: true, preload: 'auto', muted: true });
+    // Đổi tốc độ thì cao độ đổi theo, giống bản xuất.
+    this.node.preservesPitch = false;
     for (const type of ['loadedmetadata', 'loadeddata', 'seeked']) this.node.addEventListener(type, () => this.advance());
     this.node.onerror = () => { if (!this.dropped) onError(); };
   }

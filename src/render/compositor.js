@@ -107,14 +107,17 @@ export class Compositor {
 
   drawPicture(ctx, frame, tf, fit) {
     const { width: w, height: h } = ctx.canvas;
-    const fw = frame.videoWidth || frame.naturalWidth || frame.width;
-    const fh = frame.videoHeight || frame.naturalHeight || frame.height;
+    const fw = frame.videoWidth || frame.naturalWidth || frame.displayWidth || frame.width;
+    const fh = frame.videoHeight || frame.naturalHeight || frame.displayHeight || frame.height;
     const scale = (fit === 'contain' ? Math.min : Math.max)(w / fw, h / fh) * tf.scale;
     ctx.save();
     ctx.globalAlpha *= tf.opacity;
     ctx.translate(tf.x * w, tf.y * h);
     ctx.rotate((tf.rotation * Math.PI) / 180);
-    ctx.drawImage(frame, (-fw * scale) / 2, (-fh * scale) / 2, fw * scale, fh * scale);
+    const box = [(-fw * scale) / 2, (-fh * scale) / 2, fw * scale, fh * scale];
+    // Khung hình của bộ xuất tự vẽ để áp đúng góc xoay ghi trong tệp quay bằng điện thoại.
+    if (frame.draw) frame.draw(ctx, ...box);
+    else ctx.drawImage(frame, ...box);
     ctx.restore();
   }
 

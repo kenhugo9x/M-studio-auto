@@ -1,6 +1,6 @@
 // Offline-first: tải sẵn toàn bộ vỏ app, sau đó đọc từ bộ nhớ đệm.
 // Tăng VERSION mỗi khi phát hành để người dùng nhận bản mới.
-const VERSION = 'm-studio-0.3.1';
+const VERSION = 'm-studio-0.4.0';
 const SHELL = [
   './',
   'assets/demo/clip-a.jpg',
@@ -42,8 +42,10 @@ const SHELL = [
   'src/audio/analyse.js',
   'src/core/animation/keyframes.js',
   'src/core/audio/beats.js',
+  'src/core/audio/mix.js',
   'src/core/auto/auto-edit.js',
   'src/core/cache/hash.js',
+  'src/core/export/plan.js',
   'src/core/lut/builtin.js',
   'src/core/lut/cube.js',
   'src/core/project/migrate.js',
@@ -51,7 +53,11 @@ const SHELL = [
   'src/core/timeline/edit.js',
   'src/core/timeline/source.js',
   'src/core/timeline/time.js',
+  'src/export/chunks.js',
   'src/export/encoder-check.js',
+  'src/export/engine.js',
+  'src/export/job.js',
+  'src/export/sources.js',
   'src/main.js',
   'src/media/import.js',
   'src/media/thumbs.js',
@@ -68,6 +74,7 @@ const SHELL = [
   'src/ui/about.js',
   'src/ui/auto.js',
   'src/ui/dom.js',
+  'src/ui/export-panel.js',
   'src/ui/report.js',
   'src/ui/tabs/audio.js',
   'src/ui/tabs/edit.js',
@@ -75,9 +82,11 @@ const SHELL = [
   'src/ui/tabs/vfx.js',
   'src/ui/timeline/timeline.js',
   'src/workers/beat.worker.js',
+  'src/workers/export.worker.js',
   'styles/components.css',
   'styles/layout.css',
   'styles/tokens.css',
+  'vendor/mediabunny/mediabunny.min.js',
 ];
 
 self.addEventListener('install', (event) => {

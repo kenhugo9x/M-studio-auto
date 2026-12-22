@@ -1,11 +1,13 @@
 import { offBeatSegments } from './core/timeline/edit.js';
 import { activeSegmentIndex, totalDuration } from './core/timeline/time.js';
 import { migrateProject } from './core/project/migrate.js';
-import { refreshCacheStatus, setWatermarkOn } from './core/cache/hash.js';
+import { forgetLostChunks, refreshCacheStatus, setRendered, setWatermarkOn } from './core/cache/hash.js';
 import { loadOwner, owner } from './app/owner.js';
 import { validateProject } from './core/project/validate.js';
 import { dbGet } from './storage/db.js';
 import { removeUnusedFiles } from './storage/files.js';
+import { exportJob } from './export/job.js';
+import { listChunks } from './export/chunks.js';
 import { Store } from './app/store.js';
 import { Player } from './preview/player.js';
 import { Timeline } from './ui/timeline/timeline.js';
@@ -47,11 +49,14 @@ async function start() {
     document.fonts.load('600 20px "Be Vietnam Pro"', 'aầ').catch(() => null),
   ]);
   setWatermarkOn(!owner.ownerNoWatermark);
+  setRendered(await listChunks());
+  forgetLostChunks(project);
   refreshCacheStatus(project);
   const store = new Store(project);
   const player = new Player($('screen'), store);
   const templates = await (await fetch('assets/presets/templates.json')).json();
-  const context = { store, player, schema, templates };
+  const context = { store, player, schema, templates, mark };
+  exportJob.addEventListener('settled', () => store.recheckCache());
   let loopStart = null;
 
   $('undo').append(icon('undo'));

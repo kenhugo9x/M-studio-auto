@@ -12,18 +12,19 @@ const supported = async (api, config) => {
   }
 };
 
-// Ưu tiên chip mã hóa của máy, rồi tới phần mềm, rồi hạ profile H.264.
-export async function pickVideoConfig(settings, target) {
+// Mọi cấu hình máy chạy được: ưu tiên chip mã hóa, rồi tới phần mềm, rồi hạ profile H.264.
+export async function videoConfigs(settings, target) {
   const base = {
     width: settings.width, height: settings.height, framerate: settings.fps, bitrate: target.videoBitrate, avc: { format: 'avc' },
   };
+  const configs = [];
   for (const hardwareAcceleration of ['prefer-hardware', 'no-preference']) {
     for (const codec of [target.videoCodec, ...PROFILES]) {
       const config = { ...base, codec, hardwareAcceleration };
-      if (await supported('VideoEncoder', config)) return config;
+      if (await supported('VideoEncoder', config)) configs.push(config);
     }
   }
-  return null;
+  return configs;
 }
 
 export const audioConfig = (settings, target) => ({
@@ -113,7 +114,7 @@ function guarded(run) {
 
 export async function runSelfTest(settings, target, source) {
   if (!('VideoEncoder' in globalThis)) return { ok: false, reason: 'Trình duyệt này không có WebCodecs' };
-  const config = await pickVideoConfig(settings, target);
+  const [config] = await videoConfigs(settings, target);
   if (!config) return { ok: false, reason: `Máy không mã hóa được H.264 ở ${settings.width}×${settings.height}` };
   let audio = false;
   try {
