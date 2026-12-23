@@ -9,10 +9,12 @@ import { patchItem } from '../../core/timeline/layer-tools.js';
 import { aspectOf, ASPECTS } from '../../core/project/defaults.js';
 import { duration, mediaOf } from '../../core/timeline/time.js';
 import { TRANSITION_NAMES } from '../../render/transitions.js';
+import { card, noneCard } from '../cards.js';
 import { el, formatLength, formatOffset, toast } from '../dom.js';
 import { button, check, choices, colorField, fact, hint, percent, row, slider } from '../fields.js';
 import { describe } from '../report.js';
 import { openCrop } from '../tools/frame-picker.js';
+import { motionPanel } from '../tools/motion-panel.js';
 import { transformPanel, turnButtons } from '../tools/picture.js';
 import { speedPanel } from '../tools/speed-panel.js';
 
@@ -40,15 +42,20 @@ function lengthPanel({ store }, seg, index) {
   ];
 }
 
-function transitionPanel({ store }, seg, index) {
+function transitionPanel({ store, player }, seg, index) {
   const p = store.project;
   if (!index) return [el('p', { textContent: 'Đoạn đầu không có đoạn trước. Chọn đoạn sau để đặt chuyển cảnh vào nó.' })];
   const enter = p.transitions.find((t) => t.toSegmentId === seg.id);
-  const length = enter?.durationSec || 0.4;
+  const length = enter?.durationSec || 0.6;
+  const pick = (type) => {
+    const at = seg.timeRange.startSec;
+    if (store.edit((project) => setTransition(project, seg.id, type, length), describe) && type !== 'none') player.preview({ startSec: Math.max(0, at - length / 2 - 0.5), endSec: at + length / 2 + 0.5 });
+  };
   return [
-    choices(`Chuyển cảnh vào ${seg.name}`, [['none', 'Không'], ...Object.entries(TRANSITION_NAMES)], enter?.type ?? 'none',
-      (type) => store.edit((project) => setTransition(project, seg.id, type, length), describe)),
     enter && row(slider(store, { id: 'trans-length', label: 'Độ dài', value: enter.durationSec, min: 0.1, max: 3, step: 0.1, show: seconds }, (project, v) => setTransition(project, seg.id, enter.type, v))),
+    el('div', { className: 'cards' },
+      noneCard(!enter, () => enter && pick('none')),
+      Object.entries(TRANSITION_NAMES).map(([type, name]) => card({ id: `tr-${type}`, name, thumb: `tr-${type}`, on: enter?.type === type, onPick: () => pick(type) }))),
   ];
 }
 
@@ -136,6 +143,7 @@ export function editTab(context) {
     { id: 'speed', icon: 'speed', name: 'Tốc độ', disabled: !isVideo },
     { id: 'sound', icon: 'volume', name: 'Âm lượng' },
     { id: 'transition', icon: 'cut', name: 'Chuyển cảnh' },
+    { id: 'motion', icon: 'motion', name: 'Hoạt ảnh' },
     { id: 'vfx', icon: 'vfx', name: 'Hiệu ứng', run: () => context.openDrawer('effects') },
     { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: () => remove(seg.id) },
     { id: 'transform', icon: 'key', name: 'Vị trí, keyframe' },
@@ -154,7 +162,7 @@ export function editTab(context) {
   const panels = {
     length: () => lengthPanel(context, seg, index), speed: () => speedPanel(context, seg), frame: () => framePanel(context, seg),
     transform: () => transformPanel(context, seg), transition: () => transitionPanel(context, seg, index), sound: () => soundPanel(context, seg),
-    sync: () => syncPanel(context, seg, index),
+    sync: () => syncPanel(context, seg, index), motion: () => motionPanel(context, seg),
   };
   const tool = store.tool === 'speed' && !isVideo ? 'length' : store.tool;
   return { tools, panel: panels[tool]?.() ?? null };

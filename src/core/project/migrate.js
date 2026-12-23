@@ -1,4 +1,5 @@
 // Nâng dự án của phiên bản cũ lên schema hiện tại. Mỗi bước chỉ nâng một phiên bản.
+import { noLoop, noMotion } from '../animation/motions.js';
 import { DEFAULT_BACKGROUND, DEFAULT_OUTPUT, defaultPicture, defaultTextStyle, withEasing } from './defaults.js';
 
 export const DEFAULT_WATERMARK = { style: 'mark', corner: 'topRight', opacity: 0.3 };
@@ -30,6 +31,12 @@ const STEPS = {
     p.export = { ...p.export, ...DEFAULT_OUTPUT };
     for (const track of p.tracks) if (track.type === 'overlay') track.name = 'Lớp phủ';
     p.schemaVersion = 4;
+  },
+  // 0.8.0: hoạt ảnh vào, ra và lặp cho clip, lớp phủ; hoạt ảnh lặp cho chữ.
+  4: (p) => {
+    for (const item of [...p.segments, ...p.overlays]) item.motion = noMotion();
+    for (const layer of p.textAnimations) layer.loop = noLoop();
+    p.schemaVersion = 5;
   },
 };
 

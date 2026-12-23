@@ -1,4 +1,5 @@
 // 1-Tap Auto: từ media, beat và template dựng ra một dự án hoàn chỉnh.
+import { noLoop, noMotion } from '../animation/motions.js';
 import { BUILTIN_LUTS } from '../lut/builtin.js';
 import { ASPECTS } from '../project/defaults.js';
 import {
@@ -167,6 +168,8 @@ function fillSlots(p, { slots }, { cuts }, kept) {
     }
     if (!kept(seg.id, 'transform')) seg.transform = structuredClone(slot.transform);
     if (!kept(seg.id, 'picture')) seg.picture = structuredClone(slot.picture);
+    // Template lưu từ bản cũ chưa có hoạt ảnh.
+    if (!kept(seg.id, 'motion')) seg.motion = structuredClone(slot.motion ?? noMotion());
   });
 }
 
@@ -255,6 +258,7 @@ function addMotion(p, { kenBurns, slots }, { cuts }, old, kept) {
   let zoomIn = true;
   for (const [i, seg] of p.segments.entries()) {
     if (kept(seg.id, 'motion')) {
+      seg.motion = structuredClone(old.segments.find((s) => s.id === seg.id)?.motion ?? seg.motion);
       p.keyframes.push(...structuredClone(old.keyframes.filter((k) => k.targetId === seg.id)));
       continue;
     }
@@ -347,7 +351,7 @@ function addTexts(p, { texts }, old, kept) {
     const { startSec, endSec } = layer.timeRange;
     const phase = (x) => ({ ...x, easingId: easingIn(p, x.easingId) });
     p.textAnimations.push({
-      ...structuredClone(layer), id, segmentId: null, words: [], text: lines[i] ?? layer.text, timeRange: { startSec, endSec: Math.min(endSec, total) },
+      loop: noLoop(), ...structuredClone(layer), id, segmentId: null, words: [], text: lines[i] ?? layer.text, timeRange: { startSec, endSec: Math.min(endSec, total) },
       enter: phase(layer.enter), exit: phase(layer.exit),
     });
     p.tracks.find((t) => t.type === 'text').itemIds.push(id);
@@ -386,7 +390,7 @@ function addLines(p, pack, old, kept) {
     p.textAnimations.push({
       id, segmentId: null, timeRange: range, kind: i ? 'subtitle' : 'title', text, words: [],
       style: structuredClone(look.style), transform: { position: { x: 0.5, y: look.y }, scale: 1, rotation: 0, opacity: 1 },
-      enter: { preset: look.enter, durationSec: 0.35, easingId: smooth }, exit: { preset: look.exit, durationSec: 0.25, easingId: linear },
+      loop: noLoop(), enter: { preset: look.enter, durationSec: 0.35, easingId: smooth }, exit: { preset: look.exit, durationSec: 0.25, easingId: linear },
     });
     p.tracks.find((t) => t.type === 'text').itemIds.push(id);
   });

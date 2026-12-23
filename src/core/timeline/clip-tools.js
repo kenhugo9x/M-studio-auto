@@ -1,5 +1,6 @@
 // Công cụ cho đoạn video, ảnh trên track chính. Luồng Manual không khóa nhịp nên các đoạn sau chỉ dời theo.
 import { adaptFit } from '../auto/auto-edit.js';
+import { noMotion } from '../animation/motions.js';
 import { ASPECTS } from '../project/defaults.js';
 import {
   anchorAt, anchorFirst, apply, copyKeyframes, newId, ripple, segmentAt, splitSegment, syncVideoTrack,
@@ -157,6 +158,7 @@ export function freezeFrame(project, id, atSec, lengthSec = 2) {
     made = newId('seg');
     Object.assign(seg, { id: made, name: `${target.name} (đứng hình)`, cache: { renderHash: null, chunkPath: null } });
     Object.assign(seg.source, { inSec: still, outSec: still, speed: 1, speedCurve: null, freeze: true, freezeTailSec: lengthSec, muted: true });
+    seg.motion = noMotion();
     seg.timeRange = { startSec: 0, endSec: snapFrame(p, lengthSec) };
     // Đầu phát sát mép đầu thì đoạn đứng yên nằm trước; còn lại nằm ngay sau phần bên trái.
     if (!cuts && at - startSec < min) {

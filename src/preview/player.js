@@ -7,6 +7,7 @@ import { isAudible, speedAt } from '../core/timeline/speed.js';
 import { Compositor, layerSourceTime, sceneAt, sourceTime } from '../render/compositor.js';
 import { Effects } from '../render/webgl/effects.js';
 import { parseCube } from '../core/lut/cube.js';
+import { buildRecipe, recipeOf } from '../core/lut/recipes.js';
 import { mediaUrl } from '../storage/files.js';
 
 const MAX_VIDEOS = 3;
@@ -115,6 +116,12 @@ export class Player extends EventTarget {
     for (const item of this.project.lut.items) {
       if (this.luts.has(item.id)) continue;
       this.luts.add(item.id);
+      const recipe = recipeOf(item);
+      if (recipe) {
+        this.effects.addLut(item.id, buildRecipe(recipe));
+        this.draw();
+        continue;
+      }
       const url = await mediaUrl(item);
       if (!url) {
         this.reportMissing(item);
@@ -337,6 +344,8 @@ export class Player extends EventTarget {
     this.time = Math.min(this.time, totalDuration(this.project));
     this.stamp = this.time;
     this.prepare(this.time);
+    // Chỉ lúc đang phát mới được dùng chung mặt nạ người cho hai khung liền nhau; dừng lại là đúng từng khung.
+    this.effects.hurry = this.playing;
     this.compositor.draw(this.ctx, this.project, this.time, this.watermark);
     if (this.compare !== null) this.drawBefore();
     this.dispatchEvent(new Event('time'));

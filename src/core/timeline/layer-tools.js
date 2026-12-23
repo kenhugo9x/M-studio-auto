@@ -1,5 +1,6 @@
 // Công cụ cho chữ, lớp chồng, âm thanh và keyframe. Lớp mới gắn theo timeline (segmentId null).
 import { transformAt } from '../animation/keyframes.js';
+import { noLoop, noMotion } from '../animation/motions.js';
 import { centered, defaultPicture, defaultTextStyle } from '../project/defaults.js';
 import { apply, copyKeyframes, newId, usedMediaIds } from './edit.js';
 import { averageSpeed, splitCurve, sourceOffset } from './speed.js';
@@ -75,7 +76,7 @@ function slot(p, total, atSec, lengthSec) {
 }
 
 export const addText = (project, atSec, text = 'Nhập chữ') => add(project, 'textAnimations', (p, total) => ({
-  segmentId: null, timeRange: slot(p, total, atSec, 3), kind: 'title', text, words: [], style: defaultTextStyle(), transform: centered(),
+  segmentId: null, timeRange: slot(p, total, atSec, 3), kind: 'title', text, words: [], style: defaultTextStyle(), transform: centered(), loop: noLoop(),
   enter: { preset: 'fade', durationSec: 0.3, easingId: p.easing[0].id }, exit: { preset: 'fade', durationSec: 0.3, easingId: p.easing.at(-1).id },
 }));
 
@@ -83,7 +84,7 @@ export const addOverlay = (project, media, atSec) => add(project, 'overlays', (p
   p.media.push(media);
   return {
     segmentId: null, timeRange: slot(p, total, atSec, media.durationSec ?? 3), mediaId: media.id, sourceInSec: 0,
-    transform: centered({ scale: 0.6 }), blendMode: 'normal', picture: defaultPicture(), speed: 1, volume: 1,
+    transform: centered({ scale: 0.6 }), blendMode: 'normal', picture: defaultPicture(), motion: noMotion(), speed: 1, volume: 1,
   };
 });
 
@@ -205,6 +206,10 @@ export function splitItem(project, id, atSec) {
     }
     twin.timeRange.startSec = item.timeRange.endSec = round(local);
     if (item.fadeOutSec !== undefined) { item.fadeOutSec = 0; twin.fadeInSec = 0; }
+    if (item.motion) {
+      item.motion.exit = noMotion().exit;
+      twin.motion.enter = noMotion().enter;
+    }
     if (item.enter) {
       item.exit = { ...item.exit, preset: 'none', durationSec: 0 };
       twin.enter = { ...twin.enter, preset: 'none', durationSec: 0 };

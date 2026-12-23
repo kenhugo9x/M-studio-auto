@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { buildRecipe, recipeOf } from '../../src/core/lut/recipes.js';
 import { readFileSync } from 'node:fs';
 import * as edit from '../../src/core/timeline/edit.js';
 import * as layers from '../../src/core/timeline/layer-tools.js';
@@ -84,7 +85,7 @@ test('LUT: toàn dự án, tắt riêng từng đoạn', () => {
 });
 
 test('tệp .cube: đọc bản có sẵn, từ chối bản hỏng', () => {
-  for (const item of BUILTIN_LUTS) assert.equal(parseCube(read(item.path)).size, item.size);
+  for (const item of BUILTIN_LUTS) assert.equal((recipeOf(item) ? buildRecipe(recipeOf(item)) : parseCube(read(item.path))).size, item.size);
   assert.throws(() => parseCube('xin chào'), /không phải LUT/);
   assert.throws(() => parseCube('LUT_1D_SIZE 16'), /1D/);
   assert.throws(() => parseCube('LUT_3D_SIZE 2\n0 0 0'), /thiếu/);

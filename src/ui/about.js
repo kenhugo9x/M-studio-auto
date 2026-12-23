@@ -12,7 +12,7 @@ export function openAbout(store, onOwnerChange) {
     el('img', { src: 'assets/icons/emblem.webp', width: 795, height: 585, alt: '' }),
     el('p', { className: 'wordmark' }, el('span', { className: 'silver', textContent: 'M-STUDIO' }), ' ', el('span', { className: 'gold', textContent: 'AUTO' })),
     el('p', { className: 'muted', textContent: `Phiên bản ${VERSION}` }),
-    update.node, credits(), body,
+    update.node, credits(), el('p', { className: 'muted', textContent: 'Bộ nhận ra người trong gói Cơ thể dùng mô hình Selfie Segmenter của Google MediaPipe, giấy phép Apache 2.0.' }), body,
     el('button', { type: 'button', className: 'primary', textContent: 'Đóng', onclick: () => dialog.close() }));
 
   const refresh = () => {

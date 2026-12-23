@@ -11,6 +11,7 @@ import { el, formatTime, icon, toast } from './dom.js';
 import { allPacks } from './drawers/templates.js';
 import { button, fact, hint, row, select } from './fields.js';
 import { openSaveTemplate } from './my-templates.js';
+import { ensurePacks } from './packs.js';
 import { describe } from './report.js';
 
 const PHASES = { prepare: 'Đang chuẩn bị', video: 'Đang dựng hình', mux: 'Đang ghép tiếng và đóng gói' };
@@ -98,9 +99,10 @@ class ExportScreen {
     return suggestName(p, pack ? (pack.shortName ?? pack.name).replace(/ \(.*/, '') : null);
   }
 
-  begin() {
+  async begin() {
     const { store, player, mark, otherProjects } = this.context;
     player.pause();
+    if (!(await ensurePacks(store.project))) return;
     exportJob.lengthSec = totalDuration(store.project);
     exportJob.start(store.project, owner.ownerNoWatermark ? null : mark, otherProjects(), this.name ?? this.suggested);
   }

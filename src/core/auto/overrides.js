@@ -21,7 +21,7 @@ const GROUPS = {
   transform: (p, seg) => seg.transform,
   picture: (p, seg) => seg.picture,
   lut: (p, seg) => seg.lutOverride,
-  motion: (p, seg) => p.keyframes.filter((k) => k.targetId === seg.id).map(bare),
+  motion: (p, seg) => [seg.motion, p.keyframes.filter((k) => k.targetId === seg.id).map(bare)],
   effects: (p, seg) => p.effects.filter((e) => e.segmentId === seg.id).map(bare),
   transition: (p, seg) => enterOf(p, seg.id),
 };

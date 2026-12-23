@@ -3,6 +3,7 @@ import {
   EditError, activeSegmentIndex, beatOf, duration, insideBeatGrid, markOf, mediaOf,
   nearestBeat, round, setRange, snapFrame, toFrame, totalDuration,
 } from './time.js';
+import { noMotion } from '../animation/motions.js';
 import { defaultPicture } from '../project/defaults.js';
 import { fitSlot, fitTail, layersOf, rollHead, shiftLayers, splitPace } from './source.js';
 import { refreshCacheStatus, snapshotHashes } from '../cache/hash.js';
@@ -289,6 +290,8 @@ export function splitSegment(project, atSec) {
     // Phần tăng giảm âm lượng ở hai đầu clip không lặp lại ở chỗ tách.
     left.source.fadeOutSec = 0;
     right.source.fadeInSec = 0;
+    left.motion.exit = noMotion().exit;
+    right.motion.enter = noMotion().enter;
     if (left.lockSync && insideBeatGrid(p, at)) anchorAt(p, right, at);
     else if (left.lockSync) unlock(right, notes);
     const exit = p.transitions.find((t) => t.fromSegmentId === left.id);
@@ -433,6 +436,7 @@ export function createSegment(media, number) {
     },
     transform: { position: { x: 0.5, y: 0.5 }, scale: 1, rotation: 0, opacity: 1 },
     picture: defaultPicture(),
+    motion: noMotion(),
     lutOverride: null,
   };
 }

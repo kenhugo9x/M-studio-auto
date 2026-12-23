@@ -23,13 +23,13 @@ export function makeTemplate(p, { name, tag }) {
       return {
         atSec: seg.timeRange.startSec, lengthSec: duration(seg), fit, speed: freeze ? 1 : speed, speedCurve: freeze ? null : structuredClone(speedCurve),
         transform: structuredClone(seg.transform), picture: structuredClone(seg.picture), keyframes: keysOf(seg.id),
-        transition: enter ? { type: enter.type, durationSec: enter.durationSec } : null,
+        motion: structuredClone(seg.motion), transition: enter ? { type: enter.type, durationSec: enter.durationSec } : null,
         effects: p.effects.filter((e) => e.segmentId === seg.id).map(({ type, params, beatReactive, seed }) => ({ type, params: { ...params }, beatReactive, seed })),
       };
     }),
     texts: p.textAnimations.map((layer) => {
-      const { kind, text, style, transform, enter, exit } = structuredClone(layer);
-      return { kind, text, style, transform, enter, exit, timeRange: spanOf(p, layer), keyframes: keysOf(layer.id) };
+      const { kind, text, style, transform, enter, exit, loop } = structuredClone(layer);
+      return { kind, text, style, transform, enter, exit, loop, timeRange: spanOf(p, layer), keyframes: keysOf(layer.id) };
     }).sort((a, b) => a.timeRange.startSec - b.timeRange.startSec),
   };
 }

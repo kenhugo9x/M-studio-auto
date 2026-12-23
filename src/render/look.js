@@ -5,7 +5,6 @@ const FLOOR = 0.3;
 // Hạt và nhiễu đổi 30 lần mỗi giây ở mọi tốc độ khung hình xuất ra.
 export const NOISE_FPS = 30;
 export const noiseFrame = (sec) => Math.floor(sec * NOISE_FPS + 1e-3);
-const PULSED = new Set(['beatBounce', 'flash']);
 
 // 1 ngay tại beat rồi tắt dần; beat mạnh nảy cao hơn.
 export function beatPulse(beats, t) {
@@ -38,7 +37,8 @@ export function lookAt(p, seg, t) {
     const params = { ...defaultParams(e.type), ...e.params };
     const floor = EFFECTS[e.type].floor ?? FLOOR;
     if (e.beatReactive) params.intensity *= floor + (1 - floor) * beatPulse(p.beatMarkers, t);
-    else if (PULSED.has(e.type)) params.intensity *= steadyPulse(params.speed, local);
+    else if (EFFECTS[e.type].pulse) params.intensity *= steadyPulse(params.speed, local);
+    // Giữ đúng thứ tự tham số của danh mục vì shader của gói tải thêm nhận chúng theo vị trí.
     effects[e.type] = { ...params, seed: e.seed };
   }
   const lut = seg.lutOverride
@@ -46,5 +46,5 @@ export function lookAt(p, seg, t) {
     : { id: p.lut.globalLutId, intensity: p.lut.globalIntensity };
   const useLut = lut.id !== null && lut.intensity > 0;
   if (!useLut && !Object.keys(effects).length) return null;
-  return { effects, lut: useLut ? lut : null, time: local, frame: noiseFrame(local) };
+  return { effects, lut: useLut ? lut : null, time: local, frame: noiseFrame(local), key: seg.id };
 }

@@ -23,7 +23,7 @@ export function segmentToOverlay(project, id, { copy = false, atSec = null } = {
     p.overlays.push({
       id: made, segmentId: null, timeRange: { startSec: start, endSec: round(start + duration(seg) - (media.kind === 'video' ? seg.source.freezeTailSec : 0)) },
       mediaId: media.id, sourceInSec: seg.source.inSec, transform: { ...structuredClone(seg.transform), scale: round(seg.transform.scale * PIP_SCALE) },
-      blendMode: 'normal', picture: structuredClone(seg.picture), speed: seg.source.speed, volume: seg.source.muted ? 0 : Math.min(1, seg.source.volume),
+      blendMode: 'normal', picture: structuredClone(seg.picture), motion: structuredClone(seg.motion), speed: seg.source.speed, volume: seg.source.muted ? 0 : Math.min(1, seg.source.volume),
     });
     p.tracks.find((t) => t.type === 'overlay').itemIds.push(made);
     copyKeyframes(p, id, made);
@@ -55,6 +55,7 @@ export function overlayToSegment(project, id, { copy = false, atSec = null } = {
     made = seg.id;
     Object.assign(seg.source, { inSec: layer.sourceInSec, speed: layer.speed, volume: layer.volume || 1, muted: layer.volume === 0 });
     seg.picture = structuredClone(layer.picture);
+    seg.motion = structuredClone(layer.motion);
     seg.transform = centered();
     const old = p.segments[index];
     const start = edges[index];

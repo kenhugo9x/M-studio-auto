@@ -7,7 +7,6 @@ import { mixBlock, planVoices } from '../core/audio/mix.js';
 import { setWatermarkOn } from '../core/cache/hash.js';
 import { forExport, outputOf } from '../core/export/output.js';
 import { frameCount, planUnits } from '../core/export/plan.js';
-import { parseCube } from '../core/lut/cube.js';
 import { duration, fromFrame, mediaOf, totalDuration } from '../core/timeline/time.js';
 import { Compositor, layerSourceTime, needsTreat, sceneAt, sourceTime } from '../render/compositor.js';
 import { lookAt } from '../render/look.js';
@@ -95,7 +94,8 @@ async function renderUnits(job, units, chunks, files, config, key) {
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d', { alpha: false });
   const effects = new Effects(() => {});
-  for (const [id, text] of job.luts) effects.addLut(id, parseCube(text));
+  for (const [id, table] of job.luts) effects.addLut(id, table);
+  for (const pack of job.packs) await effects.addPack(pack);
   const pictures = new Map();
   const compositor = new Compositor((media, item) => pictures.get(item.id) ?? null, effects);
   const readers = new Map();

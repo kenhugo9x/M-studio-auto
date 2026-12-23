@@ -197,8 +197,8 @@
                 "properties": {
                   "type": {
                     "enum": [
-                      "fade",
                       "dissolve",
+                      "fade",
                       "slide",
                       "zoom",
                       "whip",
@@ -206,7 +206,20 @@
                       "lightLeak",
                       "flash",
                       "wipe",
-                      "ink"
+                      "ink",
+                      "circle",
+                      "blinds",
+                      "push",
+                      "spin",
+                      "pixel",
+                      "clock",
+                      "doors",
+                      "blurFade",
+                      "cover",
+                      "shake",
+                      "shrink",
+                      "strips",
+                      "diamond"
                     ]
                   },
                   "durationSec": {
@@ -236,21 +249,57 @@
               "properties": {
                 "type": {
                   "enum": [
-                    "glow",
-                    "blur",
-                    "lightLeak",
-                    "filmGrain",
-                    "particles",
+                    "windRush",
+                    "flash",
                     "beatBounce",
                     "shake",
-                    "flash",
-                    "rgbSplit",
                     "glitch",
-                    "inkWash",
+                    "rgbSplit",
                     "flare",
-                    "windRush",
                     "cineFrame",
-                    "petals"
+                    "glow",
+                    "lightLeak",
+                    "filmGrain",
+                    "blur",
+                    "inkWash",
+                    "particles",
+                    "petals",
+                    "impact",
+                    "spinBlur",
+                    "ghostShake",
+                    "fisheye",
+                    "wave",
+                    "smear",
+                    "vhs",
+                    "oldFilm",
+                    "crt",
+                    "halftone",
+                    "pixel",
+                    "duotone",
+                    "thermal",
+                    "sketch",
+                    "snow",
+                    "rain",
+                    "sparks",
+                    "bokeh",
+                    "fog",
+                    "stars",
+                    "butterflies",
+                    "rays",
+                    "mirrorTwin",
+                    "kaleido",
+                    "gridPop",
+                    "trio",
+                    "prism",
+                    "shards",
+                    "bodyBlur",
+                    "bodyOutline",
+                    "bodyMono",
+                    "bodyAura",
+                    "bodyClones",
+                    "bodySpot",
+                    "skinSmooth",
+                    "skinBright"
                   ]
                 },
                 "params": {
@@ -271,6 +320,9 @@
                 }
               }
             }
+          },
+          "motion": {
+            "$ref": "#/$defs/motion"
           }
         }
       }
@@ -444,6 +496,9 @@
                 }
               }
             }
+          },
+          "loop": {
+            "$ref": "#/$defs/loop"
           }
         }
       }

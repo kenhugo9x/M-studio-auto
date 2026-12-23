@@ -53,7 +53,7 @@ export function emptyProject(id, now, name = 'Dự án mới') {
     id: `track_${type}`, type, name: title, order, locked: false, hidden: false, muted: false, itemIds: [],
   });
   return {
-    schemaVersion: 4, id, name, mode: 'manual', template: null, createdAt: now, updatedAt: now, revision: 0,
+    schemaVersion: 5, id, name, mode: 'manual', template: null, createdAt: now, updatedAt: now, revision: 0,
     settings: {
       width: 1080, height: 1920, fps: 30, sampleRate: 48000, maxDurationSec: 300, uiMode: 'pro',
       background: { ...DEFAULT_BACKGROUND },

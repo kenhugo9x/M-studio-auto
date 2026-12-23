@@ -1,3 +1,6 @@
+import { PASS_MAIN, PASS_PRELUDE } from './pass-prelude.js';
+import { Person, SIDE } from './person.js';
+
 // Lớp hiệu ứng WebGL2. Nhận một canvas đã có hình, trả về canvas đã áp hiệu ứng và LUT.
 
 const VERTEX = `#version 300 es
@@ -312,8 +315,18 @@ void main() {
   color = vec4(clamp(c, 0., 1.), 1.);
 }`;
 
+// Khi đang phát Preview, máy nhận diện càng chậm thì càng nhiều khung liền nhau dùng chung một mặt nạ, tối đa ba khung thêm.
+// Lúc dừng hình và khi xuất luôn tính từng khung.
+const MASK_BUDGET_MS = 16;
+const MAX_REUSE = 3;
+
 export class Effects {
   constructor(onRestore) {
+    // Gói hiệu ứng đã nạp: shader theo tên hiệu ứng, và bộ tách người nếu gói có kèm.
+    this.passes = new Map();
+    this.person = null;
+    this.masks = new Map();
+    this.hurry = false;
     this.canvas = globalThis.document ? document.createElement('canvas') : new OffscreenCanvas(2, 2);
     this.luts = new Map();
     this.ready = false;
@@ -345,6 +358,10 @@ export class Effects {
     this.source = this.texture();
     this.targets = [this.target(), this.target(), this.target()];
     this.size = '';
+    this.wideSize = '';
+    this.wide = [this.target(), this.target()];
+    this.maskTexture = this.texture();
+    for (const pass of this.passes.values()) pass.program = null;
     this.neutral = this.upload3d({ size: 2, data: Float32Array.from({ length: 32 }, () => 0) });
     for (const lut of this.luts.values()) lut.texture = this.upload3d(lut);
     this.ready = true;
@@ -405,6 +422,96 @@ export class Effects {
     this.luts.set(id, { size, data, texture: this.ready ? this.upload3d({ size, data }) : null });
   }
 
+  // `pack`: { version, soft, shaders, wasm, model } đã tải về máy.
+  async addPack({ version, soft, shaders, wasm, model }) {
+    if (wasm && !this.person) this.person = await Person.load(wasm, model);
+    for (const [type, code] of Object.entries(shaders)) {
+      this.passes.set(type, { version, code, soft: soft[type] ?? null, person: /\bbody\(/.test(code), program: null });
+    }
+  }
+
+  dropPack(types) {
+    for (const type of types) {
+      const pass = this.passes.get(type);
+      if (pass?.program) this.gl.deleteProgram(pass.program.program);
+      this.passes.delete(type);
+    }
+  }
+
+  widen(w, h) {
+    if (this.wideSize === `${w}x${h}`) return;
+    this.wideSize = `${w}x${h}`;
+    const { gl } = this;
+    for (const { texture, frame } of this.wide) {
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    }
+  }
+
+  findPerson(image, key) {
+    const old = this.masks.get(key);
+    const reuse = this.hurry && old && old.reused < Math.min(MAX_REUSE, Math.floor(this.person.costMs / MASK_BUDGET_MS));
+    const data = reuse ? old.data : this.person.find(image);
+    this.masks.set(key, { data, reused: reuse ? old.reused + 1 : 0 });
+    if (this.masks.size > 4) this.masks.delete(this.masks.keys().next().value);
+    const { gl } = this;
+    this.bind(2, this.maskTexture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, SIDE, SIDE, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  }
+
+  // Dịch shader ở lần dùng đầu. Bản xuất không gắn `onFault` nên lỗi dừng hẳn việc xuất thay vì ra video thiếu hiệu ứng.
+  prepare(type) {
+    const pass = this.passes.get(type);
+    if (!pass || pass.broken) return false;
+    try {
+      pass.program ??= this.program(PASS_PRELUDE + pass.code + PASS_MAIN);
+    } catch (error) {
+      if (!this.onFault) throw error;
+      pass.broken = true;
+      this.onFault(type, error);
+      return false;
+    }
+    return true;
+  }
+
+  // Chạy lần lượt từng hiệu ứng của gói tải thêm. Trả về texture chứa hình sau cùng.
+  runPasses(image, passes, { time, frame, key }) {
+    const { gl } = this;
+    const [w, h] = [image.width, image.height];
+    this.widen(w, h);
+    if (passes.some(([pass]) => pass.person)) this.findPerson(image, key);
+    let input = this.source;
+    passes.forEach(([pass, params], i) => {
+      const [soft] = this.targets;
+      const values = Object.entries(params).filter(([name]) => name !== 'seed').map(([, value]) => value);
+      if (pass.soft) this.soften(soft, pass.soft[0] + pass.soft[1] * values[0], 0, input);
+      const { program, u } = pass.program;
+      const to = this.wide[i % 2];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, to.frame);
+      gl.viewport(0, 0, w, h);
+      gl.useProgram(program);
+      this.bind(0, input);
+      this.bind(1, soft.texture);
+      this.bind(2, this.maskTexture);
+      gl.uniform1i(u.image, 0);
+      gl.uniform1i(u.soft, 1);
+      gl.uniform1i(u.person, 2);
+      gl.uniform2f(u.size, w, h);
+      gl.uniform1f(u.time, time + 300);
+      gl.uniform1f(u.frame, (frame + 9000) % 997);
+      gl.uniform1f(u.seed, params.seed);
+      gl.uniform3f(u.v, values[0] ?? 0, values[1] ?? 0, values[2] ?? 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      input = to.texture;
+    });
+    return input;
+  }
+
   resize(w, h) {
     if (this.size === `${w}x${h}`) return;
     this.size = `${w}x${h}`;
@@ -427,7 +534,7 @@ export class Effects {
   }
 
   // Nhòe ngang rồi dọc. `radius` tính theo phần của cạnh ngắn để preview và bản xuất giống nhau.
-  soften(output, radius, threshold) {
+  soften(output, radius, threshold, from = this.source) {
     const { gl } = this;
     const { program, u } = this.blur;
     const [, , scratch] = this.targets;
@@ -436,7 +543,7 @@ export class Effects {
     gl.viewport(0, 0, this.smallW, this.smallH);
     gl.uniform1i(u.image, 0);
     for (const [input, to, dx, dy, cut] of [
-      [this.source, scratch, step / this.smallW, 0, threshold],
+      [from, scratch, step / this.smallW, 0, threshold],
       [scratch.texture, output, 0, step / this.smallH, 0],
     ]) {
       this.bind(0, input);
@@ -483,21 +590,23 @@ export class Effects {
     return this.canvas;
   }
 
-  render(image, { effects, lut, time, frame }) {
+  render(image, { effects, lut, time, frame, key }) {
     const { gl } = this;
     this.upload(image, false);
+    const passes = Object.entries(effects).filter(([type]) => this.prepare(type)).map(([type, params]) => [this.passes.get(type), params]);
+    const input = passes.length ? this.runPasses(image, passes, { time, frame, key }) : this.source;
 
     const { glow, blur, lightLeak, filmGrain, particles, beatBounce, shake, flash, rgbSplit, glitch, inkWash, flare, windRush, cineFrame, petals } = effects;
     const [soft, bloom] = this.targets;
-    if (blur) this.soften(soft, blur.intensity * 0.09, 0);
-    if (glow) this.soften(bloom, 0.02 + glow.radius * 0.1, 0.45);
+    if (blur) this.soften(soft, blur.intensity * 0.09, 0, input);
+    if (glow) this.soften(bloom, 0.02 + glow.radius * 0.1, 0.45, input);
 
     const { program, u } = this.final;
     const table = lut && this.luts.get(lut.id);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, image.width, image.height);
     gl.useProgram(program);
-    this.bind(0, this.source);
+    this.bind(0, input);
     this.bind(1, soft.texture);
     this.bind(2, bloom.texture);
     this.bind(3, table ? table.texture : this.neutral, gl.TEXTURE_3D);

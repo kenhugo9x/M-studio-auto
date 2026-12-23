@@ -5,8 +5,9 @@ import { BUILTIN_LUTS } from '../../core/lut/builtin.js';
 import { CubeError, parseCube } from '../../core/lut/cube.js';
 import { defaultParams, EFFECTS } from '../../render/effect-spec.js';
 import { saveFile } from '../../storage/files.js';
+import { card, noneCard } from '../cards.js';
 import { el, formatLength, toast } from '../dom.js';
-import { check, row, select, slider } from '../fields.js';
+import { check, choices, row, slider } from '../fields.js';
 import { filePicker } from '../media-pick.js';
 import { warnings } from '../report.js';
 
@@ -38,30 +39,42 @@ function rangeFields(effect, seg, change) {
     el('label', {}, `Từ giây (đoạn dài ${formatLength(duration(seg))})`, from), el('label', {}, 'Đến giây', to));
 }
 
+// Bảng bộ lọc màu: chọn cho cả dự án hoặc chỉ đoạn đang chọn.
+let onlyThis = false;
+
 export function lutFields(store, seg) {
   const { lut } = store.project;
   const all = [...BUILTIN_LUTS, ...lut.items.filter((x) => !BUILTIN_LUTS.some((b) => b.id === x.id))];
-  const itemOf = (id) => all.find((x) => x.id === id);
-  const names = all.map((x) => [x.id, x.name]);
+  const own = seg.lutOverride;
+  const mine = onlyThis || Boolean(own);
   const importLut = async ([file]) => {
     try {
       const { size, title } = parseCube(await file.text());
       const id = newId('lut');
       await saveFile(id, file);
       const item = { id, name: title || file.name.replace(/\.cube$/i, ''), format: 'cube', size, path: `lut/${id}` };
-      store.edit((p) => setGlobalLut(p, { item, id }), () => `Đã thêm LUT ${item.name}.`);
+      put(item);
     } catch (error) {
       toast(error instanceof CubeError ? error.message : 'Không lưu được tệp LUT này.', true);
     }
   };
-  const own = seg.lutOverride;
-  const setOwn = (id) => store.edit((p) => setLutOverride(p, seg.id, id === 'project' ? null : { lutId: id === 'none' ? null : id, intensity: own?.intensity || 1 }, itemOf(id)), warnings);
+  const put = (item) => store.edit((p) => (mine
+    ? setLutOverride(p, seg.id, { lutId: item?.id ?? null, intensity: own?.intensity || 1 }, item)
+    : setGlobalLut(p, { item, id: item?.id ?? null })), warnings);
+  const scope = (value) => {
+    onlyThis = value === 'one';
+    if (!onlyThis && own) store.edit((p) => setLutOverride(p, seg.id, null), () => `${seg.name} dùng lại bộ lọc của cả dự án.`);
+    else store.set({});
+  };
+  const current = mine && own ? own.lutId : lut.globalLutId;
+  const mix = mine && own ? own.intensity : lut.globalIntensity;
   return [
-    row(
-      select('lut-select', 'LUT toàn dự án', [['', 'Không'], ...names], lut.globalLutId ?? '', (id) => store.edit((p) => setGlobalLut(p, { item: itemOf(id), id: id || null }), warnings)),
-      filePicker('Nhập .cube', '.cube', false, importLut)),
-    lut.globalLutId && row(slider(store, { id: 'lut-mix', label: 'Cường độ', value: lut.globalIntensity }, (p, v) => setGlobalLut(p, { intensity: v }))),
-    row(select('lut-own', `Riêng ${seg.name}`, [['project', 'Theo dự án'], ['none', 'Tắt LUT'], ...names], own ? own.lutId ?? 'none' : 'project', setOwn)),
-    own?.lutId && row(slider(store, { id: 'lut-own-mix', label: 'Cường độ riêng', value: own.intensity }, (p, v) => setLutOverride(p, seg.id, { ...own, intensity: v }))),
+    choices('Áp dụng cho', [['all', 'Cả dự án'], ['one', `Riêng ${seg.name}`]], mine ? 'one' : 'all', scope),
+    current && row(slider(store, { id: 'lut-mix', label: 'Cường độ', value: mix }, (p, v) => (mine
+      ? setLutOverride(p, seg.id, { lutId: current, intensity: v }) : setGlobalLut(p, { intensity: v })))),
+    el('div', { className: 'cards' },
+      noneCard(!current, () => put(null)),
+      all.map((item) => card({ id: item.id, name: item.name, thumb: BUILTIN_LUTS.includes(item) ? `lut-${item.id.slice(4)}` : 'lut-mine', on: item.id === current, onPick: () => put(item) }))),
+    filePicker('Nhập tệp .cube', '.cube', false, importLut),
   ];
 }

@@ -1,6 +1,7 @@
 // Ghép một khung hình tại thời điểm bất kỳ. Preview và bộ xuất dùng chung lớp này.
 import { activeSegmentIndex, duration, mediaOf } from '../core/timeline/time.js';
 import { ease, easingOf, transformAt } from '../core/animation/keyframes.js';
+import { exitAt, isStill, loopAt, motionAt, moved, phaseAt, TEXT_PHASES } from '../core/animation/motions.js';
 import { fullCrop } from '../core/project/defaults.js';
 import { pace } from '../core/timeline/source.js';
 import { sourceOffset } from '../core/timeline/speed.js';
@@ -52,6 +53,16 @@ export function sceneAt(p, t) {
   }
   return { from: seg, to: null, transition: null, k: 0 };
 }
+
+// Hoạt ảnh của clip tính từ khung hình đầu tiên nhìn thấy, tức là gồm cả phần lộ ra trong chuyển cảnh.
+export function motionSpan(p, seg) {
+  const enter = p.transitions.find((x) => x.toSegmentId === seg.id && x.fromSegmentId);
+  const exit = p.transitions.find((x) => x.fromSegmentId === seg.id && x.toSegmentId);
+  return [seg.timeRange.startSec - (enter?.durationSec ?? 0) / 2, seg.timeRange.endSec + (exit?.durationSec ?? 0) / 2];
+}
+
+// Lớp phủ và chữ chỉ dời một phần khung khi trượt vào, để vẫn thấy chúng đang chuyển động.
+const LAYER_REACH = 0.4;
 
 export class Compositor {
   // `frameOf(media, seg)` trả về ảnh hoặc video đang ở đúng khung hình, hay null khi chưa sẵn sàng.
@@ -112,7 +123,11 @@ export class Compositor {
 
   drawTreated(ctx, p, seg, frame, t) {
     const local = t - seg.timeRange.startSec;
-    const tf = transformAt(p, seg, local);
+    let tf = transformAt(p, seg, local);
+    if (!isStill(seg.motion)) {
+      const [from, to] = motionSpan(p, seg);
+      tf = moved(tf, motionAt(seg.motion, t - from, to - t));
+    }
     const look = this.effects?.ready ? lookAt(p, seg, t) : null;
     const target = look ? this.buffers[2].getContext('2d') : ctx;
     this.drawBackground(target, p.settings.background, frame, seg.picture);
@@ -169,13 +184,14 @@ export class Compositor {
     const start = layer.timeRange.startSec;
     const end = Math.min(layer.timeRange.endSec, limit);
     if (time < Math.max(0, start) || time >= end) return;
-    const tf = transformAt(p, layer, time - start);
+    let tf = transformAt(p, layer, time - start);
     if (layer.text !== undefined) {
       this.drawText(ctx, p, layer, time - start, end - time, tf);
       return;
     }
     const frame = this.frameOf(mediaOf(p, layer.mediaId), layer);
     if (!frame) return;
+    if (!isStill(layer.motion)) tf = moved(tf, motionAt(layer.motion, time - start, end - time), LAYER_REACH);
     const blend = { normal: 'source-over', add: 'lighter' }[layer.blendMode] ?? layer.blendMode;
     this.place(ctx, frame, tf, 'contain', layer, noiseFrame(time - start), false, blend);
   }
@@ -185,12 +201,20 @@ export class Compositor {
     const unit = w / p.settings.width;
     const { style } = layer;
     const size = style.sizePx * unit;
+    if (layer.loop.preset !== 'none') tf = moved(tf, loopAt(layer.loop, since));
     let alpha = tf.opacity;
     let lift = 0;
-    let scale = tf.scale;
+    let { scale } = tf;
     let letters = Infinity;
     for (const [phase, elapsed] of [[layer.enter, since], [layer.exit, left]]) {
       if (phase.preset === 'none' || elapsed >= phase.durationSec) continue;
+      if (!TEXT_PHASES[phase.preset]) {
+        const m = (phase === layer.exit ? exitAt : phaseAt)(phase.preset, elapsed / phase.durationSec);
+        tf = moved(tf, m, LAYER_REACH);
+        alpha *= m.opacity;
+        scale *= m.scale;
+        continue;
+      }
       const k = ease(easingOf(p, phase.easingId), elapsed / phase.durationSec);
       if (phase.preset === 'typewriter') letters = Math.ceil(k * layer.text.length);
       else alpha *= k;

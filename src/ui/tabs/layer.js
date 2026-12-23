@@ -1,4 +1,5 @@
 // Hai nhóm Văn bản và Lớp phủ: nhiều lớp chữ, video và ảnh chồng.
+import { EXITS, PHASES, TEXT_PHASES } from '../../core/animation/motions.js';
 import { overlayToSegment } from '../../core/timeline/convert.js';
 import { duplicateItem, patchItem, restackItem, spanOf, splitItem } from '../../core/timeline/layer-tools.js';
 import { mediaOf } from '../../core/timeline/time.js';
@@ -6,10 +7,13 @@ import { el, formatLength } from '../dom.js';
 import { button, choices, colorField, percent, row, slider } from '../fields.js';
 import { warnings } from '../report.js';
 import { openCrop } from '../tools/frame-picker.js';
+import { loopFields, motionPanel } from '../tools/motion-panel.js';
 import { chromaPanel, colorPanel, maskPanel, transformPanel, turnButtons } from '../tools/picture.js';
 
 export const FONTS = ['Be Vietnam Pro', 'Oswald', 'Playfair Display', 'Dancing Script', 'Charm', 'Bangers'];
-const MOTIONS = [['none', 'Không'], ['fade', 'Hiện dần'], ['slideUp', 'Trượt lên'], ['pop', 'Bật ra'], ['bounce', 'Nảy'], ['typewriter', 'Gõ chữ']];
+// Kiểu riêng của chữ đứng trước, kiểu dùng chung với clip theo sau.
+const motionsOf = (names) => [['none', 'Không'], ...Object.entries({ ...TEXT_PHASES, ...Object.fromEntries(Object.entries(names).filter(([key]) => !TEXT_PHASES[key])) })];
+const MOTIONS = { enter: motionsOf(PHASES), exit: motionsOf(EXITS) };
 const BLENDS = [
   ['normal', 'Thường'], ['screen', 'Screen'], ['multiply', 'Multiply'], ['overlay', 'Overlay'], ['soft-light', 'Soft Light'], ['add', 'Add'],
   ['lighten', 'Lighten'], ['darken', 'Darken'], ['difference', 'Difference'],
@@ -25,7 +29,7 @@ function textPanels(context, item) {
   const field = (id, label, value, max, patch, show = pixels, step = 1) => slider(store, { id, label, value, max, step, show }, set(patch));
   const motion = (key, label) => [
     el('h3', { textContent: label }),
-    choices(label, MOTIONS, item[key].preset, (preset) => commit({ [key]: { preset, durationSec: preset === 'none' ? 0 : item[key].durationSec || 0.4 } })),
+    choices(label, MOTIONS[key], item[key].preset, (preset) => commit({ [key]: { preset, durationSec: preset === 'none' ? 0 : item[key].durationSec || 0.4 } })),
     item[key].preset !== 'none' && row(slider(store, { id: `text-${key}`, label: 'Trong', value: item[key].durationSec, min: 0.1, max: 3, step: 0.1, show: seconds },
       (p, v) => patchItem(p, item.id, { [key]: { durationSec: v } }))),
   ];
@@ -55,7 +59,7 @@ function textPanels(context, item) {
         field('text-bg', 'Nền chữ', style.background.opacity, 1, (v) => ({ background: { opacity: v } }), percent, 0.01),
         field('text-bg-pad', 'Lề nền', style.background.paddingPx, 100, (v) => ({ background: { paddingPx: v } })), field('text-bg-round', 'Bo góc nền', style.background.radiusPx, 100, (v) => ({ background: { radiusPx: v } }))),
     ],
-    motion: () => [...motion('enter', 'Lúc hiện ra'), ...motion('exit', 'Lúc biến mất')],
+    motion: () => [...motion('enter', 'Lúc hiện ra'), ...motion('exit', 'Lúc biến mất'), ...loopFields(context, item, (loop) => ({ loop }))],
   };
 }
 
@@ -66,6 +70,7 @@ function overlayPanels(context, item) {
   return {
     blend: () => [choices('Chế độ hòa trộn', BLENDS, item.blendMode, (blendMode) => store.edit((p) => patchItem(p, item.id, { blendMode }), warnings))],
     frame: () => [row(button('Cắt khung hình', () => openCrop(context, item), { className: 'primary' })), turnButtons(context, item)],
+    motion: () => motionPanel(context, item),
     chroma: () => chromaPanel(context, item),
     mask: () => maskPanel(context, item),
     color: () => colorPanel(context, item),
@@ -104,6 +109,7 @@ export function layerTab(context) {
     isText && { id: 'style', icon: 'style', name: 'Kiểu chữ' },
     isText && { id: 'motion', icon: 'motion', name: 'Chuyển động' },
     { id: 'transform', icon: 'key', name: 'Vị trí, keyframe' },
+    !isText && { id: 'motion', icon: 'motion', name: 'Hoạt ảnh' },
     !isText && { id: 'blend', icon: 'blend', name: 'Hòa trộn' },
     !isText && { id: 'chroma', icon: 'chroma', name: 'Tách nền' },
     !isText && { id: 'mask', icon: 'mask', name: 'Mask' },

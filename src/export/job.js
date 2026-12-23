@@ -1,5 +1,9 @@
 // Lần xuất đang chạy. Sống độc lập với giao diện để đổi tab không làm gián đoạn.
 import { addRendered, setRendered } from '../core/cache/hash.js';
+import { parseCube } from '../core/lut/cube.js';
+import { buildRecipe, recipeOf } from '../core/lut/recipes.js';
+import { packsUsed } from '../render/effect-spec.js';
+import { packs } from '../storage/packs.js';
 import { mediaBlob } from '../storage/files.js';
 import { outputBytes, outputOf } from '../core/export/output.js';
 import { videoConfigs } from './encoder-check.js';
@@ -77,11 +81,19 @@ class ExportJob extends EventTarget {
     }
     const luts = [];
     for (const item of project.lut.items) {
+      const recipe = recipeOf(item);
+      if (recipe) {
+        luts.push([item.id, buildRecipe(recipe)]);
+        continue;
+      }
       const blob = await mediaBlob(item);
       if (!blob) throw new Error(`Không tìm thấy LUT "${item.name}" trên máy này.`);
-      luts.push([item.id, await blob.text()]);
+      luts.push([item.id, parseCube(await blob.text())]);
     }
-    return { project, blobs, luts, configs, mark: mark && (await createImageBitmap(mark)), fileName: fileNameOf(fileName) };
+    const missing = packs.missing(project.effects);
+    if (missing.length) throw new Error(`Dự án cần gói hiệu ứng ${missing.map((x) => x.name).join(', ')} nhưng máy chưa tải.`);
+    const extra = [...packsUsed(project.effects)].map((id) => packs.ready.get(id));
+    return { project, blobs, luts, packs: extra, configs, mark: mark && (await createImageBitmap(mark)), fileName: fileNameOf(fileName) };
   }
 
   run(job) {

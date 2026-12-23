@@ -12,6 +12,8 @@ import { removeUnusedFiles } from './storage/files.js';
 import { exportJob } from './export/job.js';
 import { drafts, loadDevice, saveDraft } from './storage/device.js';
 import { listChunks } from './export/chunks.js';
+import { packInfo, packs } from './storage/packs.js';
+import { EFFECTS } from './render/effect-spec.js';
 import { Store } from './app/store.js';
 import { Player } from './preview/player.js';
 import { Timeline } from './ui/timeline/timeline.js';
@@ -23,6 +25,7 @@ import { Compare } from './ui/compare.js';
 import { blankProject, mayClear, removeWithCare } from './ui/confirm.js';
 import { Drawer } from './ui/drawer.js';
 import { openExport, trackExport } from './ui/export-screen.js';
+import { packNotice } from './ui/packs.js';
 import { PreviewGrip } from './ui/preview-grip.js';
 import { openFlows, openQuality } from './ui/quick-sheets.js';
 import { openAbout } from './ui/about.js';
@@ -73,7 +76,7 @@ async function start() {
   const began = performance.now();
   const json = async (path) => (await fetch(path)).json();
   const [schema, templateSchema, templates] = await Promise.all(
-    ['schema/project.schema.json', 'schema/template.schema.json', 'assets/presets/templates.json'].map(json).concat(loadDevice()));
+    ['schema/project.schema.json', 'schema/template.schema.json', 'assets/presets/templates.json'].map(json).concat(loadDevice(), packs.open()));
   const mark = new Image();
   mark.src = 'assets/icons/mark-192.png';
   const [{ projects, flow }] = await Promise.all([
@@ -90,6 +93,13 @@ async function start() {
   }
   const store = new Store(projects[flow]);
   const player = new Player($('screen'), store);
+  const plug = (id) => player.effects.addPack(packs.ready.get(id)).catch((error) => {
+    console.error(error);
+    toast('Máy này không chạy được gói hiệu ứng vừa tải.', true);
+  }).then(() => player.draw());
+  packs.addEventListener('ready', ({ detail }) => plug(detail));
+  packs.addEventListener('removed', ({ detail }) => { player.effects.dropPack(packInfo(detail).effects); player.draw(); });
+  player.effects.onFault = (type) => toast(`Máy này không chạy được hiệu ứng ${EFFECTS[type].name}.`, true);
   const context = { store, player, schema, templateSchema, templates, mark };
   context.otherProjects = () => FLOWS.filter((key) => key !== store.project.mode).map((key) => projects[key]);
   exportJob.addEventListener('settled', () => store.recheckCache());
@@ -224,6 +234,9 @@ async function start() {
   context.remove = (id) => removeWithCare(context, id);
   const drawer = new Drawer(context);
   context.openDrawer = (kind, page) => drawer.open(kind, page);
+  // Thẻ hiệu ứng và danh sách gói theo kịp tiến độ tải.
+  for (const type of ['progress', 'change']) packs.addEventListener(type, () => { if (store.drawer) drawer.render(); });
+  packNotice(store);
   trackExport($('tab-export'));
   updateBar(store);
 
@@ -389,6 +402,7 @@ async function start() {
   renderPanel();
   renderPlay();
   const home = new Home(context);
+  for (const id of packs.ready.keys()) plug(id);
   player.loadLuts();
   player.loadFonts();
   player.draw();

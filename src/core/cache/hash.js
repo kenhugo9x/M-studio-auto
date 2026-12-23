@@ -1,10 +1,11 @@
 // Dấu vân tay nội dung. Trùng với lần render gần nhất nghĩa là không cần render lại.
+import { isStill } from '../animation/motions.js';
 import { round } from '../timeline/time.js';
 import { outputOf } from '../export/output.js';
 import { layersOf } from '../timeline/source.js';
 
 // Tăng số này khi cách dựng hình thay đổi, để các phần đã render bằng bản cũ không bị dùng lại.
-const RENDERER = 3;
+const RENDERER = 4;
 const BEAT_TAIL_SEC = 2;
 
 function cyrb53(text, seed) {
@@ -60,6 +61,8 @@ function segmentContent(p, seg) {
     phase: round(frameAt(p, startSec) / p.export.fps - startSec),
     source: pictureOnly(seg.source),
     transform: seg.transform,
+    // Hoạt ảnh vào và ra tính cả phần nằm trong chuyển cảnh nên phụ thuộc độ dài chuyển cảnh hai đầu.
+    motion: isStill(seg.motion) ? null : [seg.motion, bodyWindow(p, seg)],
     picture: seg.picture,
     background: p.settings.background,
     own,

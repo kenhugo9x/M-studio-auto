@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "id": "proj_demo",
   "name": "Dự án mẫu",
   "createdAt": "2026-12-22T04:38:00Z",
@@ -578,6 +578,20 @@
           "vignette": 0,
           "grain": 0
         }
+      },
+      "motion": {
+        "enter": {
+          "preset": "none",
+          "durationSec": 0
+        },
+        "exit": {
+          "preset": "none",
+          "durationSec": 0
+        },
+        "loop": {
+          "preset": "none",
+          "periodSec": 1
+        }
       }
     },
     {
@@ -652,6 +666,20 @@
           "sharpen": 0,
           "vignette": 0,
           "grain": 0
+        }
+      },
+      "motion": {
+        "enter": {
+          "preset": "none",
+          "durationSec": 0
+        },
+        "exit": {
+          "preset": "none",
+          "durationSec": 0
+        },
+        "loop": {
+          "preset": "none",
+          "periodSec": 1
         }
       }
     },
@@ -728,6 +756,20 @@
           "vignette": 0,
           "grain": 0
         }
+      },
+      "motion": {
+        "enter": {
+          "preset": "none",
+          "durationSec": 0
+        },
+        "exit": {
+          "preset": "none",
+          "durationSec": 0
+        },
+        "loop": {
+          "preset": "none",
+          "periodSec": 1
+        }
       }
     },
     {
@@ -802,6 +844,20 @@
           "sharpen": 0,
           "vignette": 0,
           "grain": 0
+        }
+      },
+      "motion": {
+        "enter": {
+          "preset": "none",
+          "durationSec": 0
+        },
+        "exit": {
+          "preset": "none",
+          "durationSec": 0
+        },
+        "loop": {
+          "preset": "none",
+          "periodSec": 1
         }
       }
     }
@@ -975,6 +1031,10 @@
         "preset": "fade",
         "durationSec": 0.3,
         "easingId": "ease_linear"
+      },
+      "loop": {
+        "preset": "none",
+        "periodSec": 1
       }
     },
     {
@@ -1046,6 +1106,10 @@
         "preset": "none",
         "durationSec": 0,
         "easingId": "ease_linear"
+      },
+      "loop": {
+        "preset": "none",
+        "periodSec": 1
       }
     }
   ],

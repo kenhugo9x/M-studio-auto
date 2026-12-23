@@ -1,6 +1,7 @@
 // Phần mới của 0.6.0: khóa track, marker, chuyển clip, template tự lưu, độ phân giải và tốc độ khung hình.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { isStill } from '../../src/core/animation/motions.js';
 import { readFileSync } from 'node:fs';
 import * as edit from '../../src/core/timeline/edit.js';
 import * as layers from '../../src/core/timeline/layer-tools.js';
@@ -32,7 +33,8 @@ test('dự án 0.5.0 mở được, giữ nguyên bản dựng', () => {
   const old = read('tests/fixtures/project-0.5.0.json');
   const p = migrateProject(old);
   valid(p);
-  assert.deepEqual(p.segments, old.segments);
+  assert.deepEqual(p.segments.map(({ motion, ...rest }) => rest), old.segments);
+  assert.ok(p.segments.every((x) => isStill(x.motion)));
   assert.deepEqual([p.export.resolution, p.export.fps, p.markers], [1080, 30, []]);
 });
 
