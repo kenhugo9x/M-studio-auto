@@ -42,6 +42,7 @@ export function recordOverrides(before, p) {
   }
   if (!same(timing(before), timing(p))) mark(PROJECT, 'timing');
   if (!same(before.lut, p.lut)) mark(PROJECT, 'lut');
+  if (!same(before.reel, p.reel)) mark(PROJECT, 'reel');
   const [was, now] = [layers(before), layers(p)];
   for (const [id, layer] of now) if (!same(was.get(id), layer)) mark(id, 'edited');
   for (const id of was.keys()) if (!now.has(id)) mark(id, 'removed');

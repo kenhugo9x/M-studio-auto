@@ -43,6 +43,14 @@ export function shiftLayers(p, segmentId, delta) {
     layer.timeRange.startSec = round(layer.timeRange.startSec + delta);
     layer.timeRange.endSec = round(layer.timeRange.endSec + delta);
   }
+  for (const scene of p.reel?.scenes ?? []) {
+    if (scene.segmentId !== segmentId) continue;
+    for (const part of [scene, scene.grow].filter(Boolean)) {
+      part.startSec = round(part.startSec + delta);
+      part.endSec = round(part.endSec + delta);
+    }
+    for (const cell of scene.cells) cell.atSec = round(cell.atSec + delta);
+  }
   for (const key of p.keyframes) {
     if (key.targetId === segmentId) key.timeSec = round(key.timeSec + delta);
   }

@@ -219,7 +219,8 @@
                       "shake",
                       "shrink",
                       "strips",
-                      "diamond"
+                      "diamond",
+                      "lineWipe"
                     ]
                   },
                   "durationSec": {

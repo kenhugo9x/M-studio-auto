@@ -98,6 +98,7 @@ async function renderUnits(job, units, chunks, files, config, key) {
   const effects = new Effects(() => {});
   for (const [id, table] of job.luts) effects.addLut(id, table);
   for (const pack of job.packs) await effects.addPack(pack);
+  if (job.face) await effects.addFace(job.face);
   const pictures = new Map();
   const steady = new Steady();
   for (const [id, track] of job.steady ?? []) steady.add(id, track);
@@ -197,7 +198,7 @@ async function renderUnits(job, units, chunks, files, config, key) {
 function checkEffects(p, t, effects) {
   if (effects.ready) return;
   const { from, to } = sceneAt(p, t);
-  if (![from, to].some((seg) => seg && (lookAt(p, seg, t) || needsTreat(seg.picture))) && !p.overlays.some((o) => needsTreat(o.picture))) return;
+  if (![from, to].some((seg) => seg && (lookAt(p, seg, t) || needsTreat(seg.picture))) && !p.overlays.some((o) => needsTreat(o.picture)) && !p.reel) return;
   throw new ExportError(effects.supported
     ? 'Điện thoại vừa thu hồi bộ xử lý đồ họa. Bấm Xuất lại, các đoạn đã xong được giữ nguyên.'
     : 'Máy này không có WebGL2 nên không xuất được hiệu ứng, chỉnh màu và tách nền.');

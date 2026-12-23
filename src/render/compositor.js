@@ -6,6 +6,7 @@ import { fullCrop } from '../core/project/defaults.js';
 import { pace } from '../core/timeline/source.js';
 import { sourceOffset } from '../core/timeline/speed.js';
 import { lookAt, noiseFrame } from './look.js';
+import { isPanel, TemplateRender } from './template-render.js';
 import { mix } from './transitions.js';
 import { drawWatermark } from './watermark.js';
 
@@ -77,6 +78,7 @@ export class Compositor {
     this.buffers = Array.from({ length: 4 }, () => new OffscreenCanvas(2, 2));
     // Khung bao của từng mục ở lần vẽ gần nhất, để giao diện biết ngón tay đang chạm vào gì.
     this.bounds = new Map();
+    this.template = new TemplateRender(this);
   }
 
   // `mark` là ảnh logo tối giản; bỏ trống thì khung hình không có watermark.
@@ -100,6 +102,7 @@ export class Compositor {
       // Mở đầu và kết thúc dự án chỉ có một phía nên hòa thẳng với nền đen.
       mix(ctx, a, b, type === 'fade' && !(scene.from && scene.to) ? 'dissolve' : type, k, w, h);
     }
+    this.template.finish(ctx, p, t);
     for (const layer of [...p.overlays, ...p.textAnimations]) {
       if (layer.segmentId === null) this.drawLayer(ctx, p, layer, t, Infinity);
     }
@@ -121,7 +124,7 @@ export class Compositor {
     // Trong transition, đoạn sau hiện sớm và đoạn trước hiện muộn; chữ dừng ở biên đoạn.
     const clamped = Math.max(0, Math.min(local, duration(seg) - 1e-4));
     for (const layer of [...p.overlays, ...p.textAnimations]) {
-      if (layer.segmentId === seg.id) this.drawLayer(ctx, p, layer, clamped, duration(seg));
+      if (layer.segmentId === seg.id && !isPanel(p, layer)) this.drawLayer(ctx, p, layer, clamped, duration(seg));
     }
   }
 
@@ -134,8 +137,10 @@ export class Compositor {
     }
     const look = this.effects?.ready ? lookAt(p, seg, t) : null;
     const target = look ? this.buffers[2].getContext('2d') : ctx;
-    this.drawBackground(target, p.settings.background, frame, seg.picture);
-    this.place(target, frame, tf, seg.source.fit, seg, noiseFrame(local), true, this.fixOf(p, seg, seg.source.mediaId, sourceTime(p, seg, local)));
+    const scene = this.template.sceneOf(p, seg, t);
+    if (scene) this.template.drawScene(target, p, seg, frame, tf, t, scene);
+    else this.drawBackground(target, p.settings.background, frame, seg.picture);
+    if (!scene) this.place(target, frame, tf, seg.source.fit, seg, noiseFrame(local), true, this.fixOf(p, seg, seg.source.mediaId, sourceTime(p, seg, local)));
     if (look) ctx.drawImage(this.effects.render(this.buffers[2], look), 0, 0);
   }
 
@@ -190,6 +195,15 @@ export class Compositor {
     ctx.restore();
   }
 
+  // Phần hình thừa ra trên và dưới khi phủ kín ô, tính bằng điểm ảnh.
+  overflow(frame, picture, cw, ch) { return Math.max(0, boxOf(frame, { scale: 1 }, 'cover', picture, cw, ch).height - ch); }
+
+  // Tỉ lệ phóng để hình phủ kín một ô thay vì phủ kín cả khung.
+  coverRatio(frame, picture, [cw, ch], [w, h]) {
+    const plain = { scale: 1 };
+    return boxOf(frame, plain, 'cover', picture, cw, ch).scale / boxOf(frame, plain, 'cover', picture, w, h).scale;
+  }
+
   // Trọn hình sau khi cắt, xoay, lật, để bộ tách người luôn thấy cả người dù hình bị thu nhỏ hay trượt ra mép khung.
   portraitOf(frame, picture, box, fix) {
     this.portrait ??= new OffscreenCanvas(2, 2);
@@ -228,6 +242,7 @@ export class Compositor {
     let lift = 0;
     let { scale } = tf;
     let letters = Infinity;
+    let burst = 0;
     for (const [phase, elapsed] of [[layer.enter, since], [layer.exit, left]]) {
       if (phase.preset === 'none' || elapsed >= phase.durationSec) continue;
       if (!TEXT_PHASES[phase.preset]) {
@@ -239,6 +254,7 @@ export class Compositor {
       }
       const k = ease(easingOf(p, phase.easingId), elapsed / phase.durationSec);
       if (phase.preset === 'typewriter') letters = Math.ceil(k * layer.text.length);
+      else if (phase.preset === 'scatter') burst = 1 - k;
       else alpha *= k;
       if (phase.preset === 'slideUp') lift += (1 - k) * size;
       if (phase.preset === 'pop') scale *= 0.6 + 0.4 * k + 0.25 * Math.sin(k * Math.PI);
@@ -277,6 +293,10 @@ export class Compositor {
       ctx.restore();
     }
     const write = () => {
+      if (burst > 0) {
+        scatter(ctx, lines, widths, size, style, burst);
+        return;
+      }
       let wordIndex = 0;
       let written = 0;
       lines.forEach((line, row) => {
@@ -312,6 +332,32 @@ export class Compositor {
     write();
     ctx.restore();
   }
+}
+
+// Từng chữ cái văng ra, xoay và mờ dần. Hướng bay cố định theo vị trí chữ nên Preview và MP4 giống nhau.
+function scatter(ctx, lines, widths, size, style, burst) {
+  let n = 0;
+  lines.forEach((line, row) => {
+    let x = style.align === 'left' ? 0 : style.align === 'right' ? -widths[row] : -widths[row] / 2;
+    const y = (row - (lines.length - 1) / 2) * size * 1.25;
+    for (const letter of line) {
+      const roll = (k) => { const v = Math.sin((n + 1) * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+      const width = ctx.measureText(letter).width;
+      const far = (1 - (1 - burst) ** 2) * size;
+      ctx.save();
+      ctx.globalAlpha *= Math.max(0, 1 - burst ** 1.6);
+      ctx.translate(x + width / 2 + (roll(1) - 0.5) * 9 * far, y + ((roll(2) - 0.62) * 7 + burst * 2.4) * far);
+      ctx.rotate((roll(3) - 0.5) * 9 * burst);
+      const shrink = 1 - 0.45 * burst * roll(4);
+      ctx.scale(shrink, shrink);
+      if (style.strokePx > 0) ctx.strokeText(letter, -width / 2, 0);
+      ctx.fillStyle = style.color;
+      ctx.fillText(letter, -width / 2, 0);
+      ctx.restore();
+      x += width;
+      n += 1;
+    }
+  });
 }
 
 const sizeOf = (frame) => [

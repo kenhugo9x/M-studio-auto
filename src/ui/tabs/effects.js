@@ -26,6 +26,7 @@ export function effectsTab(context) {
       { id: 'fxVideo', icon: 'star', name: 'Hiệu ứng video', run: open('hot') },
       { id: 'fxBody', icon: 'person', name: 'Hiệu ứng cơ thể', run: open('body') },
       { id: 'fxPhoto', icon: 'image', name: 'Hiệu ứng hình ảnh', run: open('photo') },
+      ...(context.store.project.reel ? [{ id: 'fxRange', icon: 'length', name: 'Sửa theo khoảng', run: () => context.openDrawer('templates', 'range') }] : []),
       { id: 'fxAi', icon: 'vfx', name: 'Hiệu ứng AI', run: () => openAiNote(context) },
       { id: 'fxTune', icon: 'tune', name: 'Đang dùng', gap: true, run: open('custom') },
       { id: 'fxPacks', icon: 'download', name: 'Gói tải về', run: open('packs') },

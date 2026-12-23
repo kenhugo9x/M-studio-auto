@@ -1,6 +1,8 @@
 import { curveTable, HSL_BANDS } from '../../core/color/grade.js';
 import { PASS_MAIN, PASS_PRELUDE } from './pass-prelude.js';
 import { Person, SIDE } from './person.js';
+import { Face, MAX_FACES } from './face.js';
+import { REEL } from './reel-pass.js';
 
 // Lớp hiệu ứng WebGL2. Nhận một canvas đã có hình, trả về canvas đã áp hiệu ứng và LUT.
 
@@ -448,6 +450,9 @@ export class Effects {
     this.passes = new Map();
     this.person = null;
     this.masks = new Map();
+    // Bộ tìm khuôn mặt, chỉ nạp khi dự án dựng bằng template có giữ mặt.
+    this.face = null;
+    this.seen = null;
     this.hurry = false;
     this.canvas = globalThis.document ? document.createElement('canvas') : new OffscreenCanvas(2, 2);
     this.luts = new Map();
@@ -472,6 +477,8 @@ export class Effects {
     this.blur = this.program(BLUR);
     this.final = this.program(FINAL);
     this.treating = this.program(TREAT);
+    // Dịch ở lần dùng đầu, dự án không dùng template thì không tốn thời gian.
+    this.reeling = null;
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -559,6 +566,47 @@ export class Effects {
       if (pass?.program) this.gl.deleteProgram(pass.program.program);
       this.passes.delete(type);
     }
+  }
+
+  async addFace({ wasm, model }) { this.face ??= await Face.load(wasm, model); }
+
+  // Lúc đang phát trên máy chậm thì vài khung liền nhau dùng chung kết quả; dừng hình và khi xuất luôn tính lại.
+  findFaces(image) {
+    const old = this.seen;
+    if (this.hurry && old && old.reused < Math.min(MAX_REUSE, Math.floor(this.face.costMs / 6))) {
+      old.reused += 1;
+      return old.faces;
+    }
+    this.seen = { faces: this.face.find(image), reused: 0 };
+    return this.seen.faces;
+  }
+
+  // Một lượt vẽ cho mọi màu và hiệu ứng theo thời gian của template. `values` do template-render.js tính.
+  reel(image, values, faces) {
+    const { gl } = this;
+    this.reeling ??= this.program(REEL);
+    this.upload(image, false);
+    const [soft] = this.targets;
+    if (values.radius > 0.0005) this.soften(soft, values.radius, 0);
+    const { program, u } = this.reeling;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, image.width, image.height);
+    gl.useProgram(program);
+    this.bind(0, this.source);
+    this.bind(1, soft.texture);
+    gl.uniform1i(u.image, 0);
+    gl.uniform1i(u.soft, 1);
+    gl.uniform2f(u.size, image.width, image.height);
+    for (const [name, value] of Object.entries(values)) {
+      if (name === 'radius') continue;
+      if (Array.isArray(value)) gl[`uniform${value.length}f`](u[name], ...value);
+      else gl.uniform1f(u[name], value);
+    }
+    gl.uniform1i(u.faceCount, faces.length);
+    // Ảnh nạp vào WebGL lật dọc nên trục tung đảo lại.
+    if (faces.length) gl.uniform4fv(u['faces[0]'], Array.from({ length: MAX_FACES }, (_, i) => faces[i]).flatMap((f) => (f ? [f.x, 1 - f.y, f.rx, f.ry] : [0, 0, 1, 1])));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return this.canvas;
   }
 
   widen(w, h) {

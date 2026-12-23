@@ -259,6 +259,9 @@ a.button { display: inline-grid; place-items: center; min-height: 40px; padding:
 .card-main > span { display: block; text-align: center; }
 .card-main .frame { position: relative; margin-bottom: 5px; }
 .cards.film img { aspect-ratio: 3 / 2; }
+.cards.tall img { aspect-ratio: 3 / 4; }
+.span-bar { position: relative; height: 6px; border-radius: 3px; background: #FFFFFF1F; margin: 4px 0 10px; }
+.span-bar i { position: absolute; inset-block: 0; border-radius: 3px; background: var(--gold); }
 .packs .frame::after { content: ""; position: absolute; inset: 0; border-radius: 12px; background: radial-gradient(circle at 0 0, #0B0B0DD9, #0B0B0D66 26%, transparent 48%); pointer-events: none; }
 .packs .badge { z-index: 1; }
 .packs .card-main > span:last-child { font-size: 13px; }

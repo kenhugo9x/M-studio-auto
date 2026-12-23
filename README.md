@@ -21,17 +21,19 @@ Mã nguồn chỉ giữ giá trị băm của khóa trong `src/app/owner.js`: kh
 
 App chạy hoàn toàn trên máy người dùng nên người sửa được mã vẫn bỏ được watermark.
 
-## Đã có trong bản 0.12.0
+## Đã có trong bản 0.13.0
 
 - Hai luồng tách riêng, mỗi luồng giữ một dự án: Auto (theo gói) và Manual (dự án trống, không tự cắt hay ép nhịp)
 - Trang chủ: 1-Tap Auto, Manual, 12 gói, video ngang/vuông, danh sách dự án, xóa một hoặc nhiều dự án
 - Editor: đầu phát đứng giữa, timeline trượt bên dưới; một thanh công cụ kéo ngang, nút lùi đứng yên bên trái, nhánh con mở ngay trên thanh đó
 - Ngăn kéo nửa dưới cho Templates và Hiệu ứng, có ô tìm kiếm và ô "Không có"; Preview và timeline thu gọn nằm phía trên
 - Auto: 12 gói Xé Gió Beat, Cine Frame, Giang Hồ Ký, Hook 3 Giây × 15s, 45s, 60s trong `assets/presets/templates.json`; mỗi gói có màu, hiệu ứng, chuyển cảnh, nhịp cắt và kiểu chữ riêng; phần tự sửa được giữ khi đổi gói
+- 5 template theo thời gian trong `assets/presets/presets_090.json`: chia khung, giấy xé, speed ramp, bokeh và chữ tan, đen trắng âm bản; mỗi template có bố cục, màu, chuyển cảnh và hiệu ứng riêng, dựng bởi `src/render/template-render.js`
+- Sửa hiệu ứng, màu, giữ khuôn mặt, khóa hình trong một khoảng thời gian; ngoài khoảng đó hình không đổi
 - Template của tôi: lưu trên máy, đổi tên, xóa, xuất và nhập tệp .json (`schema/template.schema.json`), không kèm video, ảnh, nhạc, lớp phủ
 - 53 hiệu ứng có thumbnail: 17 có sẵn, 36 nằm trong 5 gói tải khi cần (`packs/`), dùng được khi mất mạng, cập nhật app không mất, xóa được
 - Hiệu ứng cơ thể và làm đẹp da chạy ngay trên máy bằng mô hình Selfie Segmenter của Google MediaPipe (Apache 2.0, `packs/LICENSE-person.txt`)
-- 23 chuyển cảnh, 22 bộ lọc màu, nhập `.cube`; hoạt ảnh vào, ra, lặp cho clip, lớp phủ và chữ
+- 24 chuyển cảnh, 22 bộ lọc màu, nhập `.cube`; hoạt ảnh vào, ra, lặp cho clip, lớp phủ và chữ
 - Cắt: tách, tỉa, xóa, nhân bản, đổi thứ tự, đóng băng khung, 0,2x–10x, speed ramp, crop, xoay, lật, bốn tỉ lệ khung
 - Thay thế tệp mà giữ mọi chỉnh sửa; đảo chiều video ngay trên máy; tách người khỏi nền và tách phông xanh
 - Lớp phủ: chuyển hoặc nhân clip giữa track chính và lớp phủ, độ mờ, hòa trộn, mask, tách nền, keyframe
@@ -50,5 +52,6 @@ Chưa có: tự nghe lời nói thành chữ, hiệu ứng AI cần máy chủ, 
 
 ## Mã nguồn bên thứ ba
 
+`vendor/face` là mô hình BlazeFace (short range) của Google MediaPipe, giấy phép Apache 2.0, dùng để tìm khuôn mặt ngay trên máy.
 `vendor/mediabunny` dùng để đọc và ghi MP4, giấy phép MPL-2.0. Các phông trong `assets/fonts` dùng giấy phép OFL, xem `assets/fonts/LICENSE.txt`.
 Biểu tượng mạng xã hội trong `src/ui/share-tray.js` lấy từ Simple Icons, giấy phép CC0; nhãn hiệu thuộc về từng công ty.

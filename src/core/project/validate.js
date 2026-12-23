@@ -70,6 +70,7 @@ export function validateLinks(p) {
     if (id !== null && !ids.has(id)) errors.push(`${where} trỏ tới ${id} không tồn tại`);
   };
   if (p.cover) need(p.cover.mediaId, 'cover');
+  for (const scene of p.reel?.scenes ?? []) need(scene.segmentId, 'reel');
   let cursor = 0;
   p.segments.forEach((s, i) => {
     need(s.source.mediaId, s.id);

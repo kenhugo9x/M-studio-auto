@@ -10,6 +10,7 @@ import { parseCube } from '../core/lut/cube.js';
 import { buildRecipe, recipeOf } from '../core/lut/recipes.js';
 import { Steady } from '../core/video/steady.js';
 import { readSteady } from '../media/steady.js';
+import { faceFiles } from '../media/face-files.js';
 import { mediaUrl } from '../storage/files.js';
 
 const MAX_VIDEOS = 3;
@@ -146,6 +147,19 @@ export class Player extends EventTarget {
       if (!track) continue;
       this.steady.add(steady.id, track);
       this.draw();
+    }
+  }
+
+  // Bộ giữ mặt nằm sẵn trong app, chỉ nạp khi dự án cần.
+  async loadFace() {
+    if (this.faceAsked || !this.effects.supported || !this.project.reel) return;
+    this.faceAsked = true;
+    try {
+      await this.effects.addFace(await faceFiles());
+      this.draw();
+    } catch {
+      this.faceAsked = false;
+      this.dispatchEvent(new Event('faceless'));
     }
   }
 
@@ -378,7 +392,7 @@ export class Player extends EventTarget {
     this.plain ??= { compositor: new Compositor((media, item) => this.frameOf(media, item)), canvas: new OffscreenCanvas(width, height) };
     const { compositor, canvas } = this.plain;
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
-    compositor.draw(canvas.getContext('2d', { alpha: false }), { ...this.project, overlays: [], textAnimations: [] }, this.time);
+    compositor.draw(canvas.getContext('2d', { alpha: false }), { ...this.project, overlays: [], textAnimations: [], reel: undefined }, this.time);
     this.ctx.drawImage(canvas, 0, 0, cut, height, 0, 0, cut, height);
   }
 
@@ -396,6 +410,7 @@ export class Player extends EventTarget {
     this.resize();
     this.loadLuts();
     this.loadSteady();
+    this.loadFace();
     this.loadFonts();
     const ids = new Set([...this.project.segments, ...this.project.overlays].map((x) => x.id));
     for (const id of [...this.videos.keys()]) if (!ids.has(id)) this.dropVideo(id);

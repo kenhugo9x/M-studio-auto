@@ -3,7 +3,7 @@ export const TRANSITION_NAMES = {
   dissolve: 'Hòa tan', fade: 'Qua màu đen', slide: 'Trượt', zoom: 'Phóng', whip: 'Quét nhanh',
   glitch: 'Nhiễu', lightLeak: 'Lóe sáng', flash: 'Chớp trắng', wipe: 'Gạt ngang', ink: 'Loang mực',
   circle: 'Mở tròn', blinds: 'Rèm lá', push: 'Đẩy lên', spin: 'Xoay', pixel: 'Vỡ khối', clock: 'Kim đồng hồ', doors: 'Mở cửa',
-  blurFade: 'Nhòe dần', cover: 'Phủ trang', shake: 'Rung lắc', shrink: 'Thu về', strips: 'Cắt so le', diamond: 'Ô thoi',
+  blurFade: 'Nhòe dần', cover: 'Phủ trang', shake: 'Rung lắc', shrink: 'Thu về', strips: 'Cắt so le', diamond: 'Ô thoi', lineWipe: 'Gạt vạch sáng',
 };
 
 // Các giọt mực loang dần. Vị trí cố định nên Preview và bản xuất giống hệt nhau.
@@ -131,6 +131,21 @@ export function mix(ctx, a, b, type, k, w, h) {
       ctx.drawImage(b, 0, 0, w, h);
       ctx.restore();
       break;
+    case 'lineWipe': {
+      draw(a);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w * k, h);
+      ctx.clip();
+      ctx.drawImage(b, 0, 0, w, h);
+      // Cảnh mới sáng dần lên từ bóng tối trong lúc vạch chạy qua.
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.75 * Math.max(0, 1 - k * 2.2)})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(w * k - w * 0.004, 0, k > 0 && k < 1 ? w * 0.008 : 0, h);
+      break;
+    }
     case 'ink': {
       draw(a);
       // Viền mực đen đi trước, hình mới hiện ra phía sau nó.

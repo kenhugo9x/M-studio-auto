@@ -7,6 +7,7 @@ import { packs } from '../storage/packs.js';
 import { mediaBlob } from '../storage/files.js';
 import { outputBytes, outputOf } from '../core/export/output.js';
 import { coverJpeg } from '../media/pictures.js';
+import { faceFiles } from '../media/face-files.js';
 import { readSteady } from '../media/steady.js';
 import { videoConfigs } from './encoder-check.js';
 import { listChunks } from './chunks.js';
@@ -111,7 +112,8 @@ class ExportJob extends EventTarget {
     if (missing.length) throw new Error(`Dự án cần gói hiệu ứng ${missing.map((x) => x.name).join(', ')} nhưng máy chưa tải.`);
     const extra = [...packsUsed(project)].map((id) => packs.ready.get(id));
     const cover = await coverJpeg(project);
-    return { project, cover, steady, blobs, luts, packs: extra, configs, mark: mark && (await createImageBitmap(mark)), fileName: fileNameOf(fileName) };
+    const face = project.reel ? await faceFiles() : null;
+    return { project, cover, face, steady, blobs, luts, packs: extra, configs, mark: mark && (await createImageBitmap(mark)), fileName: fileNameOf(fileName) };
   }
 
   run(job) {

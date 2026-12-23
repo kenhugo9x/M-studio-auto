@@ -522,6 +522,389 @@
           ]
         }
       }
+    },
+    "reel": {
+      "type": "object",
+      "description": "Chỉ có khi dựng bằng template trong presets_090.json: bố cục, màu và hiệu ứng theo thời gian, sửa được theo khoảng",
+      "additionalProperties": false,
+      "required": [
+        "templateId",
+        "protectFaces",
+        "lockGeometry",
+        "fx",
+        "color",
+        "guards",
+        "scenes"
+      ],
+      "properties": {
+        "templateId": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "protectFaces": {
+          "type": "boolean"
+        },
+        "lockGeometry": {
+          "type": "boolean"
+        },
+        "fx": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "type",
+              "startSec",
+              "endSec",
+              "originSec",
+              "spanSec",
+              "level",
+              "params"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^reel_[A-Za-z0-9_-]+$"
+              },
+              "startSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "type": {
+                "enum": [
+                  "fade",
+                  "flash",
+                  "burn",
+                  "defocus",
+                  "bokeh",
+                  "specks",
+                  "zoomBlur",
+                  "punch",
+                  "invert",
+                  "brushReveal",
+                  "scanDot",
+                  "scanLines",
+                  "rgbSplit",
+                  "crtOff",
+                  "diagonal",
+                  "slices"
+                ]
+              },
+              "originSec": {
+                "type": "number"
+              },
+              "spanSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "level": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": [
+                    "number",
+                    "string",
+                    "boolean"
+                  ]
+                }
+              },
+              "everySec": {
+                "type": "number",
+                "minimum": 0.05
+              },
+              "lengthSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "added": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "color": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "startSec",
+              "endSec",
+              "originSec",
+              "spanSec",
+              "level",
+              "blendSec",
+              "from",
+              "exposure",
+              "contrast",
+              "saturation",
+              "vignette",
+              "grain",
+              "gray",
+              "shadows",
+              "highlights"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^reel_[A-Za-z0-9_-]+$"
+              },
+              "startSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "originSec": {
+                "type": "number"
+              },
+              "spanSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "level": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "blendSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "from": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "exposure",
+                      "contrast",
+                      "saturation",
+                      "vignette",
+                      "grain",
+                      "gray",
+                      "shadows",
+                      "highlights"
+                    ],
+                    "properties": {
+                      "exposure": {
+                        "type": "number"
+                      },
+                      "contrast": {
+                        "type": "number"
+                      },
+                      "saturation": {
+                        "type": "number"
+                      },
+                      "vignette": {
+                        "type": "number"
+                      },
+                      "grain": {
+                        "type": "number"
+                      },
+                      "gray": {
+                        "type": "number"
+                      },
+                      "shadows": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "highlights": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "exposure": {
+                "type": "number"
+              },
+              "contrast": {
+                "type": "number"
+              },
+              "saturation": {
+                "type": "number"
+              },
+              "vignette": {
+                "type": "number"
+              },
+              "grain": {
+                "type": "number"
+              },
+              "gray": {
+                "type": "number"
+              },
+              "shadows": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "highlights": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            }
+          }
+        },
+        "guards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "startSec",
+              "endSec",
+              "faces",
+              "geometry"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^reel_[A-Za-z0-9_-]+$"
+              },
+              "startSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "endSec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "faces": {
+                "type": "boolean"
+              },
+              "geometry": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "segmentId",
+              "startSec",
+              "endSec",
+              "divider",
+              "cells",
+              "grow"
+            ],
+            "properties": {
+              "segmentId": {
+                "type": "string",
+                "pattern": "^seg_[A-Za-z0-9_-]+$"
+              },
+              "startSec": {
+                "type": "number"
+              },
+              "endSec": {
+                "type": "number"
+              },
+              "divider": {
+                "enum": [
+                  "none",
+                  "line",
+                  "torn"
+                ]
+              },
+              "cells": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "rect",
+                    "source",
+                    "atSec"
+                  ],
+                  "properties": {
+                    "rect": {
+                      "type": "array",
+                      "items": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "minItems": 4,
+                      "maxItems": 4
+                    },
+                    "source": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "atSec": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "grow": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "cell",
+                      "startSec",
+                      "endSec"
+                    ],
+                    "properties": {
+                      "cell": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "startSec": {
+                        "type": "number"
+                      },
+                      "endSec": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -634,7 +1017,8 @@
             "swing",
             "drop",
             "typewriter",
-            "bounce"
+            "bounce",
+            "scatter"
           ]
         },
         "durationSec": {
@@ -1214,7 +1598,8 @@
             "shake",
             "shrink",
             "strips",
-            "diamond"
+            "diamond",
+            "lineWipe"
           ]
         },
         "durationSec": {
@@ -1504,6 +1889,11 @@
         },
         "motion": {
           "$ref": "#/$defs/motion"
+        },
+        "panel": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Chỉ có ở khung phụ của bố cục chia khung trong `reel.scenes`"
         }
       }
     },

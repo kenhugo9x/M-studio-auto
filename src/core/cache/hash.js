@@ -3,6 +3,7 @@ import { isStill } from '../animation/motions.js';
 import { mediaOf, round } from '../timeline/time.js';
 import { outputOf } from '../export/output.js';
 import { layersOf } from '../timeline/source.js';
+import { reelContent } from '../reel/reel.js';
 
 // Tăng số này khi cách dựng hình thay đổi, để các phần đã render bằng bản cũ không bị dùng lại.
 const RENDERER = 4;
@@ -61,6 +62,7 @@ function segmentContent(p, seg) {
   const steady = steadyOf(p, [seg, ...layers]);
   return {
     ...(steady.length && { steady }),
+    ...(p.reel && { reel: reelContent(p.reel, seg) }),
     frames: frameAt(p, endSec) - frameAt(p, startSec),
     length: round(endSec - startSec),
     // Khung đầu tiên lệch bao nhiêu so với điểm bắt đầu của đoạn.

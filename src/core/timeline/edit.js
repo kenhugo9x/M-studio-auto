@@ -324,6 +324,8 @@ function copyLayers(p, left, right, cut) {
     }
   }
   copyKeyframes(p, left.id, right.id);
+  // Bố cục chia khung của template cũng tiếp tục ở nửa sau.
+  if (p.reel) p.reel.scenes.push(...p.reel.scenes.filter((s) => s.segmentId === left.id && s.endSec > cut + EPS).map((s) => ({ ...structuredClone(s), segmentId: right.id })));
 }
 
 export function copyKeyframes(p, fromId, toId) {
@@ -345,6 +347,7 @@ export function deleteSegment(project, segmentId) {
       });
     }
     p.keyframes = p.keyframes.filter((k) => !gone.has(k.targetId));
+    if (p.reel) p.reel.scenes = p.reel.scenes.filter((s) => s.segmentId !== segmentId);
     for (const track of p.tracks) track.itemIds = track.itemIds.filter((id) => !gone.has(id));
     const enter = p.transitions.find((t) => t.toSegmentId === segmentId);
     const exit = p.transitions.find((t) => t.fromSegmentId === segmentId);

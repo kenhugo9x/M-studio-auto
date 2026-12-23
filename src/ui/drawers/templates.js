@@ -1,5 +1,5 @@
 // Thư viện Templates: 12 gói có sẵn theo bốn nhóm, và "Template của tôi".
-import { applyPack, packsOf } from '../../core/auto/auto-edit.js';
+import { applyPack, packsOf, reelPacks } from '../../core/auto/auto-edit.js';
 import { packOf } from '../../core/auto/my-template.js';
 import { overrideCount } from '../../core/auto/overrides.js';
 import { totalDuration } from '../../core/timeline/time.js';
@@ -7,14 +7,18 @@ import { myTemplates, removeTemplate } from '../../storage/device.js';
 import { ask } from '../confirm.js';
 import { el, formatLength, icon } from '../dom.js';
 import { button, hint, row } from '../fields.js';
+import { reelPanel } from '../tools/reel-panel.js';
 import { exportTemplate, importButton, openRename, openSaveTemplate } from '../my-templates.js';
 
 export const minePacks = () => myTemplates().map((record) => ({ ...packOf(record.template), record }));
-export const allPacks = (styles) => [...packsOf(styles), ...minePacks()];
+// Năm template của presets_090.json, đứng cạnh chứ không thay 12 gói gốc.
+let reels = [];
+export const setReels = (file) => { reels = reelPacks(file); };
+export const allPacks = (styles) => [...packsOf(styles), ...reels, ...minePacks()];
 
 function packCard(pack, currentId, onPick, extra = null) {
   const main = el('button', { type: 'button', className: 'card-main', ariaLabel: pack.name, onclick: () => onPick(pack) },
-    el('span', { className: 'frame' }, el('img', { src: pack.mine ? pack.record.thumb ?? 'assets/thumbs/mine.webp' : `assets/thumbs/pack-${pack.id}.webp`, width: 432, height: pack.mine || pack.styleId === 'beat' ? 432 : 288, alt: '', loading: 'lazy', draggable: false }),
+    el('span', { className: 'frame' }, el('img', { src: pack.mine ? pack.record.thumb ?? 'assets/thumbs/mine.webp' : `assets/thumbs/pack-${pack.id}.webp`, width: 432, height: pack.reel ? 576 : pack.mine || pack.styleId === 'beat' ? 432 : 288, alt: '', loading: 'lazy', draggable: false }),
     el('em', { className: 'badge time', textContent: `${Math.round(pack.lengthSec)}s` }),
     pack.id === currentId && el('i', { className: 'card-state' }, icon('check'))),
     el('span', { textContent: pack.label ?? pack.name }));
@@ -25,7 +29,10 @@ function packCard(pack, currentId, onPick, extra = null) {
 // Lưới gói dùng chung cho ngăn kéo và màn hình 1-Tap Auto.
 export function packGrid(styles, currentId, onPick, styleId = null) {
   const packs = packsOf(styles);
-  return el('div', { className: 'packs' }, styles.filter((s) => !styleId || s.id === styleId).map((style) => el('section', {},
+  const fresh = !styleId || styleId === 'reel' ? el('section', {},
+    el('h3', {}, el('small', { textContent: 'Theo thời gian' }), 'Chia khung, đổi màu, bắt nhịp', hint('Mỗi template có bố cục, màu, chuyển cảnh và hiệu ứng riêng theo từng giây. Dựng xong mở trang "Sửa theo khoảng" để chỉnh riêng một đoạn thời gian.')),
+    el('div', { className: 'cards three tall' }, reels.map((pack) => packCard(pack, currentId, onPick)))) : null;
+  return el('div', { className: 'packs' }, fresh, styles.filter((s) => !styleId || s.id === styleId).map((style) => el('section', {},
     el('h3', {}, el('small', { textContent: style.group }), `${style.name} · ${style.sub}`, hint(style.note)),
     el('div', { className: `cards three${style.id === 'beat' ? '' : ' film'}` }, packs.filter((x) => x.styleId === style.id).map((pack) => packCard(pack, currentId, onPick))))));
 }
@@ -84,8 +91,9 @@ export function templatesDrawer(context, wanted, go) {
   const p = store.project;
   const packs = allPacks(templates);
   const current = packs.find((x) => x.id === p.template?.packId);
-  const pages = [['all', 'Tất cả'], ...templates.map((s) => [s.id, s.group]), ['mine', 'Template của tôi']];
+  const pages = [...(p.reel ? [['range', 'Sửa theo khoảng']] : []), ['all', 'Tất cả'], ['reel', 'Theo thời gian'], ...templates.map((s) => [s.id, s.group]), ['mine', 'Template của tôi']];
   const page = pages.some(([id]) => id === wanted) ? wanted : 'all';
+  if (page === 'range') return { title: `Sửa: ${current?.name ?? 'template'}`, pages, page, content: () => reelPanel(context, () => go('range')) };
   const onPick = (pack) => (p.template ? switcher(context)(pack) : showAuto(pack));
   const refresh = () => go(page);
   return {

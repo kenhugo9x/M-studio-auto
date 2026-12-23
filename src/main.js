@@ -26,6 +26,7 @@ import { blankProject, mayClear, removeWithCare } from './ui/confirm.js';
 import { Drawer } from './ui/drawer.js';
 import { openExport, trackExport } from './ui/export-screen.js';
 import { levelName, openExportSettings, tooHeavy } from './ui/export-settings.js';
+import { setReels } from './ui/drawers/templates.js';
 import { packNotice } from './ui/packs.js';
 import { PreviewGrip } from './ui/preview-grip.js';
 import { openFlows } from './ui/quick-sheets.js';
@@ -80,7 +81,7 @@ async function start() {
   const began = performance.now();
   const json = async (path) => (await fetch(path)).json();
   const [schema, templateSchema, templates] = await Promise.all(
-    ['schema/project.schema.json', 'schema/template.schema.json', 'assets/presets/templates.json'].map(json).concat(loadDevice(), packs.open()));
+    ['schema/project.schema.json', 'schema/template.schema.json', 'assets/presets/templates.json'].map(json).concat(json('assets/presets/presets_090.json').then(setReels), loadDevice(), packs.open()));
   const mark = new Image();
   mark.src = 'assets/icons/mark-192.png';
   const [{ projects, flow }] = await Promise.all([
@@ -379,6 +380,7 @@ async function start() {
     $('picture-note').hidden = player.picture === 'ready';
     $('picture-note').textContent = player.picture === 'stuck' ? 'Chưa lấy được hình. Bấm Phát để thử lại.' : 'Đang tải hình';
   });
+  player.addEventListener('faceless', () => toast('Chưa nạp được bộ giữ khuôn mặt. Mở mạng rồi mở lại app.', true));
   player.addEventListener('missing', ({ detail }) => toast(`Không tìm thấy tệp "${detail.name}" trên máy này.`, true));
 
   document.addEventListener('keydown', (e) => {

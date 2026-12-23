@@ -12,7 +12,7 @@ export const LOOPS = {
 };
 export const LOOP_SEC = { pulse: 0.8, float: 2.4, shake: 0.5, swing: 1.6, spin: 4, blink: 0.8, drift: 4, breathe: 6 };
 // Các kiểu chỉ có ở chữ, compositor tự vẽ.
-export const TEXT_PHASES = { fade: 'Hiện dần', slideUp: 'Trượt lên', pop: 'Bật ra', bounce: 'Nảy', typewriter: 'Gõ chữ' };
+export const TEXT_PHASES = { fade: 'Hiện dần', slideUp: 'Trượt lên', pop: 'Bật ra', bounce: 'Nảy', typewriter: 'Gõ chữ', scatter: 'Vỡ bay' };
 
 export const noLoop = () => ({ preset: 'none', periodSec: 1 });
 export const noMotion = () => ({ enter: { preset: 'none', durationSec: 0 }, exit: { preset: 'none', durationSec: 0 }, loop: noLoop() });
