@@ -99,9 +99,9 @@ class ExportJob extends EventTarget {
       if (!blob) throw new Error(`Không tìm thấy LUT "${item.name}" trên máy này.`);
       luts.push([item.id, parseCube(await blob.text())]);
     }
-    const missing = packs.missing(project.effects);
+    const missing = packs.missing(project);
     if (missing.length) throw new Error(`Dự án cần gói hiệu ứng ${missing.map((x) => x.name).join(', ')} nhưng máy chưa tải.`);
-    const extra = [...packsUsed(project.effects)].map((id) => packs.ready.get(id));
+    const extra = [...packsUsed(project)].map((id) => packs.ready.get(id));
     return { project, blobs, luts, packs: extra, configs, mark: mark && (await createImageBitmap(mark)), fileName: fileNameOf(fileName) };
   }
 

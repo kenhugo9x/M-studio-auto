@@ -54,14 +54,18 @@ export const row = (...children) => el('div', { className: 'row' }, ...children)
 // Lời giải thích gập sau dấu ⓘ, chỉ mở khi người dùng cần.
 export const hint = (text, label = 'Giải thích') => el('details', { className: 'hint' }, el('summary', { ariaLabel: label }, icon('info')), el('p', { textContent: text }));
 
-// Dải công cụ cuộn ngang. Mục có `run` thực hiện ngay, mục còn lại mở bảng của nó.
+// Nhánh đang mở: mục có `tools` là một nhánh con, mở ra ngay trên cùng thanh này. Bảng của công cụ con cũng thuộc nhánh đó.
+export const branchOf = (tools, tool) => tools.find((t) => t && t.tools && (t.id === tool || t.tools.some((x) => x && x.id === tool))) ?? null;
+
+// Dải công cụ cuộn ngang. Mục có `run` thực hiện ngay, mục còn lại mở nhánh con hoặc bảng của nó. `gap` là vạch ngăn trước một nhóm.
 export function toolStrip(store, tools) {
-  return tools.filter(Boolean).map((tool) => {
+  return tools.filter(Boolean).flatMap((tool) => {
     const node = el('button', {
       type: 'button', id: `tool-${tool.id}`, disabled: tool.disabled, className: tool.danger ? 'danger' : '',
       onclick: () => (tool.run ? tool.run() : store.set({ tool: store.tool === tool.id ? null : tool.id })),
     }, icon(tool.icon), el('span', { textContent: tool.name }));
-    if (!tool.run) node.setAttribute('aria-pressed', store.tool === tool.id);
-    return node;
+    if (tool.tools) node.setAttribute('aria-haspopup', 'true');
+    if (!tool.run || tool.on !== undefined) node.setAttribute('aria-pressed', tool.on ?? store.tool === tool.id);
+    return tool.gap ? [el('i', { className: 'gap' }), node] : [node];
   });
 }

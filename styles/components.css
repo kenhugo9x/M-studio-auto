@@ -39,13 +39,17 @@ button svg { width: 20px; height: 20px; display: block; margin: auto; fill: none
 #loop button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 
 #tabs, #tool-strip { overflow-x: auto; scrollbar-width: none; }
-#tool-strip { flex: 1; display: flex; }
+#tool-strip { flex: 1; min-width: 0; display: flex; }
 :is(#tabs, #tool-strip) button, #home nav:not(.picking) button { flex: 0 0 68px; min-height: 0; padding: 6px 2px; border: 0; border-radius: 0; background: none; color: var(--ink); font-size: 11.5px; font-weight: 400; line-height: 1.2; display: grid; gap: 5px; align-content: center; justify-items: center; }
 :is(#tabs, #tool-strip) button svg, #home nav svg { width: 22px; height: 22px; stroke-width: 1.7; }
 #tabs { padding: 0 4px; }
 #tool-strip button.danger { color: var(--alert); }
 #tool-strip button[aria-pressed="true"] { color: var(--gold); }
-#bar-back { flex: none; width: 44px; min-height: 0; margin: 10px 4px 10px 8px; padding: 0; background: var(--raised); border: 0; }
+/* Nhãn dài thì nút rộng ra, tối đa hai dòng chữ. */
+#tool-strip button { flex: 0 0 auto; min-width: 66px; max-width: 98px; padding: 6px 7px; }
+#tool-strip .gap { flex: none; width: 1px; height: 26px; margin: 20px 4px; background: var(--line); }
+/* Nút lùi đứng yên, sáng hơn nền; các nút công cụ trượt qua phía sau nó. */
+#bar-back { flex: none; width: 44px; min-height: 0; margin: 7px 0 7px 8px; padding: 0; background: #2B2B31; border: 0; border-radius: 8px; }
 
 #panel h2 { font-size: 14px; font-weight: 600; }
 .panel-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; height: 44px; background: var(--panel); }
@@ -436,3 +440,7 @@ h3 > .hint p { width: 100%; }
 #pack-note span { flex: 1; }
 #pack-note button { min-height: 36px; border-color: var(--gold); color: var(--gold); white-space: nowrap; }
 .drawer-body > p + .cards { margin-top: 10px; }
+
+/* Hộp tiến độ khi đảo chiều video. */
+#ask.working progress { width: 100%; height: 6px; margin-top: 14px; accent-color: var(--gold); }
+#ask.working p { margin: 6px 0 14px; font-variant-numeric: tabular-nums; }

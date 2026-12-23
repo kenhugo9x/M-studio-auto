@@ -46,6 +46,8 @@ uniform vec4 keying;    // bật, độ giống, làm mềm, khử ám
 uniform int maskType;
 uniform vec4 maskBox;   // tâm, rộng, cao
 uniform vec4 maskMore;  // góc, làm mềm, bo góc, đảo
+uniform sampler2D person;
+uniform vec3 cutout;    // bật, độ sát mép, làm mềm
 
 float hash(vec2 v) {
   vec3 q = fract(vec3(v.xyx) * .1031);
@@ -61,6 +63,22 @@ float grainAt(vec2 v, float step_) {
 vec3 plain(vec4 c) { return c.a > .001 ? c.rgb / c.a : vec3(0.); }
 vec2 chroma(vec3 c) {
   return vec2(-.168736 * c.r - .331264 * c.g + .5 * c.b, .5 * c.r - .418688 * c.g - .081312 * c.b);
+}
+
+// Mặt nạ người chỉ 256×256 điểm. Lấy các điểm quanh đó, ưu tiên điểm có màu giống điểm đang xét, thì mép bám theo đường viền thật.
+float personAt(vec2 at, vec3 c) {
+  mat2 back = inverse(mat2(toLocal));
+  float sum = 0., total = 0.;
+  for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
+    vec2 step_ = vec2(float(i), float(j)) * (1.5 / 256.);
+    vec2 near = clamp(at + step_, vec2(.002), vec2(.998));
+    vec2 move = back * (near - at);
+    vec3 d = plain(texture(image, uv + vec2(move.x, -move.y) / size)) - c;
+    float w = exp(-dot(d, d) * 40.) * exp(-float(i * i + j * j) * .18);
+    sum += texture(person, vec2(near.x, 1. - near.y)).r * w;
+    total += w;
+  }
+  return sum / max(total, 1e-4);
 }
 
 void main() {
@@ -84,6 +102,11 @@ void main() {
     vec2 cc = chroma(c) - dir * cut;
     float y = dot(c, vec3(.299, .587, .114));
     c = clamp(vec3(y + 1.402 * cc.y, y - .344136 * cc.x - .714136 * cc.y, y + 1.772 * cc.x), 0., 1.);
+  }
+
+  if (cutout.x > .5) {
+    float middle = .15 + cutout.y * .7, soft = .02 + cutout.z * .28;
+    a *= smoothstep(middle - soft, middle + soft, personAt(at, plain(raw)));
   }
 
   if (tone2.z > 0.) {
@@ -407,6 +430,7 @@ export class Effects {
     this.wideSize = '';
     this.wide = [this.target(), this.target()];
     this.maskTexture = this.texture();
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     for (const pass of this.passes.values()) pass.program = null;
     this.neutral = this.upload3d({ size: 2, data: Float32Array.from({ length: 32 }, () => 0) });
     for (const lut of this.luts.values()) lut.texture = this.upload3d(lut);
@@ -611,14 +635,20 @@ export class Effects {
   }
 
   // `place`: { matrix, width, height } mô tả chỗ của hình trong khung; matrix đổi điểm ảnh sang tọa độ 0..1 của hình.
-  treat(image, { color, chroma, mask }, place, frame, wholeFrame) {
+  // `place.portrait` là trọn hình để tìm người; thiếu nó thì không tách người.
+  treat(image, { color, chroma, person, mask }, place, frame, wholeFrame) {
     const { gl } = this;
     this.upload(image, true);
+    if (place.portrait) this.findPerson(place.portrait, `cut:${place.key}`);
+    this.bind(0, this.source);
+    this.bind(2, this.maskTexture);
     const { program, u } = this.treating;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, image.width, image.height);
     gl.useProgram(program);
     gl.uniform1i(u.image, 0);
+    gl.uniform1i(u.person, 2);
+    gl.uniform3f(u.cutout, place.portrait ? 1 : 0, person?.edge ?? 0, person?.feather ?? 0);
     gl.uniform2f(u.size, image.width, image.height);
     gl.uniformMatrix3fv(u.toLocal, false, place.matrix);
     gl.uniform2f(u.box, place.width, place.height);

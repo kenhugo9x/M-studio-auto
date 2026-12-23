@@ -1,7 +1,7 @@
 // Bộ xuất video: dựng từng khung hình, mã hóa H.264, trộn tiếng, rồi đóng gói thành một tệp MP4.
 import {
-  ALL_FORMATS, AudioSample, AudioSampleSource, BlobSource, BufferTarget, canEncodeAudio, EncodedPacket, EncodedVideoPacketSource, Input,
-  Mp4OutputFormat, Output, StreamTarget,
+  ALL_FORMATS, AudioSample, AudioSampleSource, BlobSource, canEncodeAudio, EncodedPacket, EncodedVideoPacketSource, Input,
+  Mp4OutputFormat, Output,
 } from '../../vendor/mediabunny/mediabunny.min.js';
 import { mixBlock, planVoices } from '../core/audio/mix.js';
 import { setWatermarkOn } from '../core/cache/hash.js';
@@ -12,6 +12,7 @@ import { Compositor, layerSourceTime, needsTreat, sceneAt, sourceTime } from '..
 import { lookAt } from '../render/look.js';
 import { Effects } from '../render/webgl/effects.js';
 import { ChunkStore } from './chunks.js';
+import { openOutput } from './disk.js';
 import { ExportError, FrameReader, MediaFiles, PcmReader } from './sources.js';
 
 const QUEUE = 4;
@@ -229,37 +230,6 @@ async function loadPictures(p, t, files, readers, pictures) {
   }));
 }
 
-async function openOutput(name) {
-  try {
-    const root = await navigator.storage.getDirectory();
-    const dir = await root.getDirectoryHandle(OUTPUT_DIR, { create: true });
-    for await (const old of dir.keys()) await dir.removeEntry(old).catch(() => {});
-    const handle = await dir.getFileHandle(name, { create: true });
-    const access = await handle.createSyncAccessHandle();
-    access.truncate(0);
-    const writable = new WritableStream({
-      write({ data, position }) {
-        if (access.write(data, { at: position }) !== data.byteLength) throw new DOMException('Hết chỗ trống', 'QuotaExceededError');
-      },
-    });
-    return {
-      target: new StreamTarget(writable),
-      async finish() {
-        access.flush();
-        access.close();
-        return handle.getFile();
-      },
-      async abort() {
-        access.close();
-        await dir.removeEntry(name).catch(() => {});
-      },
-    };
-  } catch {
-    const target = new BufferTarget();
-    return { target, finish: async () => new Blob([target.buffer], { type: 'video/mp4' }), abort: async () => {} };
-  }
-}
-
 async function mux(job, units, chunks, files, config) {
   const { project: p } = job;
   const { fps, sampleRate } = p.settings;
@@ -271,7 +241,7 @@ async function mux(job, units, chunks, files, config) {
   }
   const aac = await canEncodeAudio('aac', { numberOfChannels: 2, sampleRate, bitrate: p.export.audioBitrate });
   const audioCodec = !voices.length ? null : aac ? 'aac' : 'opus';
-  const file = await openOutput(job.fileName);
+  const file = await openOutput(OUTPUT_DIR, job.fileName, { clean: true });
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'reserve' }), target: file.target });
   const video = new EncodedVideoPacketSource('avc');
   output.addVideoTrack(video, { frameRate: fps, maximumPacketCount: frames });

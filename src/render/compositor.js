@@ -24,8 +24,8 @@ export const layerSourceTime = (p, layer, since) => {
 const isFull = ({ x, y, width, height }) => x === 0 && y === 0 && width === 1 && height === 1;
 
 // Những chỉnh sửa phải nhờ WebGL; cắt khung, xoay và lật vẽ thẳng bằng Canvas2D.
-export const needsTreat = ({ chroma, mask, color }) =>
-  Boolean(chroma) || mask.type !== 'none' || Object.values(color).some((v) => v !== 0);
+export const needsTreat = ({ chroma, person, mask, color }) =>
+  Boolean(chroma) || Boolean(person) || mask.type !== 'none' || Object.values(color).some((v) => v !== 0);
 
 // Những đoạn cần có hình tại thời điểm `t`, kèm tiến độ transition nếu có.
 export function sceneAt(p, t) {
@@ -63,6 +63,7 @@ export function motionSpan(p, seg) {
 
 // Lớp phủ và chữ chỉ dời một phần khung khi trượt vào, để vẫn thấy chúng đang chuyển động.
 const LAYER_REACH = 0.4;
+const PORTRAIT = 512;
 
 export class Compositor {
   // `frameOf(media, seg)` trả về ảnh hoặc video đang ở đúng khung hình, hay null khi chưa sẵn sàng.
@@ -175,9 +176,22 @@ export class Compositor {
         s / box.width, c / box.height, 0,
         0.5 - (c * x + s * y) / box.width, 0.5 + (s * x - c * y) / box.height, 1,
       ];
-      ctx.drawImage(this.effects.treat(this.buffers[3], picture, { matrix, ...box }, frameNumber, whole), 0, 0);
+      const portrait = picture.person && this.effects.person ? this.portraitOf(frame, picture, box) : null;
+      ctx.drawImage(this.effects.treat(this.buffers[3], picture, { matrix, ...box, portrait, key: item.id }, frameNumber, whole), 0, 0);
     } else paint(ctx, frame, tf, fit, picture);
     ctx.restore();
+  }
+
+  // Trọn hình sau khi cắt, xoay, lật, để bộ tách người luôn thấy cả người dù hình bị thu nhỏ hay trượt ra mép khung.
+  portraitOf(frame, picture, box) {
+    this.portrait ??= new OffscreenCanvas(2, 2);
+    const k = PORTRAIT / Math.max(box.width, box.height);
+    const [w, h] = [Math.max(1, Math.round(box.width * k)), Math.max(1, Math.round(box.height * k))];
+    if (this.portrait.width !== w || this.portrait.height !== h) Object.assign(this.portrait, { width: w, height: h });
+    const ctx = this.portrait.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    paint(ctx, frame, { x: 0.5, y: 0.5, scale: 1, rotation: 0 }, 'cover', picture);
+    return this.portrait;
   }
 
   drawLayer(ctx, p, layer, time, limit) {

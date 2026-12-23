@@ -31,7 +31,7 @@ import { PreviewGrip } from './ui/preview-grip.js';
 import { openFlows } from './ui/quick-sheets.js';
 import { openAbout } from './ui/about.js';
 import { updateBar } from './ui/update-bar.js';
-import { toolStrip } from './ui/fields.js';
+import { branchOf, toolStrip } from './ui/fields.js';
 import { editTab, frameTab } from './ui/tabs/edit.js';
 import { audioTab } from './ui/tabs/audio.js';
 import { layerTab } from './ui/tabs/layer.js';
@@ -204,7 +204,10 @@ async function start() {
   $('tab-export').append(icon('export'), el('span', { textContent: 'Xuất' }));
   $('tab-export').onclick = () => context.showExport();
   $('bar-back').append(icon('left'));
-  $('bar-back').onclick = () => store.set({ tab: null, tool: null, itemId: null });
+  // Ở nhánh con thì lùi về dải công cụ của mục đang chọn, ở dải đó thì lùi về thanh gốc.
+  $('bar-back').onclick = () => store.set(shownBranch ? { tool: null } : { tab: null, tool: null, itemId: null });
+  // Chuột có con lăn dọc vẫn kéo được thanh ngang.
+  for (const id of ['tabs', 'tool-strip']) $(id).addEventListener('wheel', (e) => { if (!e.deltaX && $(id).scrollWidth > $(id).clientWidth) $(id).scrollLeft += e.deltaY; }, { passive: true });
   $('more').append(icon('tune'));
   $('more').onclick = () => store.set({ more: !store.more });
   $('stage-add').append(icon('plus'), 'Thêm video, ảnh');
@@ -296,8 +299,14 @@ async function start() {
   }
 
   let panelTime = 0;
-  let shownTab = null;
+  let shownBranch = null;
+  let shownStrip = null;
+  // Chỗ đang cuộn tới của từng dải, để lùi từ nhánh con ra vẫn thấy nút vừa bấm.
+  const scrolled = new Map();
   function renderPanel() {
+    // Thanh đang bị bảng che thì trình duyệt báo chỗ cuộn là 0, nên chỉ ghi khi còn thấy nó.
+    const strip = $('tool-strip');
+    if (shownStrip && strip.offsetParent) scrolled.set(shownStrip, [strip.scrollLeft, strip.scrollTop]);
     drawer.render();
     if (store.drawer) return;
     panelTime = player.time;
@@ -306,23 +315,24 @@ async function start() {
     $('tabs').hidden = Boolean(view);
     $('app').classList.toggle('panel-open', Boolean(view?.panel));
     $('tools').hidden = !view;
-    const strip = $('tool-strip');
-    const { scrollLeft, scrollTop } = strip;
-    const tools = view ? toolStrip(store, view.tools) : [];
-    strip.replaceChildren(...tools);
-    if (shownTab === store.tab) Object.assign(strip, { scrollLeft, scrollTop });
-    shownTab = store.tab;
+    shownBranch = view && branchOf(view.tools, store.tool);
+    strip.replaceChildren(...(view ? toolStrip(store, shownBranch?.tools ?? view.tools) : []));
+    shownStrip = view && `${store.tab}/${shownBranch?.id ?? ''}`;
+    if (!view) scrolled.clear();
+    else if (!shownBranch) scrolled.forEach((_, key) => { if (key !== shownStrip) scrolled.delete(key); });
+    [strip.scrollLeft, strip.scrollTop] = scrolled.get(shownStrip) ?? [0, 0];
     const panel = $('panel');
     panel.hidden = !view?.panel;
     if (!view?.panel) {
       panel.replaceChildren();
       return;
     }
-    const name = view.tools.find((t) => t && t.id === store.tool)?.name ?? '';
+    const name = [...view.tools, ...(shownBranch?.tools ?? [])].find((t) => t && t.id === store.tool)?.name ?? '';
+    const back = shownBranch?.id ?? null;
     const top = panel.dataset.tool === store.tool ? panel.scrollTop : 0;
     panel.dataset.tool = store.tool;
     panel.replaceChildren(
-      el('div', { className: 'panel-head' }, el('h2', { textContent: name }), el('button', { type: 'button', id: 'panel-done', className: 'icon gold', ariaLabel: 'Xong', onclick: () => store.set({ tool: null }) }, icon('check'))),
+      el('div', { className: 'panel-head' }, el('h2', { textContent: name }), el('button', { type: 'button', id: 'panel-done', className: 'icon gold', ariaLabel: 'Xong', onclick: () => store.set({ tool: back }) }, icon('check'))),
       ...view.panel.flat().filter(Boolean));
     panel.scrollTop = top;
   }

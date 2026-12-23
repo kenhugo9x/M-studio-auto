@@ -58,9 +58,9 @@ test('12 gói Auto chạy được ngay, không cần tải thêm', () => {
   const clip = { ...sample.media.find((m) => m.kind === 'video'), durationSec: 60 };
   for (const pack of autoPacks) {
     const p = buildAuto(sample, { clips: [clip], music: null, beats: evenBeats(120, 0, 60), pack }).project;
-    assert.equal(packsUsed(p.effects).size, 0, pack.id);
+    assert.equal(packsUsed(p).size, 0, pack.id);
   }
-  assert.deepEqual([...packsUsed(addEffect(sample, sample.segments[0].id, 'snow', defaultParams('snow')).project.effects)], ['nature']);
+  assert.deepEqual([...packsUsed(addEffect(sample, sample.segments[0].id, 'snow', defaultParams('snow')).project)], ['nature']);
 });
 
 test('hoạt ảnh: hết pha vào thì về đúng chỗ, pha ra đi tiếp theo hướng trong tên', () => {

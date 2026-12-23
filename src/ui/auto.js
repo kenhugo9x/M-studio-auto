@@ -17,7 +17,8 @@ export function openAuto(context, pack = null, { fresh = false, browse = false }
   const p = fresh ? blankProject('auto') : store.project;
   const isSample = p.id === 'proj_demo';
   const oldClip = p.audioClips.find((c) => c.role === 'music' && c.segmentId === null);
-  const used = new Set(p.segments.map((s) => s.source.mediaId));
+  // Dựng mới thì lấy lại tệp gốc của các đoạn đang đảo chiều.
+  const used = new Set(p.segments.map((s) => mediaOf(p, s.source.mediaId)).map((m) => m.reversedFrom?.mediaId ?? m.id));
   const state = {
     clips: isSample ? [] : p.media.filter((m) => used.has(m.id)),
     music: isSample || !oldClip ? null : mediaOf(p, oldClip.mediaId),

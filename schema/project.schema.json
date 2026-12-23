@@ -771,6 +771,30 @@
               ]
             }
           }
+        },
+        "reversedFrom": {
+          "type": "object",
+          "description": "Chỉ có ở tệp đảo chiều do app dựng: tệp gốc và khoảng giây đã đảo",
+          "additionalProperties": false,
+          "required": [
+            "mediaId",
+            "startSec",
+            "endSec"
+          ],
+          "properties": {
+            "mediaId": {
+              "type": "string",
+              "pattern": "^media_[A-Za-z0-9_-]+$"
+            },
+            "startSec": {
+              "type": "number",
+              "minimum": 0
+            },
+            "endSec": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
         }
       }
     },
@@ -1953,6 +1977,27 @@
         },
         "color": {
           "$ref": "#/$defs/color"
+        },
+        "person": {
+          "type": "object",
+          "description": "Chỉ có khi đang tách người khỏi nền: độ sát mép và độ mềm của viền",
+          "additionalProperties": false,
+          "required": [
+            "edge",
+            "feather"
+          ],
+          "properties": {
+            "edge": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "feather": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
         }
       }
     },

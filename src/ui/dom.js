@@ -87,6 +87,8 @@ const ICONS = {
   download: 'M12 4v11M7 11l5 5 5-5M4 20h16',
   rebuild: 'M20 11a8 8 0 1 0-2.300 6M20 5v6h-6',
   list: 'M4 6h16M4 12h16M4 18h16',
+  replace: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
+  reverse: 'M11 7l-7 5 7 5zM20 7l-7 5 7 5z',
   motion: 'M3 8h9M3 12h6M3 16h9M14 6l6 6-6 6z',
 };
 

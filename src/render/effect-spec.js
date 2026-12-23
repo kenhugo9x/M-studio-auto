@@ -66,5 +66,12 @@ export const EFFECT_GROUPS = [
 export const defaultParams = (type) =>
   Object.fromEntries(Object.entries(EFFECTS[type].params).map(([key, [, value]]) => [key, value]));
 
-// Gói tải thêm mà dự án hoặc template đang dùng, tính cả hiệu ứng của mọi đoạn.
-export const packsUsed = (effects) => new Set(effects.map((e) => EFFECTS[e.type].pack).filter(Boolean));
+// Gói có mô hình nhận ra người, cần cho cả hiệu ứng cơ thể lẫn tách người khỏi nền.
+export const PERSON_PACK = 'body';
+
+// Gói tải thêm mà dự án đang dùng, tính cả hiệu ứng và tách nền của mọi đoạn, mọi lớp phủ.
+export function packsUsed({ effects, segments, overlays }) {
+  const ids = new Set(effects.map((e) => EFFECTS[e.type].pack).filter(Boolean));
+  if ([...segments, ...overlays].some((x) => x.picture.person)) ids.add(PERSON_PACK);
+  return ids;
+}

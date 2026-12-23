@@ -6,6 +6,7 @@ export const defaultMask = () => ({
   type: 'none', x: 0.5, y: 0.5, width: 0.6, height: 0.6, rotation: 0, feather: 0.1, roundness: 0, invert: false,
 });
 export const defaultChroma = () => ({ color: '#00FF00', similarity: 0.35, feather: 0.15, spill: 0.5 });
+export const defaultPerson = () => ({ edge: 0.5, feather: 0.35 });
 export const fullCrop = () => ({ x: 0, y: 0, width: 1, height: 1 });
 
 // Các chỉnh sửa trên chính khung hình của một đoạn hoặc một lớp chồng.

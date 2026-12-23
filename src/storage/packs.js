@@ -22,8 +22,8 @@ class PackStore extends EventTarget {
   has(id) { return this.ready.has(id); }
 
   // Các gói dự án cần mà máy chưa có.
-  missing(effects) {
-    return [...packsUsed(effects)].filter((id) => !this.has(id)).map(packInfo);
+  missing(project) {
+    return [...packsUsed(project)].filter((id) => !this.has(id)).map(packInfo);
   }
 
   announce(type, id) { this.dispatchEvent(new CustomEvent(type, { detail: id })); }

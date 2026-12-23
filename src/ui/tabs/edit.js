@@ -6,6 +6,7 @@ import {
   resizeSegment, setLockSync, setSwapGroup, setTransition, snapSegmentToBeat, splitSegment,
 } from '../../core/timeline/edit.js';
 import { patchItem } from '../../core/timeline/layer-tools.js';
+import { isReversed } from '../../core/timeline/swap-media.js';
 import { aspectOf, ASPECTS } from '../../core/project/defaults.js';
 import { duration, mediaOf } from '../../core/timeline/time.js';
 import { TRANSITION_NAMES } from '../../render/transitions.js';
@@ -15,7 +16,8 @@ import { button, check, choices, colorField, fact, hint, percent, row, slider } 
 import { describe } from '../report.js';
 import { openCrop } from '../tools/frame-picker.js';
 import { motionPanel } from '../tools/motion-panel.js';
-import { transformPanel, turnButtons } from '../tools/picture.js';
+import { chromaPanel, colorPanel, maskPanel, personPanel, transformPanel, turnButtons } from '../tools/picture.js';
+import { openReplace, toggleReverse } from '../tools/swap-tools.js';
 import { speedPanel } from '../tools/speed-panel.js';
 
 const seconds = (v) => formatLength(v);
@@ -116,7 +118,7 @@ function syncPanel({ store }, seg, index) {
     row(el('label', {}, 'Nhóm đổi chỗ (swapGroup)', group)),
     el('ul', { className: 'facts' },
       fact('Trên timeline', `${formatLength(timeRange.startSec)} đến ${formatLength(timeRange.endSec)}`),
-      fact('Trong file gốc', `${formatLength(source.inSec)} đến ${formatLength(source.outSec)}`),
+      fact(isReversed(store.project, seg) ? 'Trong bản đảo chiều' : 'Trong file gốc', `${formatLength(source.inSec)} đến ${formatLength(source.outSec)}`),
       source.freezeTailSec > 0 && fact('Đứng khung cuối', formatLength(source.freezeTailSec)),
       fact('Beat neo (anchorBeatId)', seg.anchorBeatId ?? 'Không'),
       fact('Trạng thái render', seg.cacheStatus)),
@@ -138,31 +140,51 @@ export function editTab(context) {
   const isVideo = media.kind === 'video' && !seg.source.freeze;
   const off = index > 0 && seg.lockSync && seg.syncOffsetSec !== 0;
   const run = (action, text = describe) => () => { player.pause(); store.edit(action, text); };
+  const reversed = isReversed(p, seg);
+  // Xong thì sang công cụ của lớp phủ vừa tạo.
+  const lower = (options, text) => () => { player.pause(); if (store.edit((q) => segmentToOverlay(q, seg.id, options), () => text)) store.set({ tab: 'layer', tool: null }); };
+  // Các nút hay dùng đứng đầu theo đúng thứ tự đã chốt với người dùng, phần còn lại theo sau.
   const tools = [
     { id: 'split', icon: 'split', name: 'Tách', run: run((q) => splitSegment(q, player.time)) },
+    { id: 'frame', icon: 'crop', name: 'Cắt xén' },
+    { id: 'duplicate', icon: 'copy', name: 'Nhân đôi', run: run((q) => duplicateSegment(q, seg.id)) },
+    { id: 'replace', icon: 'replace', name: 'Thay thế', run: () => openReplace(context, seg.id) },
     { id: 'speed', icon: 'speed', name: 'Tốc độ', disabled: !isVideo },
-    { id: 'sound', icon: 'volume', name: 'Âm lượng' },
-    { id: 'transition', icon: 'cut', name: 'Chuyển cảnh' },
-    { id: 'motion', icon: 'motion', name: 'Hoạt ảnh' },
-    { id: 'vfx', icon: 'vfx', name: 'Hiệu ứng', run: () => context.openDrawer('effects') },
+    { id: 'reverse', icon: 'reverse', name: 'Đảo chiều', disabled: !isVideo, on: reversed, run: () => toggleReverse(context, seg.id) },
+    { id: 'overlay', icon: 'layer', name: 'Lớp phủ', tools: [
+      { id: 'toLayer', icon: 'down', name: 'Chuyển xuống lớp phủ', disabled: p.segments.length < 2 || seg.source.freeze, run: lower({}, `Đã chuyển ${seg.name} xuống lớp phủ.`) },
+      { id: 'toLayerCopy', icon: 'copy', name: 'Nhân xuống lớp phủ', disabled: seg.source.freeze, run: lower({ copy: true }, `Đã nhân ${seg.name} xuống lớp phủ.`) },
+      { id: 'newLayer', icon: 'plus', name: 'Thêm lớp phủ mới', run: () => showAdd('overlay') },
+    ] },
+    { id: 'mask', icon: 'mask', name: 'Mặt nạ' },
+    { id: 'cutout', icon: 'person', name: 'Tách nền', tools: [
+      { id: 'person', icon: 'person', name: 'Tách người' },
+      { id: 'chroma', icon: 'chroma', name: 'Phông xanh' },
+      { id: 'behind', icon: 'blend', name: 'Nền phía sau' },
+    ] },
+    { id: 'looks', icon: 'vfx', name: 'Bộ lọc, VFX', tools: [
+      { id: 'vfx', icon: 'star', name: 'Hiệu ứng', run: () => context.openDrawer('effects', 'hot') },
+      { id: 'filter', icon: 'blend', name: 'Bộ lọc', run: () => context.openDrawer('effects', 'lut') },
+      { id: 'color', icon: 'tune', name: 'Chỉnh màu' },
+    ] },
     { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: () => remove(seg.id) },
+    { id: 'transition', icon: 'cut', name: 'Chuyển cảnh', gap: true },
+    { id: 'motion', icon: 'motion', name: 'Hoạt ảnh' },
+    { id: 'sound', icon: 'volume', name: 'Âm lượng' },
     { id: 'transform', icon: 'key', name: 'Vị trí, keyframe' },
-    { id: 'frame', icon: 'crop', name: 'Cắt, xoay' },
     { id: 'length', icon: 'length', name: 'Độ dài' },
     !manual && { id: 'swap', icon: 'swap', name: 'Đổi chỗ', disabled: p.segments.length < 2, run: () => store.set({ swapFrom: seg.id }) },
     manual && { id: 'back', icon: 'left', name: 'Dời trước', disabled: !index, run: run((q) => moveSegment(q, seg.id, index - 1)) },
     manual && { id: 'forward', icon: 'right', name: 'Dời sau', disabled: index === p.segments.length - 1, run: run((q) => moveSegment(q, seg.id, index + 1)) },
-    { id: 'duplicate', icon: 'copy', name: 'Nhân đôi', run: run((q) => duplicateSegment(q, seg.id)) },
     { id: 'freeze', icon: 'freeze', name: 'Đứng hình', disabled: !isVideo, run: run((q) => freezeFrame(q, seg.id, player.time), () => 'Đã chèn 2 giây đứng hình tại đầu phát.') },
     { id: 'extract', icon: 'detach', name: 'Tách tiếng', disabled: !isVideo || !media.hasAudio || seg.source.muted, run: run((q) => extractAudio(q, seg.id), () => 'Tiếng đã thành một thanh âm thanh riêng.') },
-    { id: 'toLayer', icon: 'down', name: 'Xuống lớp phủ', disabled: p.segments.length < 2 || seg.source.freeze, run: run((q) => segmentToOverlay(q, seg.id), () => `Đã chuyển ${seg.name} xuống lớp phủ.`) },
-    { id: 'toLayerCopy', icon: 'layer', name: 'Nhân xuống lớp phủ', disabled: seg.source.freeze, run: run((q) => segmentToOverlay(q, seg.id, { copy: true }), () => `Đã nhân ${seg.name} xuống lớp phủ.`) },
     pro && { id: 'sync', icon: 'info', name: 'Nhịp, thông tin' },
   ];
   const panels = {
     length: () => lengthPanel(context, seg, index), speed: () => speedPanel(context, seg), frame: () => framePanel(context, seg),
     transform: () => transformPanel(context, seg), transition: () => transitionPanel(context, seg, index), sound: () => soundPanel(context, seg),
     sync: () => syncPanel(context, seg, index), motion: () => motionPanel(context, seg),
+    mask: () => maskPanel(context, seg), person: () => personPanel(context, seg), chroma: () => chromaPanel(context, seg), behind: () => backgroundPanel(context), color: () => colorPanel(context, seg),
   };
   const tool = store.tool === 'speed' && !isVideo ? 'length' : store.tool;
   return { tools, panel: panels[tool]?.() ?? null };

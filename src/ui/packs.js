@@ -1,5 +1,5 @@
 // Tải, xóa gói hiệu ứng và báo khi dự án cần gói chưa có trên máy.
-import { EFFECTS } from '../render/effect-spec.js';
+import { EFFECTS, packsUsed } from '../render/effect-spec.js';
 import { PACKS } from '../render/pack-catalog.js';
 import { packBytes, packInfo, packs, sizeText } from '../storage/packs.js';
 import { ask } from './confirm.js';
@@ -23,10 +23,10 @@ export async function download(ids) {
 
 // Hỏi trước khi xuất một dự án còn thiếu gói. Trả về true khi đã đủ để xuất.
 export async function ensurePacks(project) {
-  const missing = packs.missing(project.effects);
+  const missing = packs.missing(project);
   if (!missing.length) return true;
   const yes = await ask({
-    title: 'Cần tải gói hiệu ứng trước khi xuất', text: `Dự án dùng gói ${names(missing)}, máy này chưa có. Dung lượng ${total(missing)}. Xuất khi thiếu gói thì video sẽ mất hiệu ứng.`,
+    title: 'Cần tải gói hiệu ứng trước khi xuất', text: `Dự án dùng gói ${names(missing)}, máy này chưa có. Dung lượng ${total(missing)}. Xuất khi thiếu gói thì video sẽ mất hiệu ứng hoặc không tách được người.`,
     choices: [['get', 'Tải rồi xuất', 'primary'], [null, 'Hủy']],
   });
   return yes === 'get' && download(missing.map((p) => p.id));
@@ -36,7 +36,7 @@ export async function ensurePacks(project) {
 export function packNotice(store) {
   const box = $('pack-note');
   const draw = () => {
-    const missing = packs.missing(store.project.effects);
+    const missing = packs.missing(store.project);
     box.hidden = !missing.length;
     if (!missing.length) return;
     const busy = missing.map((p) => packs.loading.get(p.id)).filter((v) => v !== undefined);
@@ -52,9 +52,9 @@ export function packNotice(store) {
 }
 
 async function removePack(store, info) {
-  const used = packs.has(info.id) && store.project.effects.some((e) => EFFECTS[e.type].pack === info.id);
+  const used = packs.has(info.id) && packsUsed(store.project).has(info.id);
   if (used) {
-    const yes = await ask({ title: `Xóa gói ${info.name}?`, text: 'Dự án đang mở có dùng gói này. Hiệu ứng vẫn còn trong dự án nhưng chỉ hiện lại khi bạn tải gói.', choices: [['yes', 'Xóa gói', 'danger'], [null, 'Hủy']] });
+    const yes = await ask({ title: `Xóa gói ${info.name}?`, text: 'Dự án đang mở có dùng gói này. Hiệu ứng và phần tách người vẫn còn trong dự án nhưng chỉ hiện lại khi bạn tải gói.', choices: [['yes', 'Xóa gói', 'danger'], [null, 'Hủy']] });
     if (!yes) return;
   }
   await packs.remove(info.id).then(() => toast(`Đã xóa gói ${info.name} khỏi máy.`), () => toast('Máy không cho xóa gói này.', true));

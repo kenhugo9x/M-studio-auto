@@ -10,9 +10,9 @@ import { button, row, slider } from '../fields.js';
 import { download, packList } from '../packs.js';
 import { warnings } from '../report.js';
 import { effectFields, lutFields } from '../tools/effect-panel.js';
-import { chromaPanel, colorPanel, maskPanel } from '../tools/picture.js';
+import { chromaPanel, colorPanel, maskPanel, personPanel } from '../tools/picture.js';
 
-const TREAT = [['color', 'Chỉnh màu'], ['lut', 'Bộ lọc'], ['chroma', 'Tách nền'], ['mask', 'Mask']];
+const TREAT = [['color', 'Chỉnh màu'], ['lut', 'Bộ lọc'], ['chroma', 'Tách nền'], ['mask', 'Mặt nạ']];
 // Thẻ mở sang trang khác thay vì gắn một hiệu ứng.
 const LINKS = { chroma: { name: 'Tách Nền Xanh', page: 'chroma', cats: ['hot', 'overlay'] } };
 
@@ -97,7 +97,7 @@ export function effectsDrawer(context, wanted, go, query = '') {
   ];
 
   const content = {
-    custom, packs: () => packList(store), color: () => colorPanel(context, target), lut: () => lutFields(store, seg), chroma: () => chromaPanel(context, target), mask: () => maskPanel(context, target),
+    custom, packs: () => packList(store), color: () => colorPanel(context, target), lut: () => lutFields(store, seg), chroma: () => [el('h3', { textContent: 'Tách người' }), ...personPanel(context, target), el('h3', { textContent: 'Phông xanh' }), ...chromaPanel(context, target)], mask: () => maskPanel(context, target),
   }[query.trim() ? 'grid' : page] ?? grid;
   return {
     search: !layer,

@@ -1,8 +1,11 @@
 // Bảng chỉnh màu, mask, tách nền và vị trí. Dùng chung cho đoạn video và lớp phủ.
 import { COLOR_KEYS, defaultChroma, defaultColor, defaultMask } from '../../core/project/defaults.js';
-import { clearKeys, keyAt, keyTimes, patchItem, setKeyEasing, setTransform, spanOf, toggleKey, transformNow } from '../../core/timeline/layer-tools.js';
+import { clearKeys, keyAt, keyTimes, patchItem, setKeyEasing, setPerson, setTransform, spanOf, toggleKey, transformNow } from '../../core/timeline/layer-tools.js';
+import { PERSON_PACK } from '../../render/effect-spec.js';
+import { packBytes, packInfo, packs, sizeText } from '../../storage/packs.js';
 import { el, icon } from '../dom.js';
 import { button, check, choices, colorField, hint, percent, row, select, signed, slider } from '../fields.js';
+import { download } from '../packs.js';
 import { warnings } from '../report.js';
 import { openColorPick } from './frame-picker.js';
 
@@ -33,7 +36,7 @@ export function maskPanel({ store }, item) {
   const field = (key, label, extra = {}) => slider(store, { id: `mask-${key}`, label, value: mask[key], ...extra }, set((v) => ({ [key]: v })));
   const sized = mask.type === 'circle' || mask.type === 'rect';
   return [
-    choices('Kiểu mask', MASKS, mask.type, (type) => store.edit((p) => patchItem(p, item.id, { picture: { mask: { ...(mask.type === 'none' ? defaultMask() : {}), type } } }), warnings)),
+    choices('Kiểu mặt nạ', MASKS, mask.type, (type) => store.edit((p) => patchItem(p, item.id, { picture: { mask: { ...(mask.type === 'none' ? defaultMask() : {}), type } } }), warnings)),
     mask.type !== 'none' && row(
       field('x', 'Ngang'), field('y', 'Dọc'),
       sized && field('width', 'Rộng', { min: 0.05, max: 2 }), mask.type !== 'linear' && field('height', 'Cao', { min: 0.05, max: 2 }),
@@ -62,6 +65,29 @@ export function chromaPanel(context, item) {
       slider(store, { id: 'chroma-similarity', label: 'Độ giống màu', value: chroma.similarity }, set('similarity')),
       slider(store, { id: 'chroma-feather', label: 'Làm mềm viền', value: chroma.feather }, set('feather')),
       slider(store, { id: 'chroma-spill', label: 'Khử ám màu', value: chroma.spill }, set('spill'))),
+  ];
+}
+
+// Tách người bằng mô hình chạy ngay trên máy, không gửi hình đi đâu.
+export function personPanel(context, item) {
+  const { store } = context;
+  const { person } = item.picture;
+  const put = (values) => store.edit((p) => setPerson(p, item.id, values), warnings);
+  const on = async () => { if (packs.has(PERSON_PACK) || await download([PERSON_PACK])) put({}); };
+  if (!person) {
+    const need = !packs.has(PERSON_PACK) && ` (tải ${sizeText(packBytes(packInfo(PERSON_PACK)))}, một lần)`;
+    return [
+      row(button(`Tách người khỏi nền${need || ''}`, on, { id: 'person-on', className: 'primary', disabled: packs.loading.has(PERSON_PACK) })),
+      hint(item.source ? 'Nhận ra người ngay trên máy, không gửi hình đi đâu. Phần nền bị bỏ sẽ thành nền của dự án. Muốn người đứng trước một video khác, hãy chuyển clip xuống lớp phủ.'
+        : 'Nhận ra người ngay trên máy, không gửi hình đi đâu. Phần nền bị bỏ sẽ lộ video bên dưới.'),
+    ];
+  }
+  const set = (key) => (p, v) => setPerson(p, item.id, { [key]: v });
+  return [
+    row(
+      slider(store, { id: 'person-edge', label: 'Thu mép vào', value: person.edge }, set('edge')),
+      slider(store, { id: 'person-feather', label: 'Làm mềm viền', value: person.feather }, set('feather'))),
+    row(button('Tắt tách người', () => put(null), { id: 'person-off', className: 'danger' })),
   ];
 }
 

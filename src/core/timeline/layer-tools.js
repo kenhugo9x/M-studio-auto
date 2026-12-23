@@ -1,7 +1,7 @@
 // Công cụ cho chữ, lớp chồng, âm thanh và keyframe. Lớp mới gắn theo timeline (segmentId null).
 import { transformAt } from '../animation/keyframes.js';
 import { noLoop, noMotion } from '../animation/motions.js';
-import { centered, defaultPicture, defaultTextStyle } from '../project/defaults.js';
+import { centered, defaultPerson, defaultPicture, defaultTextStyle } from '../project/defaults.js';
 import { apply, copyKeyframes, newId, usedMediaIds } from './edit.js';
 import { averageSpeed, splitCurve, sourceOffset } from './speed.js';
 import { EditError, mediaOf, round, snapFrame, totalDuration } from './time.js';
@@ -55,6 +55,13 @@ function merge(target, patch) {
 
 // Sửa bất kỳ thuộc tính nào của đoạn, chữ, lớp chồng hay âm thanh.
 export const patchItem = (project, id, patch) => apply(project, (p) => merge(need(p, id).item, patch));
+
+// Tách người khỏi nền. `values` null là tắt; mục chưa dùng tới thì không có trường này trong dự án.
+export const setPerson = (project, id, values) => apply(project, (p) => {
+  const { picture } = need(p, id).item;
+  if (values) picture.person = { ...defaultPerson(), ...picture.person, ...values };
+  else delete picture.person;
+});
 
 function add(project, kind, build) {
   let made = null;

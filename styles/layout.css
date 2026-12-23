@@ -28,7 +28,7 @@
 #tl-view { position: relative; }
 #panel { grid-area: panel; max-height: 34dvh; overflow-y: auto; padding: 0 14px 12px; background: var(--panel); border-radius: 18px 18px 0 0; }
 #bar { grid-area: bar; display: flex; height: 66px; background: var(--panel); }
-#tabs, #tools { flex: 1; display: flex; }
+#tabs, #tools { flex: 1; min-width: 0; display: flex; }
 
 /* Điện thoại dọc: ngăn kéo thay chỗ timeline và thanh công cụ; bảng của một công cụ thay chỗ thanh công cụ. */
 #drawer { grid-area: drawer; display: flex; flex-direction: column; min-height: 0; }
@@ -71,6 +71,8 @@
   #bar { flex-direction: column; height: auto; min-height: 0; border-right: 1px solid var(--line); }
   #tabs, #tools { flex-direction: column; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   #tool-strip { flex-direction: column; flex-wrap: nowrap; overflow: hidden auto; }
+  #tool-strip button { max-width: none; }
+  #tool-strip .gap { width: auto; height: 1px; margin: 4px 16px; }
   #bar-back { width: auto; height: 40px; }
 }
 

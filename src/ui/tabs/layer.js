@@ -2,13 +2,15 @@
 import { EXITS, PHASES, TEXT_PHASES } from '../../core/animation/motions.js';
 import { overlayToSegment } from '../../core/timeline/convert.js';
 import { duplicateItem, patchItem, restackItem, spanOf, splitItem } from '../../core/timeline/layer-tools.js';
+import { isReversed } from '../../core/timeline/swap-media.js';
 import { mediaOf } from '../../core/timeline/time.js';
 import { el, formatLength } from '../dom.js';
 import { button, choices, colorField, percent, row, slider } from '../fields.js';
 import { warnings } from '../report.js';
 import { openCrop } from '../tools/frame-picker.js';
 import { loopFields, motionPanel } from '../tools/motion-panel.js';
-import { chromaPanel, colorPanel, maskPanel, transformPanel, turnButtons } from '../tools/picture.js';
+import { chromaPanel, colorPanel, maskPanel, personPanel, transformPanel, turnButtons } from '../tools/picture.js';
+import { openReplace, toggleReverse } from '../tools/swap-tools.js';
 
 export const FONTS = ['Be Vietnam Pro', 'Oswald', 'Playfair Display', 'Dancing Script', 'Charm', 'Bangers'];
 // Kiểu riêng của chữ đứng trước, kiểu dùng chung với clip theo sau.
@@ -74,12 +76,11 @@ function overlayPanels(context, item) {
     chroma: () => chromaPanel(context, item),
     mask: () => maskPanel(context, item),
     color: () => colorPanel(context, item),
-    sound: () => (media.kind === 'video'
-      ? [row(
-        media.hasAudio && slider(store, { id: 'layer-volume', label: 'Âm lượng', value: Math.min(1, item.volume) }, set('volume')),
-        slider(store, { id: 'layer-speed', label: 'Tốc độ', value: item.speed, min: 0.2, max: 4, step: 0.1, show: (v) => `${v.toFixed(1)}x` }, set('speed')),
-        slider(store, { id: 'layer-in', label: 'Lấy hình từ giây', value: item.sourceInSec, max: Math.max(0.1, media.durationSec - 0.1), step: 0.1, show: seconds }, set('sourceInSec')))]
-      : [el('p', { textContent: 'Ảnh không có tiếng và tốc độ.' })]),
+    person: () => personPanel(context, item),
+    speed: () => [row(slider(store, { id: 'layer-speed', label: 'Tốc độ', value: item.speed, min: 0.2, max: 4, step: 0.1, show: (v) => `${v.toFixed(1)}x` }, set('speed')))],
+    sound: () => [row(
+      media.hasAudio && slider(store, { id: 'layer-volume', label: 'Âm lượng', value: Math.min(1, item.volume) }, set('volume')),
+      slider(store, { id: 'layer-in', label: 'Lấy hình từ giây', value: item.sourceInSec, max: Math.max(0.1, media.durationSec - 0.1), step: 0.1, show: seconds }, set('sourceInSec')))],
   };
 }
 
@@ -104,24 +105,39 @@ export function layerTab(context) {
   if (!item) return { tools: [...adders, others], panel: store.tool === 'layers' && list ? [list] : null };
   const isText = item.text !== undefined;
   const run = (action, text = warnings) => () => { player.pause(); store.edit(action, text); };
-  const tools = [
-    isText && { id: 'content', icon: 'text', name: 'Nội dung' },
-    isText && { id: 'style', icon: 'style', name: 'Kiểu chữ' },
-    isText && { id: 'motion', icon: 'motion', name: 'Chuyển động' },
-    { id: 'transform', icon: 'key', name: 'Vị trí, keyframe' },
-    !isText && { id: 'motion', icon: 'motion', name: 'Hoạt ảnh' },
-    !isText && { id: 'blend', icon: 'blend', name: 'Hòa trộn' },
-    !isText && { id: 'chroma', icon: 'chroma', name: 'Tách nền' },
-    !isText && { id: 'mask', icon: 'mask', name: 'Mask' },
-    !isText && { id: 'color', icon: 'color', name: 'Chỉnh màu' },
-    !isText && { id: 'frame', icon: 'crop', name: 'Cắt, xoay' },
-    !isText && { id: 'sound', icon: 'volume', name: 'Tiếng, tốc độ' },
-    { id: 'split', icon: 'split', name: 'Tách', run: run((q) => splitItem(q, item.id, player.time)) },
-    { id: 'duplicate', icon: 'copy', name: 'Nhân đôi', run: run((q) => duplicateItem(q, item.id)) },
-    { id: 'up', icon: 'layer', name: 'Lên trên', run: run((q) => restackItem(q, item.id, 1)) },
-    !isText && { id: 'toMain', icon: 'upTrack', name: 'Lên track chính', run: run((q) => overlayToSegment(q, item.id), () => 'Đã chuyển lên track chính, chèn ở điểm cắt gần nhất.') },
-    !isText && { id: 'toMainCopy', icon: 'copy', name: 'Nhân lên track chính', run: run((q) => overlayToSegment(q, item.id, { copy: true }), () => 'Đã nhân lên track chính, chèn ở điểm cắt gần nhất.') },
-    { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: () => remove(item.id) },
+  // Xong thì sang công cụ của đoạn vừa tạo trên track chính.
+  const raise = (options, text) => () => { player.pause(); if (store.edit((q) => overlayToSegment(q, item.id, options), () => text)) store.set({ tab: 'edit', tool: null }); };
+  const transform = { id: 'transform', icon: 'key', name: 'Vị trí, keyframe' };
+  const split = { id: 'split', icon: 'split', name: 'Tách', run: run((q) => splitItem(q, item.id, player.time)) };
+  const duplicate = { id: 'duplicate', icon: 'copy', name: 'Nhân đôi', run: run((q) => duplicateItem(q, item.id)) };
+  const up = { id: 'up', icon: 'layer', name: 'Lên trên', run: run((q) => restackItem(q, item.id, 1)) };
+  const drop = { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: () => remove(item.id) };
+  const isVideo = !isText && mediaOf(p, item.mediaId).kind === 'video';
+  // Lớp phủ xếp giống đoạn trên track chính để tay quen một thứ tự.
+  const tools = isText ? [
+    { id: 'content', icon: 'text', name: 'Nội dung' },
+    { id: 'style', icon: 'style', name: 'Kiểu chữ' },
+    { id: 'motion', icon: 'motion', name: 'Chuyển động' },
+    split, duplicate, transform, up, drop,
+  ] : [
+    split,
+    { id: 'frame', icon: 'crop', name: 'Cắt xén' },
+    duplicate,
+    { id: 'replace', icon: 'replace', name: 'Thay thế', run: () => openReplace(context, item.id) },
+    { id: 'speed', icon: 'speed', name: 'Tốc độ', disabled: !isVideo },
+    { id: 'reverse', icon: 'reverse', name: 'Đảo chiều', disabled: !isVideo, on: isReversed(p, item), run: () => toggleReverse(context, item.id) },
+    { id: 'main', icon: 'upTrack', name: 'Track chính', tools: [
+      { id: 'toMain', icon: 'upTrack', name: 'Chuyển lên track chính', run: raise({}, 'Đã chuyển lên track chính, chèn ở điểm cắt gần nhất.') },
+      { id: 'toMainCopy', icon: 'copy', name: 'Nhân lên track chính', run: raise({ copy: true }, 'Đã nhân lên track chính, chèn ở điểm cắt gần nhất.') },
+    ] },
+    { id: 'mask', icon: 'mask', name: 'Mặt nạ' },
+    { id: 'cutout', icon: 'person', name: 'Tách nền', tools: [{ id: 'person', icon: 'person', name: 'Tách người' }, { id: 'chroma', icon: 'chroma', name: 'Phông xanh' }] },
+    { id: 'color', icon: 'tune', name: 'Chỉnh màu' },
+    drop,
+    { id: 'blend', icon: 'blend', name: 'Hòa trộn', gap: true },
+    { id: 'motion', icon: 'motion', name: 'Hoạt ảnh' },
+    { id: 'sound', icon: 'volume', name: 'Âm lượng', disabled: !isVideo },
+    transform, up,
   ];
   const panels = { ...(isText ? textPanels(context, item) : overlayPanels(context, item)), transform: () => transformPanel(context, item), layers: () => [list] };
   return { tools: [...tools, others, ...adders], panel: panels[store.tool]?.() ?? null };

@@ -460,8 +460,12 @@ export function placeMusic(p, media) {
   p.media = p.media.filter((m) => !stale.has(m.id) || used.has(m.id));
 }
 
-export const usedMediaIds = (p) =>
-  new Set([...(p.template?.mediaIds ?? []), ...p.segments.map((s) => s.source.mediaId), ...[...p.overlays, ...p.audioClips].map((x) => x.mediaId)]);
+// Tệp đảo chiều kéo theo tệp gốc của nó, để còn bỏ đảo chiều được.
+export function usedMediaIds(p) {
+  const ids = new Set([...(p.template?.mediaIds ?? []), ...p.segments.map((s) => s.source.mediaId), ...[...p.overlays, ...p.audioClips].map((x) => x.mediaId)]);
+  for (const { id, reversedFrom } of p.media) if (reversedFrom && ids.has(id)) ids.add(reversedFrom.mediaId);
+  return ids;
+}
 
 // Đặt lưới nhịp mới. Segment giữ số thứ tự beat nên bản dựng tự co giãn theo tốc độ mới.
 export function setBeatGrid(project, bpm, firstBeatSec) {
