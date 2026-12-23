@@ -2,6 +2,7 @@
 import { totalDuration, mediaOf } from '../core/timeline/time.js';
 import { thumbnail } from '../media/thumbs.js';
 import { drafts, removeDraft, renameDraft } from '../storage/device.js';
+import { onHold } from './about.js';
 import { ask } from './confirm.js';
 import { $, el, formatLength, icon, toast } from './dom.js';
 import { filePicker } from './media-pick.js';
@@ -82,7 +83,7 @@ export class Home {
     };
     this.root.replaceChildren(
       el('header', {},
-        el('img', { src: 'assets/icons/mark-192.png', width: 40, height: 40, alt: '' }),
+        onHold(el('img', { src: 'assets/icons/mark-192.png', width: 40, height: 40, alt: '' }), () => context.showAbout({ ownerForm: true })),
         el('h1', { className: 'wordmark' }, el('span', { className: 'silver', textContent: 'M-STUDIO' }), ' ', el('span', { className: 'gold', textContent: 'AUTO' }))),
       el('div', { className: 'home-body' }, el('div', {}, this.page === 'packs' ? this.packs() : this.projects())),
       this.picks
@@ -90,7 +91,7 @@ export class Home {
           el('button', { type: 'button', textContent: 'Hủy', onclick: () => { this.picks = null; this.render(); } }),
           el('button', { type: 'button', id: 'pick-all', textContent: 'Chọn hết', onclick: () => { this.picks = new Set(this.entries().map((e) => e.id)); this.render(); } }),
           el('button', { type: 'button', id: 'pick-delete', className: 'danger', disabled: !this.picks.size, textContent: `Xóa ${this.picks.size || ''} dự án`.replace('  ', ' '), onclick: () => this.dropPicked() }))
-        : el('nav', {}, nav('edit', 'Chỉnh sửa', 'edit', turn('edit')), nav('packs', 'Templates', 'grid', turn('packs')), nav('about', 'Giới thiệu', 'person', context.showAbout)));
+        : el('nav', {}, nav('edit', 'Chỉnh sửa', 'edit', turn('edit')), nav('packs', 'Templates', 'grid', turn('packs')), nav('about', 'Giới thiệu', 'person', () => context.showAbout())));
   }
 
   // Dự án đang dựng của hai luồng, rồi tới bản nháp và dự án đã cất.

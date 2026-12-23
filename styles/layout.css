@@ -37,6 +37,12 @@
   .drawer-open :is(#timeline, #panel, #bar, #more), .panel-open #bar { display: none; }
   .panel-open #tl-scroll { height: 138px; min-height: 0; }
 }
+/* Máy đủ cao: ngăn kéo mở dưới timeline thu gọn, thấy cả Preview lẫn track chính. */
+@media (max-width: 899px) and (min-height: 700px) {
+  #app.drawer-open { grid-template: "top" 52px "preview" minmax(100px, 1fr) "transport" 44px "timeline" auto "drawer" var(--drawer, 42dvh) / minmax(0, 1fr); }
+  .drawer-open #timeline { display: block; }
+  .drawer-open #tl-scroll { height: 100px; min-height: 0; }
+}
 .drawer-open :is(#panel, #tl-tools) { display: none; }
 #app.full { grid-template: "preview" minmax(0, 1fr) "transport" 52px / minmax(0, 1fr); }
 .full :is(#top, #timeline, #panel, #drawer, #bar, #more) { display: none; }
@@ -77,3 +83,6 @@
 .starts { display: grid; grid-template-columns: 1.7fr 1fr; gap: 8px; }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; margin: 16px 0 30px; }
 #home nav { flex: none; display: flex; height: 60px; border-top: 1px solid var(--line); }
+/* Nội dung mờ dần dưới thanh logo khi cuộn, không bị cắt ngang giữa dòng chữ. */
+.home-body { -webkit-mask-image: linear-gradient(transparent, #000 20px); mask-image: linear-gradient(transparent, #000 20px); }
+.home-body > div { padding-top: 14px; }

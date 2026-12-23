@@ -7,17 +7,17 @@ import { myTemplates, removeTemplate } from '../../storage/device.js';
 import { ask } from '../confirm.js';
 import { el, formatLength, icon } from '../dom.js';
 import { button, hint, row } from '../fields.js';
-import { exportTemplate, importButton, openSaveTemplate } from '../my-templates.js';
+import { exportTemplate, importButton, openRename, openSaveTemplate } from '../my-templates.js';
 
 export const minePacks = () => myTemplates().map((record) => ({ ...packOf(record.template), record }));
 export const allPacks = (styles) => [...packsOf(styles), ...minePacks()];
 
 function packCard(pack, currentId, onPick, extra = null) {
   const main = el('button', { type: 'button', className: 'card-main', ariaLabel: pack.name, onclick: () => onPick(pack) },
-    el('span', { className: 'frame' }, el('img', { src: pack.mine ? pack.record.thumb ?? 'assets/thumbs/mine.webp' : `assets/thumbs/pack-${pack.id}.webp`, width: 216, height: 216, alt: '', loading: 'lazy', draggable: false }),
+    el('span', { className: 'frame' }, el('img', { src: pack.mine ? pack.record.thumb ?? 'assets/thumbs/mine.webp' : `assets/thumbs/pack-${pack.id}.webp`, width: 432, height: pack.mine || pack.styleId === 'beat' ? 432 : 288, alt: '', loading: 'lazy', draggable: false }),
     el('em', { className: 'badge time', textContent: `${Math.round(pack.lengthSec)}s` }),
     pack.id === currentId && el('i', { className: 'card-state' }, icon('check'))),
-    el('span', { textContent: pack.mine ? pack.name : pack.shortName.replace(/ \(.*/, '') }));
+    el('span', { textContent: pack.label ?? pack.name }));
   main.setAttribute('aria-pressed', pack.id === currentId);
   return el('div', { className: 'card', id: `pack-${pack.id}` }, main, extra);
 }
@@ -27,12 +27,13 @@ export function packGrid(styles, currentId, onPick, styleId = null) {
   const packs = packsOf(styles);
   return el('div', { className: 'packs' }, styles.filter((s) => !styleId || s.id === styleId).map((style) => el('section', {},
     el('h3', {}, el('small', { textContent: style.group }), `${style.name} · ${style.sub}`, hint(style.note)),
-    el('div', { className: 'cards three' }, packs.filter((x) => x.styleId === style.id).map((pack) => packCard(pack, currentId, onPick))))));
+    el('div', { className: `cards three${style.id === 'beat' ? '' : ' film'}` }, packs.filter((x) => x.styleId === style.id).map((pack) => packCard(pack, currentId, onPick))))));
 }
 
 export function mineGrid(context, currentId, onPick, onChange) {
   const cards = minePacks().map((pack) => packCard(pack, currentId, onPick, el('div', { className: 'card-tools' },
     el('small', { textContent: [pack.record.template.tag, pack.aspect].filter(Boolean).join(' · ') }),
+    button('Đổi tên', () => openRename(pack.record.template, onChange), { ariaLabel: `Đổi tên ${pack.name}` }),
     button('Xuất .json', () => exportTemplate(pack.record.template), { ariaLabel: `Xuất ${pack.name} ra tệp .json` }),
     button('Xóa', async () => {
       const yes = await ask({ title: `Xóa template "${pack.name}"?`, text: 'Video đã dựng bằng template này không bị ảnh hưởng.', choices: [['yes', 'Xóa template', 'danger'], [null, 'Hủy']] });
@@ -71,7 +72,7 @@ function buildStatus(context, current) {
   const state = !dirty ? 'Đã render xong' : dirty === parts ? 'Chưa render' : `Cần render ${dirty}/${parts}`;
   return [
     el('div', { className: 'build' }, start,
-      button('Dựng lại', () => showExport({ start: true }), { id: 'rebuild' }),
+      button('Dựng lại', () => showExport({ again: true }), { id: 'rebuild' }),
       edits > 0 && current && button('Về gói gốc', () => switcher(context)(current, { reset: true }), { id: 'pack-reset' }),
       el('span', { className: 'build-note', textContent: `${edits ? `Đã sửa ${edits} chỗ · ` : ''}${state}` }),
       hint('Gói gốc không bao giờ bị ghi đè. "Dựng lại" chỉ render những phần đã đổi kể từ lần xuất trước, phần còn lại dùng lại. "Về gói gốc" bỏ mọi chỗ bạn đã sửa.')),

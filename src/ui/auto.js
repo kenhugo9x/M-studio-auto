@@ -44,7 +44,7 @@ export function openAuto(context, pack = null, { fresh = false, browse = false }
 
   function refresh() {
     clipNote.textContent = state.clips.length ? `${state.clips.length} tệp: ${state.clips.map((m) => m.name).join(', ')}` : 'Chưa chọn tệp nào';
-    folder.textContent = `Templates: ${state.pack.shortName ?? state.pack.name} ▾`;
+    folder.textContent = `Templates: ${state.pack.label ? `${state.pack.label} ${state.pack.lengthSec}s` : state.pack.name} ▾`;
     folder.setAttribute('aria-expanded', state.open);
     list.replaceChildren(...(state.open ? [packGrid(templates, state.pack.id, pick), el('h3', { textContent: 'Template của tôi' }), mineGrid(context, state.pack.id, pick, refresh)] : []));
     go.disabled = state.busy || !state.clips.length;

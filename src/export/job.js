@@ -28,6 +28,15 @@ class ExportJob extends EventTarget {
 
   get busy() { return this.state === 'running'; }
 
+  // Tiến độ chung từ 0 đến 1: dựng hình chiếm gần hết, ghép tiếng và đóng gói là phần cuối.
+  get part() {
+    if (this.state === 'done') return 1;
+    if (!this.busy || !this.progress) return 0;
+    const { phase, done, total } = this.progress;
+    const inside = Math.min(1, done / total);
+    return { prepare: 0, video: 0.95 * inside, mux: 0.95 + 0.05 * inside }[phase];
+  }
+
   update(values) {
     Object.assign(this, values);
     this.dispatchEvent(new Event('change'));

@@ -17,21 +17,18 @@ Tăng `VERSION` trong `sw.js` mỗi lần phát hành. Tệp mới cần có m�
 
 ## Khóa chủ sở hữu
 
-Mã nguồn chỉ giữ SHA-256 của khóa trong `src/app/owner.js`. Muốn đổi khóa, tự tạo một chuỗi ngẫu nhiên dài, viết hoa,
-rồi thay `OWNER_KEY_SHA256` bằng kết quả của lệnh:
-
-    printf %s 'KHOA-MOI' | sha256sum
+Mã nguồn chỉ giữ giá trị băm của khóa trong `src/app/owner.js`: khóa dài băm SHA-256, khóa ngắn băm PBKDF2 có salt.
 
 App chạy hoàn toàn trên máy người dùng nên người sửa được mã vẫn bỏ được watermark.
 
-## Đã có trong bản 0.8.0
+## Đã có trong bản 0.9.0
 
 - Hai luồng tách riêng, mỗi luồng giữ một dự án: Auto (theo gói) và Manual (dự án trống, không tự cắt hay ép nhịp)
 - Trang chủ: 1-Tap Auto, Manual, 12 gói, video ngang/vuông, danh sách dự án, xóa một hoặc nhiều dự án
 - Editor: đầu phát đứng giữa, timeline trượt bên dưới; thanh công cụ một tầng, chạm vào mở tầng con
-- Ngăn kéo nửa dưới cho Templates và Hiệu ứng, có ô tìm kiếm và ô "Không có"; Preview luôn nằm trọn phía trên
+- Ngăn kéo nửa dưới cho Templates và Hiệu ứng, có ô tìm kiếm và ô "Không có"; Preview và timeline thu gọn nằm phía trên
 - Auto: 12 gói Xé Gió Beat, Cine Frame, Giang Hồ Ký, Hook 3 Giây × 15s, 45s, 60s trong `assets/presets/templates.json`; phần tự sửa được giữ khi đổi gói
-- Template của tôi: lưu trên máy, xuất và nhập tệp .json (`schema/template.schema.json`), không kèm video, ảnh, nhạc, lớp phủ
+- Template của tôi: lưu trên máy, đổi tên, xóa, xuất và nhập tệp .json (`schema/template.schema.json`), không kèm video, ảnh, nhạc, lớp phủ
 - 51 hiệu ứng có thumbnail: 15 có sẵn, 36 nằm trong 5 gói tải khi cần (`packs/`), dùng được khi mất mạng, cập nhật app không mất, xóa được
 - Hiệu ứng cơ thể và làm đẹp da chạy ngay trên máy bằng mô hình Selfie Segmenter của Google MediaPipe (Apache 2.0, `packs/LICENSE-person.txt`)
 - 23 chuyển cảnh, 20 bộ lọc màu, nhập `.cube`; hoạt ảnh vào, ra, lặp cho clip, lớp phủ và chữ
@@ -39,7 +36,8 @@ App chạy hoàn toàn trên máy người dùng nên người sửa được m�
 - Lớp phủ: chuyển hoặc nhân clip giữa track chính và lớp phủ, độ mờ, hòa trộn, mask, tách nền, keyframe
 - Timeline: khóa và tắt tiếng từng track, marker, Fit, so sánh Trước/Sau trên Preview
 - Tiếng: tự dò beat, sửa mốc beat bằng tay, tách tiếng, nhiều track nhạc và SFX, fade
-- Màn hình Export: 720p, 1080p, 4K; 15, 25, 30, 60fps; keyframe 1–2 giây; kiểm tra máy, cảnh báo, ước tính
+- Nút độ phân giải cạnh nút Xuất: 720p, 1080p, 4K; 15, 25, 30, 60fps; keyframe 1–2 giây; bitrate ước tính, kiểm tra máy, cảnh báo
+- Màn hình xuất chỉ có tiến trình; xong thì lưu về máy, copy caption và hashtag theo gói, chia sẻ qua TikTok, Facebook, Reels, Shorts, Zalo
 - Xuất MP4 H.264 và AAC ngay trên máy bằng WebCodecs; "Dựng lại" chỉ render phần đã sửa, phần còn lại lấy từ OPFS
 - Bản nháp và hỏi lại trước khi xóa mục đã chỉnh sửa
 
@@ -48,3 +46,4 @@ Chưa có: proxy, chia sẻ template bằng QR.
 ## Mã nguồn bên thứ ba
 
 `vendor/mediabunny` dùng để đọc và ghi MP4, giấy phép MPL-2.0. Các phông trong `assets/fonts` dùng giấy phép OFL, xem `assets/fonts/LICENSE.txt`.
+Biểu tượng mạng xã hội trong `src/ui/share-tray.js` lấy từ Simple Icons, giấy phép CC0; nhãn hiệu thuộc về từng công ty.

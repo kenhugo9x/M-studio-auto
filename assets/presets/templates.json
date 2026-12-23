@@ -120,6 +120,7 @@
     },
     "lengths": {
       "15": {
+        "label": "Nhịp Chớp",
         "beats": {
           "low": 4,
           "mid": 2,
@@ -128,6 +129,7 @@
         "transitionSec": 0.2
       },
       "45": {
+        "label": "Tăng Tốc",
         "beats": {
           "low": 8,
           "mid": 4,
@@ -136,6 +138,7 @@
         "transitionSec": 0.26
       },
       "60": {
+        "label": "Xuyên Đêm",
         "beats": {
           "low": 8,
           "mid": 4,
@@ -261,6 +264,7 @@
     },
     "lengths": {
       "15": {
+        "label": "Teal & Orange",
         "beats": {
           "low": 8,
           "mid": 4,
@@ -269,6 +273,7 @@
         "transitionSec": 0.4
       },
       "45": {
+        "label": "Phim Cổ Điển",
         "beats": {
           "low": 16,
           "mid": 8,
@@ -277,6 +282,7 @@
         "transitionSec": 0.6
       },
       "60": {
+        "label": "Đại Dương",
         "beats": {
           "low": 16,
           "mid": 8,
@@ -401,6 +407,7 @@
     },
     "lengths": {
       "15": {
+        "label": "Mực Loang",
         "beats": {
           "low": 8,
           "mid": 4,
@@ -409,6 +416,7 @@
         "transitionSec": 0.6
       },
       "45": {
+        "label": "Cổ Phong",
         "beats": {
           "low": 8,
           "mid": 8,
@@ -419,6 +427,7 @@
         "lutIntensity": 0.8
       },
       "60": {
+        "label": "Hoài Niệm",
         "beats": {
           "low": 16,
           "mid": 8,
@@ -513,6 +522,7 @@
     },
     "lengths": {
       "15": {
+        "label": "Gây Chú Ý",
         "beats": {
           "low": 4,
           "mid": 4,
@@ -521,6 +531,7 @@
         "transitionSec": 0.2
       },
       "45": {
+        "label": "Vlog Ngày",
         "beats": {
           "low": 8,
           "mid": 4,
@@ -529,6 +540,7 @@
         "transitionSec": 0.24
       },
       "60": {
+        "label": "Kể Chuyện",
         "beats": {
           "low": 8,
           "mid": 4,

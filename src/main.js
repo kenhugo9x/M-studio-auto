@@ -25,9 +25,10 @@ import { Compare } from './ui/compare.js';
 import { blankProject, mayClear, removeWithCare } from './ui/confirm.js';
 import { Drawer } from './ui/drawer.js';
 import { openExport, trackExport } from './ui/export-screen.js';
+import { levelName, openExportSettings, tooHeavy } from './ui/export-settings.js';
 import { packNotice } from './ui/packs.js';
 import { PreviewGrip } from './ui/preview-grip.js';
-import { openFlows, openQuality } from './ui/quick-sheets.js';
+import { openFlows } from './ui/quick-sheets.js';
 import { openAbout } from './ui/about.js';
 import { updateBar } from './ui/update-bar.js';
 import { toolStrip } from './ui/fields.js';
@@ -198,7 +199,7 @@ async function start() {
     else store.set({ tab: id, tool: id === 'frame' ? 'aspect' : null, drawer: null });
   };
   $('flow-open').onclick = () => openFlows(store, switchFlow);
-  $('quality').onclick = () => openQuality(store);
+  $('quality').onclick = () => openExportSettings(context);
   $('tabs').append(...ROOT.map(([id, label, glyph]) => el('button', { type: 'button', id: `tab-${id}`, onclick: () => openTab(id) }, icon(glyph), el('span', { textContent: label }))));
   $('tab-export').append(icon('export'), el('span', { textContent: 'Xuất' }));
   $('tab-export').onclick = () => context.showExport();
@@ -218,16 +219,16 @@ async function start() {
   context.setFull(false);
   $('full').onclick = () => context.setFull(!$('app').classList.contains('full'));
 
-  // Watermark chỉ hiện khi màn hình Export đang mở, nơi người dùng xem trước bản xuất.
+  // Watermark chỉ hiện khi màn hình Xuất, hoặc bảng cài đặt xuất, đang mở.
   context.setWatermark = (on) => {
     player.watermark = on && !owner.ownerNoWatermark ? mark : null;
     player.draw();
   };
-  context.showAbout = () => openAbout(store, () => {
+  context.showAbout = (options) => openAbout(store, () => {
     setWatermarkOn(!owner.ownerNoWatermark);
     store.recheckCache();
-    context.setWatermark(Boolean($('export-screen')));
-  });
+    context.setWatermark(Boolean($('export-screen') ?? $('quality-sheet')));
+  }, options);
   context.showAuto = (pack, options) => openAuto(context, pack, options);
   context.showAdd = (focus) => openAdd(context, focus);
   context.showExport = (options) => openExport(context, options);
@@ -276,7 +277,8 @@ async function start() {
     $('undo').disabled = !store.past.length;
     $('redo').disabled = !store.future.length;
     $('flow-open').lastChild.textContent = p.mode === 'auto' ? 'Auto' : 'Manual';
-    $('quality').lastChild.textContent = p.export.resolution === 2160 ? '4K' : `${p.export.resolution}p`;
+    $('quality').lastChild.textContent = levelName(p.export.resolution);
+    $('quality').classList.toggle('heavy', tooHeavy(p));
     for (const id of ['play', 'loop-a', 'loop-b', 'loop-toggle']) $(id).disabled = !p.segments.length;
     $('tab-templates').hidden = p.mode === 'manual';
     $('stage-add').hidden = p.segments.length > 0;

@@ -1,4 +1,4 @@
-// Ngăn kéo nửa dưới màn hình cho Templates và Hiệu ứng. Trên điện thoại nó thay chỗ timeline, Preview vẫn nằm trọn phía trên.
+// Ngăn kéo nửa dưới màn hình cho Templates và Hiệu ứng. Trên điện thoại cao từ 700px, Preview và timeline thu gọn vẫn nằm phía trên; máy thấp hơn thì chỉ còn Preview.
 import { $, el, icon, toast } from './dom.js';
 import { effectsDrawer } from './drawers/effects.js';
 import { templatesDrawer } from './drawers/templates.js';
@@ -6,9 +6,11 @@ import { templatesDrawer } from './drawers/templates.js';
 const KINDS = { effects: effectsDrawer, templates: templatesDrawer };
 const LOW = 0.34;
 const HIGH = 0.62;
-const DEFAULT = 0.45;
+const DEFAULT = 0.42;
 // Chỗ tối thiểu giữ cho thanh trên, Preview và hàng phát, tính bằng điểm ảnh.
 const KEEP_PX = 250;
+// Máy đủ cao thì giữ thêm chỗ cho timeline thu gọn. Khớp với mốc 700px trong layout.css.
+const TIMELINE_PX = 100;
 
 export class Drawer {
   constructor(context) {
@@ -62,7 +64,7 @@ export class Drawer {
 
   resize(share) {
     this.height = Math.min(HIGH, Math.max(LOW, share));
-    const room = ($('app').offsetHeight - KEEP_PX) / window.innerHeight;
+    const room = ($('app').offsetHeight - KEEP_PX - (window.innerHeight >= 700 && window.innerWidth < 900 ? TIMELINE_PX : 0)) / window.innerHeight;
     $('app').style.setProperty('--drawer', `${Math.round(Math.max(0.25, Math.min(this.height, room)) * 100)}dvh`);
   }
 

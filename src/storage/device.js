@@ -25,6 +25,10 @@ export function saveTemplate(template, thumb = null) {
   state.templates = [{ template, thumb }, ...state.templates.filter((x) => x.template.id !== template.id)];
   return keep('templates', state.templates);
 }
+export function renameTemplate(id, name) {
+  state.templates = state.templates.map((x) => (x.template.id === id ? { ...x, template: { ...x.template, name } } : x));
+  return keep('templates', state.templates);
+}
 export function removeTemplate(id) {
   state.templates = state.templates.filter((x) => x.template.id !== id);
   return keep('templates', state.templates);

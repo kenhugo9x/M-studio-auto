@@ -1,3 +1,4 @@
+import { captionOf, withTags } from '../../src/core/export/caption.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -84,4 +85,22 @@ test('cộng nhiều nguồn lớn không vượt ngưỡng', async () => {
   const read = async (_, at, count) => [new Float32Array(count).fill(1), new Float32Array(count).fill(-1)];
   const [left, right] = await mixBlock([voice, voice, voice], () => RATE, read, RATE, 0, 100);
   assert.ok(left[50] < 0.97 && left[50] > 0.9 && right[50] > -0.97);
+});
+
+const templates = JSON.parse(readFileSync(new URL('../../assets/presets/templates.json', import.meta.url)));
+
+test('caption theo gói, tiêu đề người dùng đứng trước, Manual dùng mẫu trung tính', () => {
+  const beat = captionOf({ template: { packId: 'beat-60', lines: ['Hà Giang'] } });
+  assert.match(beat, /^Hà Giang\n.+\n#phuot /);
+  assert.match(captionOf({ template: null }), /^Video mới của mình.+\n#video /);
+  assert.equal(captionOf({ template: { packId: 'my_abc', lines: [] } }), captionOf({ template: null }));
+  const texts = templates.flatMap((s) => Object.keys(s.lengths).map((sec) => captionOf({ template: { packId: `${s.id}-${sec}`, lines: [] } })));
+  assert.equal(new Set(texts).size, 12);
+  assert.ok(!texts.includes(captionOf({ template: null })));
+});
+
+test('hashtag của từng mạng không lặp lại thẻ đã có', () => {
+  assert.equal(withTags('Chào #FYP', 'tiktok'), 'Chào #FYP #xuhuong');
+  assert.equal(withTags('Chào', 'zalo'), 'Chào');
+  assert.equal(withTags('Chào', 'youtube'), 'Chào #shorts');
 });

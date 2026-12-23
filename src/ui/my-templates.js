@@ -3,7 +3,7 @@ import { checkTemplate, makeTemplate } from '../core/auto/my-template.js';
 import { aspectOf } from '../core/project/defaults.js';
 import { BUILTIN_LUTS } from '../core/lut/builtin.js';
 import { EditError, totalDuration } from '../core/timeline/time.js';
-import { myTemplates, saveTemplate } from '../storage/device.js';
+import { myTemplates, renameTemplate, saveTemplate } from '../storage/device.js';
 import { el, formatLength, toast } from './dom.js';
 import { filePicker } from './media-pick.js';
 import { openSheet } from './sheet.js';
@@ -55,6 +55,23 @@ export function openSaveTemplate({ store, player }, onSaved = () => {}) {
       el('p', { textContent: `Template giữ điểm cắt, tốc độ, chuyển cảnh, hiệu ứng, màu, LUT, keyframe và chữ. Video, ảnh, nhạc và lớp phủ không nằm trong template.${foreign ? ' LUT .cube bạn tự nhập cũng không đi kèm.' : ''}` }),
       el('button', { type: 'submit', id: 'tpl-save', className: 'primary wide', textContent: 'Lưu template' })),
   ], { id: 'tpl-sheet' });
+}
+
+export function openRename(template, onDone) {
+  const name = el('input', { id: 'tpl-rename', required: true, maxLength: 60, value: template.name, autocomplete: 'off' });
+  const submit = async (e) => {
+    e.preventDefault();
+    const value = name.value.trim();
+    if (!value) return;
+    const ok = await renameTemplate(template.id, value);
+    toast(ok ? `Đã đổi tên thành ${value}.` : 'Máy không cho lưu tên mới.', !ok);
+    dialog.close();
+    onDone();
+  };
+  const dialog = openSheet('Đổi tên template', [
+    el('form', { onsubmit: submit }, el('label', {}, 'Tên', name), el('button', { type: 'submit', className: 'primary wide', textContent: 'Lưu tên' })),
+  ], { id: 'tpl-rename-sheet' });
+  name.select();
 }
 
 export function exportTemplate(template) {
