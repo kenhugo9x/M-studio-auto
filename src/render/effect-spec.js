@@ -60,8 +60,14 @@ export const EFFECTS = {
 
 export const EFFECT_GROUPS = [
   ['fav', 'Yêu thích'], ['hot', 'Đang thịnh hành'], ['beat', 'Bắt Beat'], ['glitch', 'Glitch/RGB'], ['film', 'Điện ảnh'], ['motion', 'Rung & Zoom'], ['retro', 'Retro'],
-  ['nature', 'Thiên nhiên'], ['multi', 'Nhân bản'], ['body', 'Cơ thể'], ['overlay', 'Lớp phủ'], ['ancient', 'Cổ trang'],
+  ['nature', 'Thiên nhiên'], ['multi', 'Nhân bản'], ['body', 'Cơ thể'], ['photo', 'Hình ảnh'], ['overlay', 'Lớp phủ'], ['ancient', 'Cổ trang'],
 ];
+
+// Hiệu ứng đẹp ngay trên một tấm ảnh đứng yên, không cần chuyển động trong cảnh.
+export const PHOTO_EFFECTS = new Set([
+  'inkWash', 'sketch', 'halftone', 'duotone', 'thermal', 'pixel', 'cineFrame', 'glow', 'filmGrain', 'oldFilm', 'flare', 'rays', 'bokeh', 'petals', 'leaves', 'particles', 'butterflies', 'snow', 'stars',
+  'mirrorTwin', 'gridPop', 'trio', 'prism', 'fisheye',
+]);
 
 export const defaultParams = (type) =>
   Object.fromEntries(Object.entries(EFFECTS[type].params).map(([key, [, value]]) => [key, value]));

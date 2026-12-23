@@ -31,12 +31,15 @@ export class Clip {
     this.tries = 0;
     this.timer = 0;
     this.dropped = false;
+    // Giây của khung hình trình duyệt vừa đưa lên khi đang chạy.
+    this.shown = null;
     this.node = document.createElement('video');
     Object.assign(this.node, { playsInline: true, preload: 'auto', muted: true });
     // Đổi tốc độ thì cao độ đổi theo, giống bản xuất.
     this.node.preservesPitch = false;
     for (const type of ['loadedmetadata', 'loadeddata', 'seeked']) this.node.addEventListener(type, () => this.advance());
     this.node.onerror = () => { if (!this.dropped) onError(); };
+    this.watch();
   }
 
   load(url) { this.node.src = url; }
@@ -46,8 +49,24 @@ export class Clip {
   // Hình dùng để ghép: đang phát thì lấy thẳng từ video, còn lại lấy ảnh chụp.
   get picture() { return this.running && this.live && !this.node.paused ? this.node : this.still; }
 
+  // Giây của khung đang được vẽ, hoặc null khi trình duyệt không cho biết.
+  get at() { return this.picture === this.node ? this.shown : null; }
+
+  // Nghe mọi khung trình duyệt đưa lên. Khung đúng có thể tới sau sự kiện seeked, và khung tới đầu tiên có khi vẫn là khung cũ,
+  // nên lúc đang dừng cứ có khung mới là chụp lại.
+  watch() {
+    if (this.dropped || !this.node.requestVideoFrameCallback) return;
+    this.node.requestVideoFrameCallback((_, { mediaTime }) => {
+      this.shown = mediaTime;
+      this.watch();
+      if (this.running || this.waking || this.dropped || !this.live) return;
+      if (this.capture()) this.onChange();
+    });
+  }
+
   play(want, speed, sound) {
     const { node } = this;
+    if (!this.running) this.shown = null;
     this.running = true;
     this.want = null;
     clearTimeout(this.timer);
@@ -90,6 +109,8 @@ export class Clip {
 
   advance() {
     if (this.running || this.dropped) return;
+    // Đã có hình tạm từ lúc phát câm: khung đúng vừa tới thì chụp lại.
+    if (this.done && !this.waking) this.capture();
     this.step();
     this.onChange();
   }
@@ -140,11 +161,6 @@ export class Clip {
   seek(want) {
     this.capture();
     this.node.currentTime = want + EDGE_SEC;
-    // Khung hình có thể tới sau sự kiện seeked, nên chụp lại khi nó thật sự hiện ra.
-    this.node.requestVideoFrameCallback?.(() => {
-      if (this.running || this.waking || this.dropped || !this.live) return;
-      if (this.capture()) this.onChange();
-    });
   }
 
   // Khung đen tuyệt đối thường là chưa giải mã xong, nên chỉ nhận khi `trust`.

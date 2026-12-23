@@ -1,6 +1,7 @@
 // Bảng chỉnh màu, mask, tách nền và vị trí. Dùng chung cho đoạn video và lớp phủ.
-import { COLOR_KEYS, defaultChroma, defaultColor, defaultMask } from '../../core/project/defaults.js';
+import { COLOR_KEYS, defaultChroma, defaultMask } from '../../core/project/defaults.js';
 import { clearKeys, keyAt, keyTimes, patchItem, setKeyEasing, setPerson, setTransform, spanOf, toggleKey, transformNow } from '../../core/timeline/layer-tools.js';
+import { setGrade } from '../../core/timeline/grade-tools.js';
 import { PERSON_PACK } from '../../render/effect-spec.js';
 import { packBytes, packInfo, packs, sizeText } from '../../storage/packs.js';
 import { el, icon } from '../dom.js';
@@ -8,10 +9,11 @@ import { button, check, choices, colorField, hint, percent, row, select, signed,
 import { download } from '../packs.js';
 import { warnings } from '../report.js';
 import { openColorPick } from './frame-picker.js';
+import { gradeFields } from './grade-panel.js';
 
 const COLOR_NAMES = {
-  brightness: 'Độ sáng', contrast: 'Tương phản', saturation: 'Bão hòa', temp: 'Nhiệt độ màu', highlights: 'Vùng sáng', shadows: 'Vùng tối',
-  sharpen: 'Độ nét', vignette: 'Tối góc', grain: 'Hạt phim',
+  brightness: 'Độ sáng', contrast: 'Tương phản', saturation: 'Độ bão hòa', temp: 'Nhiệt độ màu', highlights: 'Vùng sáng', shadows: 'Vùng tối',
+  sharpen: 'Làm sắc nét', vignette: 'Viền mờ dần', grain: 'Hạt',
 };
 const ONE_SIDED = new Set(['sharpen', 'vignette', 'grain']);
 const degrees = (v) => `${Math.round(v)}°`;
@@ -19,13 +21,12 @@ const patchPicture = (item, patch) => (p, v) => patchItem(p, item.id, { picture:
 
 export function colorPanel({ store }, item) {
   const { color } = item.picture;
-  const changed = COLOR_KEYS.some((key) => color[key] !== 0);
-  return [
-    row(COLOR_KEYS.map((key) => slider(store, {
-      id: `color-${key}`, label: COLOR_NAMES[key], value: color[key], min: ONE_SIDED.has(key) ? 0 : -1, show: ONE_SIDED.has(key) ? percent : signed,
-    }, patchPicture(item, (v) => ({ color: { [key]: v } }))))),
-    changed && row(button('Đặt lại màu', () => store.edit((p) => patchItem(p, item.id, { picture: { color: defaultColor() } }), warnings))),
-  ];
+  const field = (key) => slider(store, {
+    id: `color-${key}`, label: COLOR_NAMES[key], value: color[key], min: ONE_SIDED.has(key) ? 0 : -1, show: ONE_SIDED.has(key) ? percent : signed,
+  }, patchPicture(item, (v) => ({ color: { [key]: v } })));
+  const tint = slider(store, { id: 'color-tint', label: 'Tông màu', value: item.picture.grade?.tint ?? 0, min: -1, show: signed }, (p, v) => setGrade(p, item.id, { tint: v }));
+  // Thanh Tông màu đứng ngay sau Nhiệt độ màu.
+  return [row(COLOR_KEYS.flatMap((key) => (key === 'temp' ? [field(key), tint] : [field(key)]))), ...gradeFields(store, item)];
 }
 
 const MASKS = [['none', 'Không'], ['linear', 'Đường thẳng'], ['mirror', 'Dải gương'], ['circle', 'Tròn'], ['rect', 'Chữ nhật']];

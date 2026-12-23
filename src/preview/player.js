@@ -8,6 +8,8 @@ import { Compositor, layerSourceTime, sceneAt, sourceTime } from '../render/comp
 import { Effects } from '../render/webgl/effects.js';
 import { parseCube } from '../core/lut/cube.js';
 import { buildRecipe, recipeOf } from '../core/lut/recipes.js';
+import { Steady } from '../core/video/steady.js';
+import { readSteady } from '../media/steady.js';
 import { mediaUrl } from '../storage/files.js';
 
 const MAX_VIDEOS = 3;
@@ -33,11 +35,15 @@ export class Player extends EventTarget {
     // So sánh Trước/Sau: vị trí vạch chia (0..1), null là tắt. Chỉ có ở Preview, không vào bản xuất.
     this.compare = null;
     this.clip = null;
+    // Tắt mọi tiếng của Preview trong lúc ghi âm.
+    this.hush = false;
     this.sounds = new Map();
     this.fonts = new Set(['Be Vietnam Pro']);
     this.effects = new Effects(() => this.draw());
     this.luts = new Set();
-    this.compositor = new Compositor((media, item) => this.frameOf(media, item), this.effects);
+    this.steady = new Steady();
+    this.steadyAsked = new Set();
+    this.compositor = new Compositor((media, item) => this.frameOf(media, item), this.effects, this.steady, (item) => this.videos.get(item.id)?.at ?? null);
     this.resize();
   }
 
@@ -107,7 +113,7 @@ export class Player extends EventTarget {
 
   soundOf(id, t) {
     const voice = this.voice(id);
-    if (!voice || !isAudible(voiceSpeed(voice, t))) return SILENT;
+    if (this.hush || !voice || !isAudible(voiceSpeed(voice, t))) return SILENT;
     const volume = gainAt(voice, t);
     return { volume, muted: volume === 0 };
   }
@@ -128,6 +134,17 @@ export class Player extends EventTarget {
         continue;
       }
       this.effects.addLut(item.id, parseCube(await (await fetch(url)).text()));
+      this.draw();
+    }
+  }
+
+  async loadSteady() {
+    for (const { steady } of this.project.media) {
+      if (!steady || this.steadyAsked.has(steady.id)) continue;
+      this.steadyAsked.add(steady.id);
+      const track = await readSteady(steady);
+      if (!track) continue;
+      this.steady.add(steady.id, track);
       this.draw();
     }
   }
@@ -263,6 +280,7 @@ export class Player extends EventTarget {
         continue;
       }
       const want = voiceSource(voice, t);
+      node.muted = this.hush;
       node.volume = Math.max(0, Math.min(1, gainAt(voice, t)));
       if (node.playbackRate !== speed) node.playbackRate = speed;
       const drift = (node.currentTime - want) / speed;
@@ -377,6 +395,7 @@ export class Player extends EventTarget {
   refresh() {
     this.resize();
     this.loadLuts();
+    this.loadSteady();
     this.loadFonts();
     const ids = new Set([...this.project.segments, ...this.project.overlays].map((x) => x.id));
     for (const id of [...this.videos.keys()]) if (!ids.has(id)) this.dropVideo(id);

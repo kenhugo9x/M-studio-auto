@@ -491,6 +491,37 @@
           }
         }
       }
+    },
+    "cover": {
+      "type": "object",
+      "description": "Ảnh bìa, chỉ có khi người dùng đặt. Không nằm trên timeline",
+      "additionalProperties": false,
+      "required": [
+        "mediaId",
+        "text",
+        "color",
+        "place"
+      ],
+      "properties": {
+        "mediaId": {
+          "type": "string",
+          "pattern": "^media_[A-Za-z0-9_-]+$"
+        },
+        "text": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "place": {
+          "enum": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        }
+      }
     }
   },
   "$defs": {
@@ -785,6 +816,36 @@
             "mediaId": {
               "type": "string",
               "pattern": "^media_[A-Za-z0-9_-]+$"
+            },
+            "startSec": {
+              "type": "number",
+              "minimum": 0
+            },
+            "endSec": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "art": {
+          "enum": [
+            "sticker",
+            "drawing"
+          ],
+          "description": "Ảnh trong suốt do app tạo: nhãn dán hoặc nét vẽ"
+        },
+        "steady": {
+          "type": "object",
+          "description": "Kết quả phân tích rung và nháy sáng của tệp này, lưu ở kho máy",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "startSec",
+            "endSec"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
             },
             "startSec": {
               "type": "number",
@@ -1993,6 +2054,155 @@
               "maximum": 1
             },
             "feather": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "grade": {
+          "type": "object",
+          "description": "Chỉnh màu mở rộng, chỉ có khi được dùng: tông màu, đồ thị năm điểm, HSL theo dải màu (xoay màu, bão hòa, độ sáng)",
+          "additionalProperties": false,
+          "properties": {
+            "tint": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "curve": {
+              "type": "array",
+              "minItems": 5,
+              "maxItems": 5,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "hsl": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "red": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                },
+                "orange": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                },
+                "yellow": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                },
+                "green": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                },
+                "teal": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                },
+                "blue": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                },
+                "purple": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                },
+                "pink": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "quality": {
+          "type": "object",
+          "description": "Chất lượng hình, chỉ có khi được bật: giảm nhiễu, xóa nhấp nháy, ổn định",
+          "additionalProperties": false,
+          "properties": {
+            "denoise": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "deflicker": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "stabilize": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "preset": {
+          "type": "object",
+          "description": "Kiểu màu cài sẵn đang dùng, để thanh cường độ biết đang chỉnh gì",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "mix"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "mix": {
               "type": "number",
               "minimum": 0,
               "maximum": 1

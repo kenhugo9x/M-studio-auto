@@ -69,6 +69,7 @@ export function validateLinks(p) {
   const need = (id, where) => {
     if (id !== null && !ids.has(id)) errors.push(`${where} trỏ tới ${id} không tồn tại`);
   };
+  if (p.cover) need(p.cover.mediaId, 'cover');
   let cursor = 0;
   p.segments.forEach((s, i) => {
     need(s.source.mediaId, s.id);

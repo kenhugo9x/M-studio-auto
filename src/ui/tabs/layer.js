@@ -1,12 +1,15 @@
 // Hai nhóm Văn bản và Lớp phủ: nhiều lớp chữ, video và ảnh chồng.
 import { EXITS, PHASES, TEXT_PHASES } from '../../core/animation/motions.js';
-import { overlayToSegment } from '../../core/timeline/convert.js';
-import { duplicateItem, patchItem, restackItem, spanOf, splitItem } from '../../core/timeline/layer-tools.js';
+import { overlayToSegment, segmentToOverlay } from '../../core/timeline/convert.js';
+import { addOverlay, addText, duplicateItem, patchItem, restackItem, spanOf, splitItem } from '../../core/timeline/layer-tools.js';
 import { isReversed } from '../../core/timeline/swap-media.js';
 import { mediaOf } from '../../core/timeline/time.js';
-import { el, formatLength } from '../dom.js';
+import { el, formatLength, toast } from '../dom.js';
 import { button, choices, colorField, percent, row, slider } from '../fields.js';
 import { warnings } from '../report.js';
+import { pickFiles, readFiles } from '../media-pick.js';
+import { openDraw, openStickers, openTextStyles, showText } from '../tools/art-tools.js';
+import { openAuto } from '../tools/caption-tools.js';
 import { openCrop } from '../tools/frame-picker.js';
 import { loopFields, motionPanel } from '../tools/motion-panel.js';
 import { chromaPanel, colorPanel, maskPanel, personPanel, transformPanel, turnButtons } from '../tools/picture.js';
@@ -84,8 +87,29 @@ function overlayPanels(context, item) {
   };
 }
 
+// Chọn video hoặc ảnh trong máy, đặt thẳng xuống track lớp phủ tại đầu phát.
+function pickLayer({ store, player }) {
+  if (!store.project.segments.length) {
+    toast('Hãy thêm video hoặc ảnh vào track chính trước.', true);
+    return;
+  }
+  player.pause();
+  const at = player.time;
+  pickFiles('video/*,image/*', false, async (files) => {
+    const [media] = await readFiles(files, ['video', 'image']);
+    if (media && store.edit((p) => addOverlay(p, media, at), () => 'Đã thêm lớp phủ. Kéo trên Preview để đặt chỗ.')) store.set({ tab: 'layer', tool: null });
+  });
+}
+
+function lowerHere({ store, player }, copy) {
+  player.pause();
+  const { segments } = store.project;
+  const seg = segments.find((s) => player.time >= s.timeRange.startSec && player.time < s.timeRange.endSec) ?? segments.at(-1);
+  if (store.edit((p) => segmentToOverlay(p, seg.id, { copy }), () => `Đã ${copy ? 'nhân' : 'chuyển'} ${seg.name} xuống lớp phủ.`)) store.set({ tab: 'layer', tool: null });
+}
+
 export function layerTab(context) {
-  const { store, player, showAdd, remove } = context;
+  const { store, player, remove } = context;
   const p = store.project;
   const texts = store.tab === 'text';
   const all = texts ? p.textAnimations : p.overlays;
@@ -100,7 +124,21 @@ export function layerTab(context) {
     node.setAttribute('aria-pressed', x === item);
     return node;
   }));
-  const adders = [texts ? { id: 'addText', icon: 'plus', name: 'Thêm văn bản', run: () => showAdd('text') } : { id: 'addLayer', icon: 'plus', name: 'Thêm lớp phủ', run: () => showAdd('overlay') }];
+  const adders = texts ? [
+    { id: 'addText', icon: 'plus', name: 'Thêm văn bản', run: () => { player.pause(); if (store.edit((q) => addText(q, player.time), () => 'Đã thêm chữ. Kéo trên Preview để đặt chỗ.')) { showText(store, player); store.set({ tab: 'text', tool: 'content' }); } } },
+    { id: 'textStyles', icon: 'style', name: 'Mẫu văn bản', run: () => openTextStyles(context) },
+    { id: 'textAuto', icon: 'caption', name: 'Phụ đề tự động', run: () => openAuto(context) },
+    { id: 'stickers', icon: 'sticker', name: 'Nhãn dán', run: () => openStickers(context) },
+    { id: 'draw', icon: 'brush', name: 'Vẽ', run: () => openDraw(context) },
+  ] : [
+    { id: 'addLayer', icon: 'plus', name: 'Thêm lớp phủ', run: () => pickLayer(context) },
+    { id: 'fromTrack', icon: 'down', name: 'Từ track gốc', disabled: !p.segments.length, tools: [
+      { id: 'layerMove', icon: 'down', name: 'Chuyển đoạn tại đầu phát', disabled: p.segments.length < 2, run: () => lowerHere(context, false) },
+      { id: 'layerCopy', icon: 'copy', name: 'Nhân đoạn tại đầu phát', run: () => lowerHere(context, true) },
+    ] },
+    { id: 'stickers', icon: 'sticker', name: 'Nhãn dán', run: () => openStickers(context) },
+    { id: 'draw', icon: 'brush', name: 'Vẽ', run: () => openDraw(context) },
+  ];
   const others = all.length > (item ? 1 : 0) && { id: 'layers', icon: 'list', name: texts ? 'Mọi văn bản' : 'Mọi lớp phủ' };
   if (!item) return { tools: [...adders, others], panel: store.tool === 'layers' && list ? [list] : null };
   const isText = item.text !== undefined;
@@ -140,5 +178,6 @@ export function layerTab(context) {
     transform, up,
   ];
   const panels = { ...(isText ? textPanels(context, item) : overlayPanels(context, item)), transform: () => transformPanel(context, item), layers: () => [list] };
-  return { tools: [...tools, others, ...adders], panel: panels[store.tool]?.() ?? null };
+  const [first, ...rest] = adders;
+  return { tools: [...tools, others, { ...first, gap: true }, ...rest], panel: panels[store.tool]?.() ?? null };
 }

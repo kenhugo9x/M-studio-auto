@@ -1,9 +1,10 @@
-// Ngăn kéo nửa dưới màn hình cho Templates và Hiệu ứng. Trên điện thoại cao từ 700px, Preview và timeline thu gọn vẫn nằm phía trên; máy thấp hơn thì chỉ còn Preview.
+// Ngăn kéo nửa dưới màn hình cho Templates, Hiệu ứng, Màu và chất lượng. Trên điện thoại cao từ 700px, Preview và timeline thu gọn vẫn nằm phía trên; máy thấp hơn thì chỉ còn Preview.
 import { $, el, icon, toast } from './dom.js';
 import { effectsDrawer } from './drawers/effects.js';
+import { lookDrawer } from './drawers/look.js';
 import { templatesDrawer } from './drawers/templates.js';
 
-const KINDS = { effects: effectsDrawer, templates: templatesDrawer };
+const KINDS = { effects: effectsDrawer, look: lookDrawer, templates: templatesDrawer };
 const LOW = 0.34;
 const HIGH = 0.62;
 const DEFAULT = 0.42;

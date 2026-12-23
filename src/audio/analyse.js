@@ -2,13 +2,15 @@
 import { detectBeats } from '../core/audio/beats.js';
 import { mediaUrl } from '../storage/files.js';
 
-const RATE = 11025;
+export const RATE = 11025;
 const MAX_SEC = 900;
+const MAX_BYTES = 400e6;
 
 export class AnalyseError extends Error {}
 
-export async function analyseMusic(media) {
-  if (media.durationSec > MAX_SEC) throw new AnalyseError('Bài nhạc dài quá 15 phút, app không dò beat để tránh tràn bộ nhớ.');
+// Tiếng của một tệp âm thanh hoặc video, gộp về một kênh.
+export async function decodeMono(media) {
+  if (media.durationSec > MAX_SEC || media.sizeBytes > MAX_BYTES) throw new AnalyseError(`"${media.name}" quá dài hoặc quá nặng, app không phân tích để tránh tràn bộ nhớ.`);
   const url = await mediaUrl(media);
   if (!url) throw new AnalyseError(`Không tìm thấy tệp "${media.name}".`);
   let audio;
@@ -23,6 +25,11 @@ export async function analyseMusic(media) {
     const channel = audio.getChannelData(c);
     for (let i = 0; i < channel.length; i++) samples[i] += channel[i] / audio.numberOfChannels;
   }
+  return samples;
+}
+
+export async function analyseMusic(media) {
+  const samples = await decodeMono(media);
   return inWorker(samples).catch(() => detectBeats(samples, RATE));
 }
 

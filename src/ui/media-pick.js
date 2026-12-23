@@ -16,6 +16,15 @@ export async function readFiles(files, allowed) {
   return items;
 }
 
+// Mở thẳng bộ chọn tệp của máy từ một nút trên thanh công cụ.
+export function pickFiles(accept, multiple, onFiles) {
+  const input = el('input', { id: 'pick-file', type: 'file', accept, multiple, hidden: true });
+  input.onchange = () => { const files = [...input.files]; input.remove(); if (files.length) onFiles(files); };
+  document.getElementById('pick-file')?.remove();
+  document.body.append(input);
+  input.click();
+}
+
 export function filePicker(label, accept, multiple, onFiles, className = '') {
   const input = el('input', {
     type: 'file', accept, multiple, hidden: true,

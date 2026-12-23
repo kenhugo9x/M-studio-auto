@@ -6,6 +6,7 @@ import { detectBeatsOf } from '../beat-detect.js';
 import { el, formatLength, toast } from '../dom.js';
 import { button, check, choices, hint, percent, row, slider } from '../fields.js';
 import { describe, warnings } from '../report.js';
+import { extractFile, extractHere, openRecorder, openSfx } from '../tools/sound-tools.js';
 
 export const ROLES = { music: 'Nhạc', voice: 'Tiếng nói', sfx: 'SFX' };
 let taps = [];
@@ -84,20 +85,31 @@ export function audioTab(context) {
   const clips = [...p.audioClips].sort((a, b) => spanOf(p, a).startSec - spanOf(p, b).startSec);
   const clip = clips.find((c) => c.id === store.itemId) ?? clips.find((c) => c.role === 'music') ?? clips[0];
   const nameOf = (c) => mediaOf(p, c.mediaId).name;
-  const add = { id: 'addAudio', icon: 'plus', name: 'Thêm nhạc', run: () => showAdd('audio') };
-  const beats = { id: 'beats', icon: 'beat', name: 'Mốc beat' };
-  if (!clip) return { tools: [add, beats], panel: store.tool === 'beats' ? beatPanel(context) : null };
+  // Nhóm thêm tiếng đứng đầu, công cụ của thanh đang chọn theo sau vạch ngăn.
+  const makers = [
+    { id: 'addAudio', icon: 'plus', name: 'Âm thanh', run: () => showAdd('audio') },
+    { id: 'extractSound', icon: 'detach', name: 'Trích xuất tiếng', tools: [
+      { id: 'extractHere', icon: 'cut', name: 'Từ đoạn tại đầu phát', run: () => extractHere(context) },
+      { id: 'extractFile', icon: 'folder', name: 'Từ video trong máy', run: () => extractFile(context) },
+    ] },
+    { id: 'record', icon: 'mic', name: 'Bản ghi âm', run: () => openRecorder(context) },
+    { id: 'sfx', icon: 'bell', name: 'Hiệu ứng âm thanh', run: () => openSfx(context) },
+    { id: 'beat', icon: 'beat', name: 'Bắt beat', tools: [
+      { id: 'detect', icon: 'vfx', name: 'Dò beat', disabled: !clip, run: () => detectBeatsOf(store, mediaOf(p, clip.mediaId), clip) },
+      { id: 'beats', icon: 'beat', name: 'Mốc beat' },
+      { id: 'snapBeat', icon: 'flag', name: 'Bám beat', on: !store.exact, run: () => store.set({ exact: !store.exact }) },
+    ] },
+  ];
+  if (!clip) return { tools: makers, panel: store.tool === 'beats' ? beatPanel(context) : null };
   const run = (action, text = warnings) => () => { player.pause(); store.edit(action, text); };
   const tools = [
-    { id: 'clip', icon: 'volume', name: 'Âm lượng, fade' },
-    beats,
-    { id: 'detect', icon: 'vfx', name: 'Dò beat', run: () => detectBeatsOf(store, mediaOf(p, clip.mediaId), clip) },
+    ...makers,
+    { id: 'clip', icon: 'volume', name: 'Âm lượng, fade', gap: true },
     { id: 'split', icon: 'split', name: 'Tách', run: run((q) => splitItem(q, clip.id, player.time)) },
     { id: 'duplicate', icon: 'copy', name: 'Nhân đôi', run: run((q) => duplicateItem(q, clip.id)) },
     { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: () => remove(clip.id) },
+    clips.length > 1 && { id: 'clips', icon: 'list', name: 'Mọi âm thanh' },
   ];
-  if (clips.length > 1) tools.push({ id: 'clips', icon: 'list', name: 'Mọi âm thanh' });
-  tools.unshift(add);
   const panels = {
     clip: () => clipPanel(context, clip), beats: () => beatPanel(context),
     clips: () => [choices('Mọi âm thanh', clips.map((c) => [c.id, `${ROLES[c.role]}: ${nameOf(c).slice(0, 20)}`]), clip.id, (id) => store.set({ itemId: id }))],

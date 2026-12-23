@@ -12,6 +12,7 @@ import { thumbnail } from '../../media/thumbs.js';
 import { $, el, formatLength, formatOffset, formatTime, icon } from '../dom.js';
 import { button, row as fieldRow } from '../fields.js';
 import { describe } from '../report.js';
+import { openCover } from '../cover.js';
 import { openSheet } from '../sheet.js';
 
 const HEAD = 84; // bề ngang cụm nút đầu track, nằm bên trái giây 0 và trượt theo timeline
@@ -29,6 +30,7 @@ export class Timeline {
   constructor(root, context) {
     const { store, player, showAdd } = context;
     this.root = root;
+    this.context = context;
     this.store = store;
     this.showAdd = showAdd;
     this.openDrawer = (page) => context.openDrawer('effects', page);
@@ -237,7 +239,7 @@ export class Timeline {
 
   // Đầu track: khóa, và tắt tiếng với track có tiếng. Hàng phụ của cùng một track chỉ có nền trống.
   trackHead(track, first = true) {
-    const head = el('div', { className: 'track-head', style: { left: `${this.pad - HEAD - 10}px` } });
+    const head = el('div', { className: 'track-head', style: { left: `${this.pad - HEAD - 10 - (track.type === 'video' ? 58 : 0)}px` } });
     if (!first) return head;
     const toggle = (key, on, off, name) => {
       const node = el('button', {
@@ -249,6 +251,15 @@ export class Timeline {
     };
     head.append(MUTABLE.has(track.type) ? toggle('muted', 'mute', 'volume', 'Tắt tiếng') : el('i', {}, icon(TRACK_ICONS[track.type])), toggle('locked', 'lock', 'unlock', 'Khóa'));
     return head;
+  }
+
+  // Ô Ảnh bìa đứng ngay trước đoạn đầu tiên, trượt theo timeline.
+  coverTile() {
+    const p = this.project;
+    const media = p.cover && mediaOf(p, p.cover.mediaId);
+    const tile = el('button', { type: 'button', id: 'cover-open', className: media ? 'has' : '', ariaLabel: 'Ảnh bìa', style: { left: `${this.pad - 66}px` }, onclick: () => openCover(this.context) }, icon('image'), el('span', { textContent: 'Ảnh bìa' }));
+    if (media) thumbnail(media, 0).then((url) => { if (url) tile.style.backgroundImage = `linear-gradient(#0B0B0D8C, #0B0B0D8C), url(${url})`; });
+    return tile;
   }
 
   dragBeat(e, beat, tick) {
@@ -283,6 +294,7 @@ export class Timeline {
     const selectedId = picked?.id;
     const row = el('div', { className: `track video${track.locked ? ' locked' : ''}` }, this.trackHead(track));
     this.videoRow = row;
+    if (p.segments.length) row.append(this.coverTile());
     const group = p.segments.find((s) => s.id === swapFrom)?.swapGroup;
     this.nodes = new Map();
     p.segments.forEach((seg, i) => {

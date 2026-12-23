@@ -164,8 +164,9 @@ export function editTab(context) {
     ] },
     { id: 'looks', icon: 'vfx', name: 'Bộ lọc, VFX', tools: [
       { id: 'vfx', icon: 'star', name: 'Hiệu ứng', run: () => context.openDrawer('effects', 'hot') },
-      { id: 'filter', icon: 'blend', name: 'Bộ lọc', run: () => context.openDrawer('effects', 'lut') },
+      { id: 'filter', icon: 'blend', name: 'Bộ lọc', run: () => context.openDrawer('look', 'lut') },
       { id: 'color', icon: 'tune', name: 'Chỉnh màu' },
+      { id: 'quality', icon: 'fit', name: 'Chất lượng', run: () => context.openDrawer('look', 'quality') },
     ] },
     { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: () => remove(seg.id) },
     { id: 'transition', icon: 'cut', name: 'Chuyển cảnh', gap: true },

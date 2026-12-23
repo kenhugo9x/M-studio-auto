@@ -8,6 +8,7 @@ import { setWatermarkOn } from '../core/cache/hash.js';
 import { forExport, outputOf } from '../core/export/output.js';
 import { frameCount, planUnits } from '../core/export/plan.js';
 import { duration, fromFrame, mediaOf, totalDuration } from '../core/timeline/time.js';
+import { Steady } from '../core/video/steady.js';
 import { Compositor, layerSourceTime, needsTreat, sceneAt, sourceTime } from '../render/compositor.js';
 import { lookAt } from '../render/look.js';
 import { Effects } from '../render/webgl/effects.js';
@@ -98,7 +99,9 @@ async function renderUnits(job, units, chunks, files, config, key) {
   for (const [id, table] of job.luts) effects.addLut(id, table);
   for (const pack of job.packs) await effects.addPack(pack);
   const pictures = new Map();
-  const compositor = new Compositor((media, item) => pictures.get(item.id) ?? null, effects);
+  const steady = new Steady();
+  for (const [id, track] of job.steady ?? []) steady.add(id, track);
+  const compositor = new Compositor((media, item) => pictures.get(item.id) ?? null, effects, steady);
   const readers = new Map();
   const totalFrames = units.reduce((sum, u) => sum + u.end - u.start, 0);
   let made = 0;
@@ -243,6 +246,8 @@ async function mux(job, units, chunks, files, config) {
   const audioCodec = !voices.length ? null : aac ? 'aac' : 'opus';
   const file = await openOutput(OUTPUT_DIR, job.fileName, { clean: true });
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'reserve' }), target: file.target });
+  // Bìa nằm trong phần thông tin của tệp, không phải một khung hình, nên độ dài video không đổi.
+  if (job.cover) output.setMetadataTags({ title: p.name, images: [{ data: new Uint8Array(await job.cover.arrayBuffer()), mimeType: 'image/jpeg', kind: 'coverFront' }] });
   const video = new EncodedVideoPacketSource('avc');
   output.addVideoTrack(video, { frameRate: fps, maximumPacketCount: frames });
   const total = Math.round(totalDuration(p) * sampleRate);

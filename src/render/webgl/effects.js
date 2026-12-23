@@ -1,3 +1,4 @@
+import { curveTable, HSL_BANDS } from '../../core/color/grade.js';
 import { PASS_MAIN, PASS_PRELUDE } from './pass-prelude.js';
 import { Person, SIDE } from './person.js';
 
@@ -48,6 +49,10 @@ uniform vec4 maskBox;   // tâm, rộng, cao
 uniform vec4 maskMore;  // góc, làm mềm, bo góc, đảo
 uniform sampler2D person;
 uniform vec3 cutout;    // bật, độ sát mép, làm mềm
+uniform vec4 extra;     // tông màu, giảm nhiễu, bù nháy sáng, có đồ thị
+uniform float curve[33];
+uniform int bandsOn;
+uniform vec3 bands[8];  // xoay màu, bão hòa, độ sáng của từng dải màu
 
 float hash(vec2 v) {
   vec3 q = fract(vec3(v.xyx) * .1031);
@@ -81,9 +86,53 @@ float personAt(vec2 at, vec3 c) {
   return sum / max(total, 1e-4);
 }
 
+float curveAt(float v) {
+  float x = clamp(v, 0., 1.) * 32.;
+  int i = min(31, int(x));
+  return mix(curve[i], curve[i + 1], x - float(i));
+}
+
+// Lấy trung bình các điểm quanh đó có màu gần giống, nên hạt nhiễu mịn đi mà đường nét còn nguyên.
+vec3 calm(vec3 c, float amount) {
+  vec2 d = max(1., min(size.x, size.y) / 1080. * 1.7) / size;
+  float loose = 1. / (2. * pow(.03 + .13 * amount, 2.));
+  vec3 sum = c;
+  float total = 1.;
+  for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
+    if (i == 0 && j == 0) continue;
+    vec4 near = texture(image, uv + vec2(float(i), float(j)) * d);
+    vec3 v = plain(near), gap = v - c;
+    float w = near.a * exp(-dot(gap, gap) * loose) * exp(-float(i * i + j * j) * .14);
+    sum += v * w;
+    total += w;
+  }
+  return mix(c, sum / total, min(1., amount * 1.6));
+}
+
+// Chỉnh riêng từng dải màu. Màu càng nhạt thì chịu tác động càng ít.
+vec3 bandShift(vec3 c) {
+  const float middle[9] = float[9](0., 30., 58., 120., 178., 222., 272., 322., 360.);
+  float high = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b)), span = high - low;
+  if (span < .004) return c;
+  float hue = high == c.r ? mod((c.g - c.b) / span, 6.) : high == c.g ? (c.b - c.r) / span + 2. : (c.r - c.g) / span + 4.;
+  hue *= 60.;
+  vec3 change = vec3(0.);
+  for (int i = 0; i < 8; i++) {
+    if (hue < middle[i] || hue > middle[i + 1]) continue;
+    change = mix(bands[i], bands[(i + 1) % 8], smoothstep(0., 1., (hue - middle[i]) / (middle[i + 1] - middle[i])));
+  }
+  float sat = span / max(high, 1e-4), hold = smoothstep(.04, .28, sat);
+  hue = mod(hue + change.x * 32. * hold, 360.) / 60.;
+  sat = clamp(sat * (1. + change.y * hold * (change.y > 0. ? .9 : 1.)), 0., 1.);
+  float top = clamp(high * (1. + change.z * hold * .55), 0., 1.);
+  vec3 pure = clamp(abs(mod(hue + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.);
+  return top * mix(vec3(1.), pure, sat);
+}
+
 void main() {
   vec4 raw = texture(image, uv);
   vec3 c = plain(raw);
+  if (extra.y > 0. && raw.a > .001) c = calm(c, extra.y);
   float a = raw.a;
   vec2 px = vec2(uv.x, 1. - uv.y) * size;
   vec2 at = (toLocal * vec3(px, 1.)).xy;
@@ -116,6 +165,8 @@ void main() {
     c = clamp(c + (c - around * .25) * tone2.z * 2.2, 0., 1.);
   }
   c *= exp2(tone.x * 1.2);
+  if (extra.z != 1.) c *= extra.z;
+  if (extra.x != 0.) c *= vec3(1. + extra.x * .1, 1. - extra.x * .16, 1. + extra.x * .1);
   c.r *= 1. + tone.w * .22;
   c.b *= 1. - tone.w * .22;
   c.g *= 1. + tone.w * .03;
@@ -125,6 +176,8 @@ void main() {
   c = (c - .5) * (tone.y > 0. ? 1. + tone.y * 1.2 : 1. + tone.y * .8) + .5;
   l = dot(c, vec3(.2126, .7152, .0722));
   c = mix(vec3(l), c, tone.z > 0. ? 1. + tone.z * 1.3 : 1. + tone.z);
+  if (extra.w > .5) c = vec3(curveAt(c.r), curveAt(c.g), curveAt(c.b));
+  if (bandsOn > 0) c = bandShift(clamp(c, 0., 1.));
   if (tone2.w > 0.) {
     vec2 q = (useFrame > .5 ? uv : at) - .5;
     c *= 1. - tone2.w * .95 * smoothstep(.28, .82, length(q) * 1.18);
@@ -636,7 +689,7 @@ export class Effects {
 
   // `place`: { matrix, width, height } mô tả chỗ của hình trong khung; matrix đổi điểm ảnh sang tọa độ 0..1 của hình.
   // `place.portrait` là trọn hình để tìm người; thiếu nó thì không tách người.
-  treat(image, { color, chroma, person, mask }, place, frame, wholeFrame) {
+  treat(image, { color, chroma, person, mask, grade, quality }, place, frame, wholeFrame) {
     const { gl } = this;
     this.upload(image, true);
     if (place.portrait) this.findPerson(place.portrait, `cut:${place.key}`);
@@ -656,6 +709,10 @@ export class Effects {
     gl.uniform4f(u.tone2, color.highlights, color.shadows, color.sharpen, color.vignette);
     gl.uniform2f(u.grain, color.grain, (frame + 9000) % 997);
     gl.uniform1f(u.useFrame, wholeFrame ? 1 : 0);
+    gl.uniform4f(u.extra, grade?.tint ?? 0, quality?.denoise ?? 0, place.gain ?? 1, grade?.curve ? 1 : 0);
+    if (grade?.curve) gl.uniform1fv(u['curve[0]'], curveTable(grade.curve));
+    gl.uniform1i(u.bandsOn, grade?.hsl ? 1 : 0);
+    if (grade?.hsl) gl.uniform3fv(u['bands[0]'], HSL_BANDS.flatMap(([id]) => grade.hsl[id] ?? [0, 0, 0]));
     const key = chroma ? [1, 3, 5].map((i) => parseInt(chroma.color.slice(i, i + 2), 16) / 255) : [0, 0, 0];
     gl.uniform3f(u.key, ...key);
     gl.uniform4f(u.keying, chroma ? 1 : 0, chroma?.similarity ?? 0, chroma?.feather ?? 0, chroma?.spill ?? 0);

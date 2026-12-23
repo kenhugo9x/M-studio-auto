@@ -2,9 +2,9 @@
 import { playedRange, replaceMedia, reverseItem } from '../../core/timeline/swap-media.js';
 import { findReversed, makeReversed } from '../../media/reverse.js';
 import { el, toast } from '../dom.js';
-import { button } from '../fields.js';
 import { readFiles } from '../media-pick.js';
 import { warnings } from '../report.js';
+import { working } from '../working.js';
 
 const joined = (lead) => (report, p) => [lead, warnings(report, p)].filter(Boolean).join(' ');
 
@@ -35,31 +35,6 @@ export async function toggleReverse({ store, player }, id) {
     store.edit((p) => reverseItem(p, id), joined('Đã trả về chiều phát gốc.'));
     return;
   }
-  const media = findReversed(range) ?? await build(range);
+  const media = findReversed(range) ?? await working('Đang đảo chiều video', (progress) => makeReversed(range, progress));
   if (media) store.edit((p) => reverseItem(p, id, media), joined('Đã đảo chiều. Đoạn đảo chiều không có tiếng.'));
-}
-
-// Bảng tiến độ che app trong lúc dựng, nên đoạn đang chọn không bị sửa giữa chừng.
-async function build(range) {
-  const bar = el('progress', { max: 1, value: 0 });
-  const note = el('p', { textContent: '0%' });
-  const job = makeReversed(range, (part) => {
-    bar.value = part;
-    note.textContent = `${Math.round(part * 100)}%`;
-  });
-  const stop = button('Hủy', () => { stop.disabled = true; job.cancel(); }, { id: 'reverse-cancel' });
-  const dialog = el('dialog', { id: 'ask', className: 'working', ariaLabel: 'Đang đảo chiều' }, el('h2', { textContent: 'Đang đảo chiều video' }), bar, note, stop);
-  dialog.addEventListener('cancel', (e) => { e.preventDefault(); stop.click(); });
-  document.body.append(dialog);
-  dialog.showModal();
-  const lock = await navigator.wakeLock?.request('screen').catch(() => null);
-  try {
-    return await job.done;
-  } catch (error) {
-    toast(error.message, true);
-    return null;
-  } finally {
-    lock?.release().catch(() => {});
-    dialog.remove();
-  }
 }

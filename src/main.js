@@ -34,18 +34,21 @@ import { updateBar } from './ui/update-bar.js';
 import { branchOf, toolStrip } from './ui/fields.js';
 import { editTab, frameTab } from './ui/tabs/edit.js';
 import { audioTab } from './ui/tabs/audio.js';
+import { captionTab } from './ui/tabs/caption.js';
+import { effectsTab } from './ui/tabs/effects.js';
 import { layerTab } from './ui/tabs/layer.js';
 
 const TABS = {
-  edit: ['Chỉnh sửa', editTab], audio: ['Âm thanh', audioTab], text: ['Văn bản', layerTab], layer: ['Lớp phủ', layerTab], frame: ['Khung hình', frameTab],
+  edit: ['Chỉnh sửa', editTab], audio: ['Âm thanh', audioTab], text: ['Văn bản', layerTab], caption: ['Phụ đề', captionTab], vfx: ['Hiệu ứng', effectsTab],
+  layer: ['Lớp phủ', layerTab], frame: ['Khung hình', frameTab],
 };
 // Tầng gốc của thanh dưới. Mỗi mục mở một tầng công cụ hoặc một ngăn kéo.
 const ROOT = [
-  ['templates', 'Templates', 'grid'], ['edit', 'Chỉnh sửa', 'edit'], ['audio', 'Âm thanh', 'music'], ['text', 'Văn bản', 'text'], ['vfx', 'Hiệu ứng', 'star'],
-  ['layer', 'Lớp phủ', 'layer'], ['filter', 'Bộ lọc', 'blend'], ['adjust', 'Điều chỉnh', 'tune'], ['frame', 'Tỉ lệ khung', 'ratio'],
+  ['templates', 'Templates', 'grid'], ['edit', 'Chỉnh sửa', 'edit'], ['audio', 'Âm thanh', 'music'], ['text', 'Văn bản', 'text'], ['caption', 'Phụ đề', 'caption'],
+  ['vfx', 'Hiệu ứng', 'star'], ['layer', 'Lớp phủ', 'layer'], ['filter', 'Bộ lọc', 'blend'], ['adjust', 'Điều chỉnh', 'tune'], ['frame', 'Tỉ lệ khung', 'ratio'],
 ];
-// Mục mở thẳng một trang trong ngăn hiệu ứng.
-const DRAWER_PAGES = { vfx: 'hot', filter: 'lut', adjust: 'color' };
+// Mục mở thẳng một trang trong ngăn Màu và chất lượng.
+const DRAWER_PAGES = { filter: 'lut', adjust: 'color' };
 const MIN_SPLASH_MS = 700;
 
 const FLOWS = ['auto', 'manual'];
@@ -69,7 +72,7 @@ async function openProjects(schema) {
     manual: manual ?? emptyProject(newId('proj'), new Date().toISOString()),
   };
   const alive = [...FLOWS.map((key) => projects[key]), ...drafts().map((d) => d.project)];
-  await removeUnusedFiles(new Set(alive.flatMap((p) => [...p.media, ...p.lut.items]).map((m) => m.id)));
+  await removeUnusedFiles(new Set(alive.flatMap((p) => [...p.media, ...p.lut.items, ...p.media.map((m) => m.steady).filter(Boolean)]).map((m) => m.id)));
   return { projects, flow: FLOWS.includes(flow) ? flow : 'auto' };
 }
 
@@ -193,8 +196,8 @@ async function start() {
   const openTab = (id) => {
     // Công cụ của clip và hiệu ứng tác động lên đoạn đang nằm dưới đầu phát.
     const under = store.project.segments.find((s) => player.time >= s.timeRange.startSec && player.time < s.timeRange.endSec) ?? store.project.segments.at(-1);
-    if (['edit', ...Object.keys(DRAWER_PAGES)].includes(id) && under) Object.assign(store, { selectedId: under.id, itemId: null });
-    if (DRAWER_PAGES[id]) context.openDrawer('effects', DRAWER_PAGES[id]);
+    if (['edit', 'vfx', ...Object.keys(DRAWER_PAGES)].includes(id) && under) Object.assign(store, { selectedId: under.id, itemId: null });
+    if (DRAWER_PAGES[id]) context.openDrawer('look', DRAWER_PAGES[id]);
     else if (id === 'templates') context.openDrawer('templates');
     else store.set({ tab: id, tool: id === 'frame' ? 'aspect' : null, drawer: null });
   };
@@ -280,7 +283,8 @@ async function start() {
     $('undo').disabled = !store.past.length;
     $('redo').disabled = !store.future.length;
     $('flow-open').lastChild.textContent = p.mode === 'auto' ? 'Auto' : 'Manual';
-    $('quality').lastChild.textContent = levelName(p.export.resolution);
+    $('quality').lastChild.textContent = `${levelName(p.export.resolution)} · ${p.export.fps}`;
+    $('quality').setAttribute('aria-label', `Độ phân giải ${levelName(p.export.resolution)}, ${p.export.fps} khung hình mỗi giây. Chạm để đổi`);
     $('quality').classList.toggle('heavy', tooHeavy(p));
     for (const id of ['play', 'loop-a', 'loop-b', 'loop-toggle']) $(id).disabled = !p.segments.length;
     $('tab-templates').hidden = p.mode === 'manual';
@@ -317,7 +321,7 @@ async function start() {
     $('tools').hidden = !view;
     shownBranch = view && branchOf(view.tools, store.tool);
     strip.replaceChildren(...(view ? toolStrip(store, shownBranch?.tools ?? view.tools) : []));
-    shownStrip = view && `${store.tab}/${shownBranch?.id ?? ''}`;
+    shownStrip = view && `${store.tab}:${store.itemId ?? ''}/${shownBranch?.id ?? ''}`;
     if (!view) scrolled.clear();
     else if (!shownBranch) scrolled.forEach((_, key) => { if (key !== shownStrip) scrolled.delete(key); });
     [strip.scrollLeft, strip.scrollTop] = scrolled.get(shownStrip) ?? [0, 0];

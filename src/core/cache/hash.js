@@ -1,6 +1,6 @@
 // Dấu vân tay nội dung. Trùng với lần render gần nhất nghĩa là không cần render lại.
 import { isStill } from '../animation/motions.js';
-import { round } from '../timeline/time.js';
+import { mediaOf, round } from '../timeline/time.js';
 import { outputOf } from '../export/output.js';
 import { layersOf } from '../timeline/source.js';
 
@@ -41,6 +41,10 @@ const pictureOnly = ({ volume, muted, fadeInSec, fadeOutSec, ...rest }) => rest;
 // Bản xuất có thể dùng lưới khung khác timeline, nên vị trí tính theo lưới của tệp xuất.
 const frameAt = (p, sec) => Math.round(sec * p.export.fps);
 
+// Bù rung và nháy sáng còn phụ thuộc kết quả phân tích của tệp gốc. Mục không dùng thì không thêm gì, để dấu vân tay cũ giữ nguyên.
+const steadyOf = (p, items) => items.filter((x) => x.picture?.quality?.stabilize || x.picture?.quality?.deflicker)
+  .map((x) => mediaOf(p, x.source?.mediaId ?? x.mediaId)?.steady?.id ?? null);
+
 function segmentContent(p, seg) {
   const { startSec, endSec } = seg.timeRange;
   const own = layersOf(p, seg.id).map(pictureOnly);
@@ -54,7 +58,9 @@ function segmentContent(p, seg) {
         .filter((b) => b.timeSec >= startSec - BEAT_TAIL_SEC && b.timeSec < endSec)
         .map((b) => [round(b.timeSec - startSec), b.strength])
     : [];
+  const steady = steadyOf(p, [seg, ...layers]);
   return {
+    ...(steady.length && { steady }),
     frames: frameAt(p, endSec) - frameAt(p, startSec),
     length: round(endSec - startSec),
     // Khung đầu tiên lệch bao nhiêu so với điểm bắt đầu của đoạn.

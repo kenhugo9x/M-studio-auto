@@ -21,7 +21,7 @@ Mã nguồn chỉ giữ giá trị băm của khóa trong `src/app/owner.js`: kh
 
 App chạy hoàn toàn trên máy người dùng nên người sửa được mã vẫn bỏ được watermark.
 
-## Đã có trong bản 0.11.0
+## Đã có trong bản 0.12.0
 
 - Hai luồng tách riêng, mỗi luồng giữ một dự án: Auto (theo gói) và Manual (dự án trống, không tự cắt hay ép nhịp)
 - Trang chủ: 1-Tap Auto, Manual, 12 gói, video ngang/vuông, danh sách dự án, xóa một hoặc nhiều dự án
@@ -36,13 +36,17 @@ App chạy hoàn toàn trên máy người dùng nên người sửa được m�
 - Thay thế tệp mà giữ mọi chỉnh sửa; đảo chiều video ngay trên máy; tách người khỏi nền và tách phông xanh
 - Lớp phủ: chuyển hoặc nhân clip giữa track chính và lớp phủ, độ mờ, hòa trộn, mask, tách nền, keyframe
 - Timeline: khóa và tắt tiếng từng track, marker, Fit, so sánh Trước/Sau trên Preview
-- Tiếng: tự dò beat, sửa mốc beat bằng tay, tách tiếng, nhiều track nhạc và SFX, fade
+- Ảnh bìa ở đầu track chính: chụp khung, ảnh trong máy, chữ bìa; gắn làm ảnh đại diện của MP4, không làm đổi độ dài
+- Tiếng: nhiều track, trích tiếng từ video, bản ghi âm, 20 hiệu ứng âm thanh tạo ngay trên máy, tự dò beat và bắt điểm, sửa mốc beat, fade
+- Chữ: 12 mẫu văn bản, 24 nhãn dán và emoji, vẽ tay
+- Phụ đề: nhập SRT, VTT, LRC, ASS, TXT; 8 mẫu; tìm sẵn đoạn có tiếng nói; rải lời bài hát theo beat; xuất SRT
+- Màu và chất lượng: 12 kiểu cài sẵn, bộ lọc theo chủ đề, tùy chỉnh, đồ thị màu, HSL, giảm nhiễu, xóa nhấp nháy, ổn định hình
 - Nút độ phân giải cạnh nút Xuất: 720p, 1080p, 4K; 15, 25, 30, 60fps; keyframe 1–2 giây; bitrate ước tính, kiểm tra máy, cảnh báo
 - Màn hình xuất chỉ có tiến trình; xong thì lưu về máy, copy caption và hashtag theo gói, chia sẻ qua TikTok, Facebook, Reels, Shorts, Zalo
 - Xuất MP4 H.264 và AAC ngay trên máy bằng WebCodecs; "Dựng lại" chỉ render phần đã sửa, phần còn lại lấy từ OPFS
 - Bản nháp và hỏi lại trước khi xóa mục đã chỉnh sửa
 
-Chưa có: proxy, chia sẻ template bằng QR.
+Chưa có: tự nghe lời nói thành chữ, hiệu ứng AI cần máy chủ, proxy, chia sẻ template bằng QR.
 
 ## Mã nguồn bên thứ ba
 

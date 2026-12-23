@@ -1,7 +1,7 @@
-// Kho hiệu ứng dạng thẻ có hình minh họa, kèm các trang chỉnh màu, LUT, tách nền và mask.
+// Kho hiệu ứng dạng thẻ có hình minh họa, kèm các trang tách nền và mask.
 import { addEffect, copyEffectsToAll, removeEffect, updateEffect } from '../../core/timeline/edit.js';
 import { mediaOf } from '../../core/timeline/time.js';
-import { defaultParams, EFFECT_GROUPS, EFFECTS } from '../../render/effect-spec.js';
+import { defaultParams, EFFECT_GROUPS, EFFECTS, PHOTO_EFFECTS } from '../../render/effect-spec.js';
 import { favourites, toggleFavourite } from '../../storage/device.js';
 import { packs } from '../../storage/packs.js';
 import { card, noneCard } from '../cards.js';
@@ -9,10 +9,10 @@ import { el } from '../dom.js';
 import { button, row, slider } from '../fields.js';
 import { download, packList } from '../packs.js';
 import { warnings } from '../report.js';
-import { effectFields, lutFields } from '../tools/effect-panel.js';
-import { chromaPanel, colorPanel, maskPanel, personPanel } from '../tools/picture.js';
+import { effectFields } from '../tools/effect-panel.js';
+import { chromaPanel, maskPanel, personPanel } from '../tools/picture.js';
 
-const TREAT = [['color', 'Chỉnh màu'], ['lut', 'Bộ lọc'], ['chroma', 'Tách nền'], ['mask', 'Mặt nạ']];
+const TREAT = [['chroma', 'Tách nền'], ['mask', 'Mặt nạ']];
 // Thẻ mở sang trang khác thay vì gắn một hiệu ứng.
 const LINKS = { chroma: { name: 'Tách Nền Xanh', page: 'chroma', cats: ['hot', 'overlay'] } };
 
@@ -31,9 +31,9 @@ export function effectsDrawer(context, wanted, go, query = '') {
     return { title: 'Hiệu ứng', pages: [], page: wanted, content: () => [el('p', { textContent: 'Thêm video hoặc ảnh trước, rồi chọn một đoạn để gắn hiệu ứng.' })] };
   }
   const own = layer ? [] : p.effects.filter((e) => e.segmentId === seg.id);
-  // Hiệu ứng rời gắn theo đoạn trên track chính; lớp phủ có màu, tách nền và mask riêng.
-  const pages = layer ? TREAT.filter(([id]) => id !== 'lut') : [...EFFECT_GROUPS, ['custom', 'Tùy chỉnh'], ['packs', 'Gói tải về'], ...TREAT];
-  const page = pages.some(([id]) => id === wanted) ? wanted : layer ? 'color' : 'hot';
+  // Hiệu ứng rời gắn theo đoạn trên track chính; lớp phủ có tách nền và mask riêng.
+  const pages = layer ? TREAT : [...EFFECT_GROUPS, ['custom', 'Tùy chỉnh'], ['packs', 'Gói tải về'], ...TREAT];
+  const page = pages.some(([id]) => id === wanted) ? wanted : layer ? 'chroma' : 'hot';
   const stars = favourites();
 
   const apply = (type) => {
@@ -64,7 +64,7 @@ export function effectsDrawer(context, wanted, go, query = '') {
 
   const grid = () => {
     const words = plain(query.trim());
-    const wants = (id, cats, name) => (words ? plain(name).includes(words) : page === 'fav' ? stars.has(id) : cats.includes(page));
+    const wants = (id, cats, name) => (words ? plain(name).includes(words) : page === 'fav' ? stars.has(id) : page === 'photo' ? PHOTO_EFFECTS.has(id) : cats.includes(page));
     const cards = Object.entries(EFFECTS).filter(([type, spec]) => wants(type, spec.cats, spec.name)).map(([type, spec]) => card({
       id: type, name: spec.name, fresh: spec.fresh, thumb: `fx-${type}`, on: own.some((e) => e.type === type), get: spec.pack && !packs.has(spec.pack), progress: packs.loading.get(spec.pack), starred: stars.has(type),
       onPick: () => pick(type), onStar: () => { toggleFavourite(type); go(page); },
@@ -97,7 +97,7 @@ export function effectsDrawer(context, wanted, go, query = '') {
   ];
 
   const content = {
-    custom, packs: () => packList(store), color: () => colorPanel(context, target), lut: () => lutFields(store, seg), chroma: () => [el('h3', { textContent: 'Tách người' }), ...personPanel(context, target), el('h3', { textContent: 'Phông xanh' }), ...chromaPanel(context, target)], mask: () => maskPanel(context, target),
+    custom, packs: () => packList(store), chroma: () => [el('h3', { textContent: 'Tách người' }), ...personPanel(context, target), el('h3', { textContent: 'Phông xanh' }), ...chromaPanel(context, target)], mask: () => maskPanel(context, target),
   }[query.trim() ? 'grid' : page] ?? grid;
   return {
     search: !layer,

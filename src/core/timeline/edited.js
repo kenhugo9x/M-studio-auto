@@ -28,7 +28,9 @@ export function isEdited(p, id) {
     return keyed || item.text !== 'Nhập chữ' || !same(item.style, defaultTextStyle()) || !same(item.transform, centered()) || item.loop.preset !== 'none';
   }
   if (kind === 'overlays') {
-    return keyed || !isStill(item.motion) || !sameTransform(item.transform, 0.6) || item.blendMode !== 'normal' || item.speed !== 1 || item.volume !== 1
+    // Nhãn dán và nét vẽ có cỡ ban đầu riêng, chỉ dời hay phóng thì xóa thẳng được.
+    const art = Boolean(p.media.find((m) => m.id === item.mediaId)?.art);
+    return keyed || !isStill(item.motion) || (!art && !sameTransform(item.transform, 0.6)) || item.blendMode !== 'normal' || item.speed !== 1 || item.volume !== 1
       || !samePicture(item.picture);
   }
   if (kind === 'audioClips') return item.volume !== 1 || item.speed !== 1 || Boolean(item.speedCurve) || item.fadeInSec > 0 || ![0, 0.8].includes(item.fadeOutSec);

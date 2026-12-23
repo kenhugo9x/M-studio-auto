@@ -384,6 +384,7 @@ export function anchorFirst(p, seg, notes) {
 export function appendClips(project, mediaItems, { lengthSec = 4, replace = false } = {}) {
   return apply(project, (p, notes) => {
     if (replace) {
+      delete p.cover;
       for (const key of ['segments', 'transitions', 'textAnimations', 'overlays', 'effects', 'keyframes']) p[key] = [];
       const keep = new Set(p.audioClips.filter((c) => c.segmentId === null).map((c) => c.mediaId));
       p.media = p.media.filter((m) => keep.has(m.id));
@@ -463,6 +464,7 @@ export function placeMusic(p, media) {
 // Tệp đảo chiều kéo theo tệp gốc của nó, để còn bỏ đảo chiều được.
 export function usedMediaIds(p) {
   const ids = new Set([...(p.template?.mediaIds ?? []), ...p.segments.map((s) => s.source.mediaId), ...[...p.overlays, ...p.audioClips].map((x) => x.mediaId)]);
+  if (p.cover) ids.add(p.cover.mediaId);
   for (const { id, reversedFrom } of p.media) if (reversedFrom && ids.has(id)) ids.add(reversedFrom.mediaId);
   return ids;
 }

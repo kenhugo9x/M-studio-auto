@@ -2,6 +2,7 @@
 import { FULL_RANGE, newId, setGlobalLut, setLutOverride, updateEffect } from '../../core/timeline/edit.js';
 import { duration, round } from '../../core/timeline/time.js';
 import { BUILTIN_LUTS } from '../../core/lut/builtin.js';
+import { inTopic, LUT_TOPICS } from '../../core/color/presets.js';
 import { CubeError, parseCube } from '../../core/lut/cube.js';
 import { defaultParams, EFFECTS } from '../../render/effect-spec.js';
 import { saveFile } from '../../storage/files.js';
@@ -41,8 +42,10 @@ function rangeFields(effect, seg, change) {
 
 // Bảng bộ lọc màu: chọn cho cả dự án hoặc chỉ đoạn đang chọn.
 let onlyThis = false;
+let topic = 'all';
 
-export function lutFields(store, seg) {
+// `redraw` vẽ lại lưới khi đổi chủ đề, không đụng vào dự án.
+export function lutFields(store, seg, redraw) {
   const { lut } = store.project;
   const all = [...BUILTIN_LUTS, ...lut.items.filter((x) => !BUILTIN_LUTS.some((b) => b.id === x.id))];
   const own = seg.lutOverride;
@@ -72,9 +75,14 @@ export function lutFields(store, seg) {
     choices('Áp dụng cho', [['all', 'Cả dự án'], ['one', `Riêng ${seg.name}`]], mine ? 'one' : 'all', scope),
     current && row(slider(store, { id: 'lut-mix', label: 'Cường độ', value: mix }, (p, v) => (mine
       ? setLutOverride(p, seg.id, { lutId: current, intensity: v }) : setGlobalLut(p, { intensity: v })))),
+    el('div', { className: 'chips', role: 'group', ariaLabel: 'Chủ đề' }, LUT_TOPICS.map(([id, name]) => {
+      const node = el('button', { type: 'button', id: `topic-${id}`, textContent: name, onclick: () => { topic = id; redraw(); } });
+      node.setAttribute('aria-pressed', id === topic);
+      return node;
+    })),
     el('div', { className: 'cards' },
       noneCard(!current, () => put(null)),
-      all.map((item) => card({ id: item.id, name: item.name, thumb: BUILTIN_LUTS.includes(item) ? `lut-${item.id.slice(4)}` : 'lut-mine', on: item.id === current, onPick: () => put(item) }))),
+      all.filter((item) => inTopic(item.id, topic)).map((item) => card({ id: item.id, name: item.name, thumb: BUILTIN_LUTS.includes(item) ? `lut-${item.id.slice(4)}` : 'lut-mine', on: item.id === current, onPick: () => put(item) }))),
     filePicker('Nhập tệp .cube', '.cube', false, importLut),
   ];
 }

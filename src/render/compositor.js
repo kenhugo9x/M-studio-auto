@@ -24,8 +24,8 @@ export const layerSourceTime = (p, layer, since) => {
 const isFull = ({ x, y, width, height }) => x === 0 && y === 0 && width === 1 && height === 1;
 
 // Những chỉnh sửa phải nhờ WebGL; cắt khung, xoay và lật vẽ thẳng bằng Canvas2D.
-export const needsTreat = ({ chroma, person, mask, color }) =>
-  Boolean(chroma) || Boolean(person) || mask.type !== 'none' || Object.values(color).some((v) => v !== 0);
+export const needsTreat = ({ chroma, person, mask, color, grade, quality }) =>
+  Boolean(chroma) || Boolean(person) || Boolean(grade) || Boolean(quality?.denoise || quality?.deflicker) || mask.type !== 'none' || Object.values(color).some((v) => v !== 0);
 
 // Những đoạn cần có hình tại thời điểm `t`, kèm tiến độ transition nếu có.
 export function sceneAt(p, t) {
@@ -68,8 +68,11 @@ const PORTRAIT = 512;
 export class Compositor {
   // `frameOf(media, seg)` trả về ảnh hoặc video đang ở đúng khung hình, hay null khi chưa sẵn sàng.
   // `effects` là lớp WebGL2; thiếu nó thì hình vẫn hiện nhưng không có hiệu ứng và LUT.
-  constructor(frameOf, effects = null) {
+  // `steady` cho biết độ bù rung và nháy sáng; `timeOf(item)` là giây của khung đang hiện thật khi Preview đang chạy.
+  constructor(frameOf, effects = null, steady = null, timeOf = () => null) {
     this.frameOf = frameOf;
+    this.steady = steady;
+    this.timeOf = timeOf;
     this.effects = effects;
     this.buffers = Array.from({ length: 4 }, () => new OffscreenCanvas(2, 2));
     // Khung bao của từng mục ở lần vẽ gần nhất, để giao diện biết ngón tay đang chạm vào gì.
@@ -132,8 +135,13 @@ export class Compositor {
     const look = this.effects?.ready ? lookAt(p, seg, t) : null;
     const target = look ? this.buffers[2].getContext('2d') : ctx;
     this.drawBackground(target, p.settings.background, frame, seg.picture);
-    this.place(target, frame, tf, seg.source.fit, seg, noiseFrame(local), true);
+    this.place(target, frame, tf, seg.source.fit, seg, noiseFrame(local), true, this.fixOf(p, seg, seg.source.mediaId, sourceTime(p, seg, local)));
     if (look) ctx.drawImage(this.effects.render(this.buffers[2], look), 0, 0);
+  }
+
+  fixOf(p, item, mediaId, at) {
+    const { quality } = item.picture;
+    return quality && this.steady ? this.steady.at(mediaOf(p, mediaId), quality, this.timeOf(item) ?? at) : null;
   }
 
   drawBackground(ctx, { type, color }, frame, picture) {
@@ -156,7 +164,7 @@ export class Compositor {
   }
 
   // Đặt một hình vào khung kèm cắt khung, xoay, lật, tách nền, chỉnh màu và mask.
-  place(ctx, frame, tf, fit, item, frameNumber, whole, blend = 'source-over') {
+  place(ctx, frame, tf, fit, item, frameNumber, whole, fix = null, blend = 'source-over') {
     const { width: w, height: h } = ctx.canvas;
     const { picture } = item;
     const box = boxOf(frame, tf, fit, picture, w, h);
@@ -167,7 +175,7 @@ export class Compositor {
     if (this.effects?.ready && needsTreat(picture) && box.width > 0 && box.height > 0) {
       const scratch = this.buffers[3].getContext('2d');
       scratch.clearRect(0, 0, w, h);
-      paint(scratch, frame, tf, fit, picture);
+      paint(scratch, frame, tf, fit, picture, fix);
       const angle = (tf.rotation * Math.PI) / 180;
       const [c, s, x, y] = [Math.cos(angle), Math.sin(angle), tf.x * w, tf.y * h];
       // Ma trận theo cột cho WebGL.
@@ -176,21 +184,21 @@ export class Compositor {
         s / box.width, c / box.height, 0,
         0.5 - (c * x + s * y) / box.width, 0.5 + (s * x - c * y) / box.height, 1,
       ];
-      const portrait = picture.person && this.effects.person ? this.portraitOf(frame, picture, box) : null;
-      ctx.drawImage(this.effects.treat(this.buffers[3], picture, { matrix, ...box, portrait, key: item.id }, frameNumber, whole), 0, 0);
-    } else paint(ctx, frame, tf, fit, picture);
+      const portrait = picture.person && this.effects.person ? this.portraitOf(frame, picture, box, fix) : null;
+      ctx.drawImage(this.effects.treat(this.buffers[3], picture, { matrix, ...box, portrait, key: item.id, gain: fix?.gain }, frameNumber, whole), 0, 0);
+    } else paint(ctx, frame, tf, fit, picture, fix);
     ctx.restore();
   }
 
   // Trọn hình sau khi cắt, xoay, lật, để bộ tách người luôn thấy cả người dù hình bị thu nhỏ hay trượt ra mép khung.
-  portraitOf(frame, picture, box) {
+  portraitOf(frame, picture, box, fix) {
     this.portrait ??= new OffscreenCanvas(2, 2);
     const k = PORTRAIT / Math.max(box.width, box.height);
     const [w, h] = [Math.max(1, Math.round(box.width * k)), Math.max(1, Math.round(box.height * k))];
     if (this.portrait.width !== w || this.portrait.height !== h) Object.assign(this.portrait, { width: w, height: h });
     const ctx = this.portrait.getContext('2d');
     ctx.clearRect(0, 0, w, h);
-    paint(ctx, frame, { x: 0.5, y: 0.5, scale: 1, rotation: 0 }, 'cover', picture);
+    paint(ctx, frame, { x: 0.5, y: 0.5, scale: 1, rotation: 0 }, 'cover', picture, fix);
     return this.portrait;
   }
 
@@ -207,7 +215,7 @@ export class Compositor {
     if (!frame) return;
     if (!isStill(layer.motion)) tf = moved(tf, motionAt(layer.motion, time - start, end - time), LAYER_REACH);
     const blend = { normal: 'source-over', add: 'lighter' }[layer.blendMode] ?? layer.blendMode;
-    this.place(ctx, frame, tf, 'contain', layer, noiseFrame(time - start), false, blend);
+    this.place(ctx, frame, tf, 'contain', layer, noiseFrame(time - start), false, this.fixOf(p, layer, layer.mediaId, layerSourceTime(p, layer, time - start)), blend);
   }
 
   drawText(ctx, p, layer, since, left, tf) {
@@ -320,7 +328,8 @@ function boxOf(frame, tf, fit, { crop, rotate }, w, h) {
   return { width: bw * scale, height: bh * scale, scale };
 }
 
-function paint(ctx, frame, tf, fit, picture) {
+// `fix`: bù rung bằng cách phóng nhẹ rồi dời và xoay hình ngược với chuyển động của tay, vẫn nằm gọn trong khung cắt.
+function paint(ctx, frame, tf, fit, picture, fix = null) {
   const { width: w, height: h } = ctx.canvas;
   const [fw, fh] = sizeOf(frame);
   const { crop = fullCrop(), rotate, flipH, flipV } = picture;
@@ -333,10 +342,18 @@ function paint(ctx, frame, tf, fit, picture) {
   ctx.rotate((rotate * Math.PI) / 180);
   const [dw, dh] = [fw * scale, fh * scale];
   const box = [-(crop.x + crop.width / 2) * dw, -(crop.y + crop.height / 2) * dh, dw, dh];
-  if (!isFull(crop)) {
+  const steady = fix && fix.zoom > 1;
+  if (!isFull(crop) || steady) {
     ctx.beginPath();
     ctx.rect((-crop.width * dw) / 2, (-crop.height * dh) / 2, crop.width * dw, crop.height * dh);
     ctx.clip();
+  }
+  if (steady) {
+    const [mx, my] = [box[0] + dw / 2, box[1] + dh / 2];
+    ctx.scale(fix.zoom, fix.zoom);
+    ctx.translate(mx + fix.x * dw, my + fix.y * dh);
+    ctx.rotate(fix.angle);
+    ctx.translate(-mx, -my);
   }
   // Khung hình của bộ xuất tự vẽ để áp đúng góc xoay ghi trong tệp quay bằng điện thoại.
   if (frame.draw) frame.draw(ctx, ...box);

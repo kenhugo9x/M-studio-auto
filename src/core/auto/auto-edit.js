@@ -66,6 +66,7 @@ export function buildAuto(project, { clips, music, beats, pack, lines = [], aspe
     // Bản dựng mới thay toàn bộ timeline, nên khóa và marker của bản cũ không còn nghĩa.
     for (const track of p.tracks) Object.assign(track, { locked: false, muted: false });
     p.markers = [];
+    delete p.cover;
     p.media = [...clips];
     if (aspect) [p.settings.width, p.settings.height] = ASPECTS[aspect];
     if (music) placeMusic(p, music);
