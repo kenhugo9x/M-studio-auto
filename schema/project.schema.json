@@ -627,6 +627,14 @@
               },
               "added": {
                 "type": "boolean"
+              },
+              "beatEvery": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              },
+              "onlyBeat": {
+                "type": "boolean"
               }
             }
           }
@@ -903,6 +911,10 @@
               }
             }
           }
+        },
+        "onBeat": {
+          "type": "boolean",
+          "description": "Có nhạc: hiệu ứng nảy theo mốc beat"
         }
       }
     }
@@ -1238,6 +1250,19 @@
             "endSec": {
               "type": "number",
               "minimum": 0
+            }
+          }
+        },
+        "beats": {
+          "type": "array",
+          "description": "Beat dò được trong tệp nhạc: [giây, độ mạnh, 1 nếu là phách mạnh]",
+          "maxItems": 8000,
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
             }
           }
         }
@@ -2012,6 +2037,11 @@
         },
         "seed": {
           "type": "integer"
+        },
+        "beatFloor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
@@ -2627,6 +2657,9 @@
           "type": "number",
           "minimum": 0.1,
           "maximum": 60
+        },
+        "onBeat": {
+          "type": "boolean"
         }
       }
     },

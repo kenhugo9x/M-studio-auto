@@ -1,4 +1,5 @@
 // Kho hiệu ứng dạng thẻ có hình minh họa, kèm các trang tách nền và mask.
+import { beatLink, hasRhythm } from '../../core/timeline/rhythm.js';
 import { addEffect, copyEffectsToAll, removeEffect, updateEffect } from '../../core/timeline/edit.js';
 import { mediaOf } from '../../core/timeline/time.js';
 import { defaultParams, EFFECT_GROUPS, EFFECTS, PHOTO_EFFECTS } from '../../render/effect-spec.js';
@@ -42,7 +43,7 @@ export function effectsDrawer(context, wanted, go, query = '') {
     const current = store.project.effects.find((e) => e.segmentId === now.id && e.type === type);
     recent = current ? null : type;
     const done = store.edit((project) => (current ? removeEffect(project, current.id)
-      : addEffect(project, now.id, type, defaultParams(type), { beatReactive: Boolean(EFFECTS[type].beat) && project.beatMarkers.length > 0 })), warnings);
+      : addEffect(project, now.id, type, defaultParams(type), hasRhythm(project) ? beatLink(type) : { beatReactive: Boolean(EFFECTS[type].beat) && project.beatMarkers.length > 0 })), warnings);
     if (done && !current) player.preview(now.timeRange);
   };
 

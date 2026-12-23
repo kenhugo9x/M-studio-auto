@@ -1,4 +1,5 @@
 // Mẫu văn bản và mẫu phụ đề dựng sẵn: chỉ là thông số của lớp chữ nên chỉnh tiếp được như chữ thường.
+import { hasRhythm, loopLink } from '../timeline/rhythm.js';
 import { noLoop } from '../animation/motions.js';
 import { defaultTextStyle } from '../project/defaults.js';
 import { apply, newId } from '../timeline/edit.js';
@@ -55,7 +56,7 @@ function dress(p, item, preset, { move = true } = {}) {
   const quick = item.kind === 'subtitle' ? 0.15 : 0.4;
   item.enter = phase(preset.enter, quick, p.easing[0].id);
   item.exit = phase(preset.exit, quick, p.easing.at(-1).id);
-  item.loop = preset.loop ? { preset: preset.loop[0], periodSec: preset.loop[1] } : noLoop();
+  item.loop = preset.loop ? { preset: preset.loop[0], periodSec: preset.loop[1], ...(hasRhythm(p) && loopLink(preset.loop[0])) } : noLoop();
   if (move) item.transform.position = { x: 0.5, y: preset.y };
 }
 

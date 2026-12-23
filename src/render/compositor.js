@@ -1,4 +1,5 @@
 // Ghép một khung hình tại thời điểm bất kỳ. Preview và bộ xuất dùng chung lớp này.
+import { beatClock } from '../core/timeline/rhythm.js';
 import { activeSegmentIndex, duration, mediaOf } from '../core/timeline/time.js';
 import { ease, easingOf, transformAt } from '../core/animation/keyframes.js';
 import { exitAt, isStill, loopAt, motionAt, moved, phaseAt, TEXT_PHASES } from '../core/animation/motions.js';
@@ -133,7 +134,7 @@ export class Compositor {
     let tf = transformAt(p, seg, local);
     if (!isStill(seg.motion)) {
       const [from, to] = motionSpan(p, seg);
-      tf = moved(tf, motionAt(seg.motion, t - from, to - t));
+      tf = moved(tf, motionAt(seg.motion, t - from, to - t, clockOf(p, seg.motion.loop, t)));
     }
     const look = this.effects?.ready ? lookAt(p, seg, t) : null;
     const target = look ? this.buffers[2].getContext('2d') : ctx;
@@ -222,22 +223,22 @@ export class Compositor {
     if (time < Math.max(0, start) || time >= end) return;
     let tf = transformAt(p, layer, time - start);
     if (layer.text !== undefined) {
-      this.drawText(ctx, p, layer, time - start, end - time, tf);
+      this.drawText(ctx, p, layer, time - start, end - time, tf, clockOf(p, layer.loop, startOf(p, layer) + time));
       return;
     }
     const frame = this.frameOf(mediaOf(p, layer.mediaId), layer);
     if (!frame) return;
-    if (!isStill(layer.motion)) tf = moved(tf, motionAt(layer.motion, time - start, end - time), LAYER_REACH);
+    if (!isStill(layer.motion)) tf = moved(tf, motionAt(layer.motion, time - start, end - time, clockOf(p, layer.motion.loop, startOf(p, layer) + time)), LAYER_REACH);
     const blend = { normal: 'source-over', add: 'lighter' }[layer.blendMode] ?? layer.blendMode;
     this.place(ctx, frame, tf, 'contain', layer, noiseFrame(time - start), false, this.fixOf(p, layer, layer.mediaId, layerSourceTime(p, layer, time - start)), blend);
   }
 
-  drawText(ctx, p, layer, since, left, tf) {
+  drawText(ctx, p, layer, since, left, tf, clock = null) {
     const { width: w, height: h } = ctx.canvas;
     const unit = w / p.settings.width;
     const { style } = layer;
     const size = style.sizePx * unit;
-    if (layer.loop.preset !== 'none') tf = moved(tf, loopAt(layer.loop, since));
+    if (layer.loop.preset !== 'none') tf = moved(tf, loopAt(layer.loop, since, clock));
     let alpha = tf.opacity;
     let lift = 0;
     let { scale } = tf;
@@ -366,6 +367,9 @@ const sizeOf = (frame) => [
 ];
 
 // Kích thước hình trong khung sau khi cắt khung và xoay góc vuông.
+const clockOf = (p, loop, t) => (loop.onBeat ? beatClock(p.beatMarkers, t) : null);
+const startOf = (p, layer) => (layer.segmentId === null ? 0 : p.segments.find((s) => s.id === layer.segmentId)?.timeRange.startSec ?? 0);
+
 function boxOf(frame, tf, fit, { crop, rotate }, w, h) {
   const [fw, fh] = sizeOf(frame);
   const [cw, ch] = [fw * crop.width, fh * crop.height];

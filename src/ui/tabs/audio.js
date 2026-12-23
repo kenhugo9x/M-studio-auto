@@ -1,8 +1,9 @@
 import { addBeat, clearBeats, removeBeat } from '../../core/timeline/beat-tools.js';
-import { setBeatGrid } from '../../core/timeline/edit.js';
+import { gridOf } from '../../core/timeline/edit.js';
 import { duplicateItem, patchItem, spanOf, splitItem } from '../../core/timeline/layer-tools.js';
 import { mediaOf, round } from '../../core/timeline/time.js';
-import { detectBeatsOf } from '../beat-detect.js';
+import { rebeat } from '../../core/auto/auto-edit.js';
+import { detectBeatsOf, packNow } from '../beat-detect.js';
 import { el, formatLength, toast } from '../dom.js';
 import { button, check, choices, hint, percent, row, slider } from '../fields.js';
 import { describe, warnings } from '../report.js';
@@ -29,14 +30,15 @@ function clipPanel({ store }, clip) {
   ];
 }
 
-function beatPanel({ store, player }) {
+function beatPanel(context) {
+  const { store, player } = context;
   const p = store.project;
   const [first, second] = p.beatMarkers;
   const bpm = el('input', { id: 'bpm', type: 'number', min: 40, max: 240, step: 0.1, inputMode: 'decimal', value: second ? Number((60 / (second.timeSec - first.timeSec)).toFixed(1)) : 120 });
   const start = el('input', { id: 'first-beat', type: 'number', min: 0, max: 59, step: 0.01, inputMode: 'decimal', value: Number((first?.timeSec ?? 0).toFixed(2)) });
   const apply = (e) => {
     e.preventDefault();
-    store.edit((project) => setBeatGrid(project, Number(bpm.value), Number(start.value)), (report, project) =>
+    store.edit((project) => rebeat(project, gridOf(project, Number(bpm.value), Number(start.value)), { grid: true, pack: packNow(context) }), (report, project) =>
       `Đã đặt ${bpm.value} BPM.${project.mode === 'manual' ? ' Các đoạn không bị đổi.' : ` ${describe(report, project)}`}`);
   };
   // Gõ theo nhạc đang phát: khoảng cách trung bình cho BPM, cú gõ đầu cho vị trí beat.
@@ -74,7 +76,7 @@ function beatPanel({ store, player }) {
       button('Gõ nhịp', tap),
       el('button', { type: 'submit', className: 'primary', textContent: 'Đặt nhịp' })),
     hint(p.mode === 'manual'
-        ? `${p.beatMarkers.length} mốc. Mốc chỉ để hít khi kéo lúc bật "Bám beat"; app không tự cắt hay dời đoạn nào.`
+        ? `${p.beatMarkers.length} mốc. Hiệu ứng nảy theo các mốc này, và mép đoạn hít vào mốc khi bật "Bám beat". App không tự cắt hay dời đoạn nào.`
         : 'Đổi nhịp giữ nguyên bản dựng: mỗi đoạn vẫn đứng ở đúng số thứ tự beat của nó. Nếu app đếm nhanh hoặc chậm gấp đôi, bấm ÷2 hoặc ×2 rồi Đặt nhịp.'),
   ];
 }
@@ -95,7 +97,7 @@ export function audioTab(context) {
     { id: 'record', icon: 'mic', name: 'Bản ghi âm', run: () => openRecorder(context) },
     { id: 'sfx', icon: 'bell', name: 'Hiệu ứng âm thanh', run: () => openSfx(context) },
     { id: 'beat', icon: 'beat', name: 'Bắt beat', tools: [
-      { id: 'detect', icon: 'vfx', name: 'Dò beat', disabled: !clip, run: () => detectBeatsOf(store, mediaOf(p, clip.mediaId), clip) },
+      { id: 'detect', icon: 'vfx', name: 'Dò beat', disabled: !clip, run: () => detectBeatsOf(context, mediaOf(p, clip.mediaId), { clipId: clip.id }) },
       { id: 'beats', icon: 'beat', name: 'Mốc beat' },
       { id: 'snapBeat', icon: 'flag', name: 'Bám beat', on: !store.exact, run: () => store.set({ exact: !store.exact }) },
     ] },

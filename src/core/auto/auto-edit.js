@@ -2,11 +2,12 @@
 import { noLoop, noMotion } from '../animation/motions.js';
 import { BUILTIN_LUTS } from '../lut/builtin.js';
 import { ASPECTS, centered, defaultPicture } from '../project/defaults.js';
-import { buildReel, reelSlots, reelTexts, roundWarp } from '../reel/reel.js';
+import { buildReel, reelSlots, reelTexts, retimeReel, roundWarp, snapHits } from '../reel/reel.js';
 import {
-  anchorAt, apply, createEffect, createSegment, evenBeats, newId, placeBeats, placeMusic, syncVideoTrack,
+  anchorAt, apply, createEffect, createSegment, evenBeats, followBeats, newId, placeBeats, placeMusic, syncVideoTrack,
 } from '../timeline/edit.js';
-import { isKept, PROJECT } from './overrides.js';
+import { beatLink, beatsOnTimeline, hasRhythm, keepBeats, linkBeats, musicOf, placeClipBeats } from '../timeline/rhythm.js';
+import { isKept, overrideCount, PROJECT } from './overrides.js';
 import { fitTail } from '../timeline/source.js';
 import { averageSpeed, RAMPS } from '../timeline/speed.js';
 import { EditError, duration, mediaOf, nearestBeat, round, snapFrame } from '../timeline/time.js';
@@ -78,6 +79,7 @@ export function buildAuto(project, { clips, music, beats, pack, lines = [], aspe
     if (aspect) [p.settings.width, p.settings.height] = ASPECTS[aspect];
     if (music) placeMusic(p, music);
     const real = beats?.length;
+    if (music && real) keepBeats(p, music.id, beats);
     placeBeats(p, real ? beats : evenBeats(120, 0, p.settings.maxDurationSec), real ? 'auto' : 'manual');
     const text = lines.map((line) => line.trim()).filter(Boolean);
     p.mode = 'auto';
@@ -94,20 +96,61 @@ export function applyPack(project, pack, { reset = false } = {}) {
   if (!project.template) throw new EditError('Dự án này chưa dựng theo gói. Hãy bấm 1-Tap Auto trước.');
   return apply(project, (p, notes) => {
     notes.rebuilt = true;
-    const old = structuredClone(p);
     if (reset) p.template.overrides = {};
     if (p.template.packId !== pack.id) p.template.lengthSec = null;
     p.template.packId = pack.id;
-    for (const key of ['segments', 'transitions', ...LAYERS]) p[key] = [];
-    p.keyframes = [];
-    for (const track of p.tracks) if (track.type !== 'audio') track.itemIds = [];
-    compose(p, pack, reset ? { ...EMPTY_OLD, segments: old.segments } : old, reset);
+    recompose(p, pack, reset);
+  });
+}
+
+function recompose(p, pack, reset = false) {
+  const old = structuredClone(p);
+  for (const key of ['segments', 'transitions', ...LAYERS]) p[key] = [];
+  p.keyframes = [];
+  for (const track of p.tracks) if (track.type !== 'audio') track.itemIds = [];
+  compose(p, pack, reset ? { ...EMPTY_OLD, segments: old.segments } : old, reset);
+}
+
+// Có nhạc mới, đổi nhạc hoặc đổi nhịp. `beats` tính theo giây của tệp nhạc; `grid`: nhịp đặt tay theo giây của timeline.
+// Manual: chỉ đặt mốc và cho hiệu ứng nảy theo, không cắt hay dời đoạn nào.
+// Auto: điểm cắt và hiệu ứng của gói về đúng beat của bài; phần người dùng đã sửa được giữ.
+export function rebeat(project, beats, { music = null, clipId = null, pack = null, grid = false } = {}) {
+  return apply(project, (p, notes) => {
+    const first = !hasRhythm(p);
+    if (music) placeMusic(p, music);
+    const clip = p.audioClips.find((c) => c.id === clipId) ?? musicOf(p);
+    if (clip && !grid) keepBeats(p, clip.mediaId, beats);
+    if (p.mode === 'manual') {
+      if (clip && !grid) placeClipBeats(p, clip, beats);
+      else {
+        placeBeats(p, beats, 'manual');
+        followBeats(p, notes);
+      }
+      if (first) linkBeats(p);
+      return;
+    }
+    notes.rebuilt = true;
+    placeBeats(p, clip && !grid ? beatsOnTimeline(clip, beats, { open: true }) : beats, grid ? 'manual' : 'auto');
+    if (first) linkBeats(p);
+    // Gói có bố cục riêng thì tính lại điểm cắt theo beat gần nhất. Gói cắt theo năng lượng chỉ tính lại khi chưa ai sửa gì.
+    const fixed = Boolean(pack?.reel || pack?.slots);
+    if (p.template && pack && !isKept(p, PROJECT, 'timing') && (fixed || (!grid && !overrideCount(p)))) {
+      recompose(p, pack);
+      return;
+    }
+    const before = structuredClone(p.segments);
+    followBeats(p, notes);
+    if (p.reel) {
+      p.reel.onBeat = true;
+      retimeReel(p, before);
+      snapHits(p);
+    }
   });
 }
 
 function compose(p, pack, old, reset = false) {
   const kept = (id, name) => !reset && isKept(p, id, name);
-  const music = p.audioClips.find((c) => c.role === 'music' && c.segmentId === null);
+  const music = musicOf(p);
   const musicSec = music ? mediaOf(p, music.mediaId).durationSec - music.sourceInSec : Infinity;
   const limit = Math.min(p.template.lengthSec ?? pack.lengthSec, musicSec, p.settings.maxDurationSec);
   const oldEnd = old.segments.at(-1)?.timeRange.endSec ?? 0;
@@ -142,14 +185,20 @@ function compose(p, pack, old, reset = false) {
   addTransitions(p, pack, plan, old, kept);
   addEffects(p, pack, plan, old, kept);
   delete p.reel;
-  if (keepReel) p.reel = structuredClone(old.reel);
-  else if (sheet) {
+  if (keepReel) {
+    p.reel = structuredClone(old.reel);
+    if (music) p.reel.onBeat = true;
+  } else if (sheet) {
     const { reel, panels } = buildReel(p, sheet, pack.slots, plan.cuts, Boolean(music));
     p.reel = reel;
     addPanels(p, panels, spare);
   }
-  if (sheet && !keepCuts) pack = { ...pack, texts: reelTexts(sheet, roundWarp(p, sheet, pack.slots, plan.cuts, 0)) };
+  if (sheet && !keepCuts) pack = { ...pack, texts: reelTexts(sheet, roundWarp(p, sheet, pack.slots, plan.cuts, 0), music ? p.beatMarkers : []) };
   keepLayers(p, old, kept, keepReel);
+  if (p.reel) {
+    if (keepReel) retimeReel(p, old.segments);
+    snapHits(p);
+  }
   addLines(p, pack, old, kept);
   if (!kept(PROJECT, 'lut')) {
     const lut = pack.lut ? BUILTIN_LUTS.find((l) => l.id === `lut_${pack.lut}`) : null;
@@ -372,6 +421,8 @@ function addTransitions(p, { transitions, transitionSec, slots }, { cuts }, old,
 function addEffects(p, { effects, slots, id }, { cuts }, old, kept) {
   const { itemIds } = p.tracks.find((t) => t.type === 'effect');
   const put = (effect) => { p.effects.push(effect); itemIds.push(effect.id); };
+  // Có nhạc thật thì hiệu ứng ánh sáng của gói cũng phồng nhẹ theo beat. Tệp gói gốc không bị đổi.
+  const linkOf = (e) => (!e.beatReactive && musicOf(p) && hasRhythm(p) ? beatLink(e.type) : { beatReactive: e.beatReactive, beatFloor: e.beatFloor });
   p.segments.forEach((seg, i) => {
     if (kept(seg.id, 'effects')) {
       for (const effect of old.effects.filter((e) => e.segmentId === seg.id)) put(structuredClone(effect));
@@ -379,7 +430,7 @@ function addEffects(p, { effects, slots, id }, { cuts }, old, kept) {
     }
     if (slots) {
       const slot = slots[cuts[i]?.slot ?? i % slots.length];
-      for (const e of slot.effects) put(createEffect(seg.id, e.type, e.params, { beatReactive: e.beatReactive, presetId: id, seed: e.seed }));
+      for (const e of slot.effects) put(createEffect(seg.id, e.type, e.params, { ...linkOf(e), presetId: id, seed: e.seed }));
       return;
     }
     const used = new Set();
@@ -387,7 +438,7 @@ function addEffects(p, { effects, slots, id }, { cuts }, old, kept) {
       const fits = e.when === 'all' || e.when === cuts[i].level || (e.when === 'first' && i === 0);
       if (!fits || used.has(e.type)) continue;
       used.add(e.type);
-      put(createEffect(seg.id, e.type, e.params, { beatReactive: e.beatReactive, presetId: id, seed: i + 1 }));
+      put(createEffect(seg.id, e.type, e.params, { ...linkOf(e), presetId: id, seed: i + 1 }));
     }
   });
 }

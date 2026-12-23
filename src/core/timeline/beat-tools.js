@@ -42,6 +42,7 @@ export function moveBeat(project, id, atSec) {
 
 export const clearBeats = (project) => apply(project, (p, notes) => {
   p.beatMarkers = [];
+  for (const media of p.media) delete media.beats;
   nearestLock(p, null, notes);
 });
 

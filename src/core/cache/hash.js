@@ -3,6 +3,7 @@ import { isStill } from '../animation/motions.js';
 import { mediaOf, round } from '../timeline/time.js';
 import { outputOf } from '../export/output.js';
 import { layersOf } from '../timeline/source.js';
+import { beatClock } from '../timeline/rhythm.js';
 import { reelContent } from '../reel/reel.js';
 
 // Tăng số này khi cách dựng hình thay đổi, để các phần đã render bằng bản cũ không bị dùng lại.
@@ -46,6 +47,12 @@ const frameAt = (p, sec) => Math.round(sec * p.export.fps);
 const steadyOf = (p, items) => items.filter((x) => x.picture?.quality?.stabilize || x.picture?.quality?.deflicker)
   .map((x) => mediaOf(p, x.source?.mediaId ?? x.mediaId)?.steady?.id ?? null);
 
+// Kiểu lặp bám beat phụ thuộc mốc trong đoạn, mốc ngay ngoài hai đầu và số thứ tự nhịp.
+function clockContent(p, startSec, endSec) {
+  const near = p.beatMarkers.map((b, i) => [round(b.timeSec - startSec), i]).filter(([at]) => at > -BEAT_TAIL_SEC && at < endSec - startSec + BEAT_TAIL_SEC);
+  return near.length > 1 ? near : [round((beatClock(p.beatMarkers, startSec) ?? 0)), round((beatClock(p.beatMarkers, endSec) ?? 0))];
+}
+
 function segmentContent(p, seg) {
   const { startSec, endSec } = seg.timeRange;
   const own = layersOf(p, seg.id).map(pictureOnly);
@@ -62,7 +69,8 @@ function segmentContent(p, seg) {
   const steady = steadyOf(p, [seg, ...layers]);
   return {
     ...(steady.length && { steady }),
-    ...(p.reel && { reel: reelContent(p.reel, seg) }),
+    ...([seg, ...layers].some((l) => (l.loop ?? l.motion?.loop)?.onBeat) && { clock: clockContent(p, startSec, endSec) }),
+    ...(p.reel && { reel: reelContent(p.reel, seg, p.beatMarkers) }),
     frames: frameAt(p, endSec) - frameAt(p, startSec),
     length: round(endSec - startSec),
     // Khung đầu tiên lệch bao nhiêu so với điểm bắt đầu của đoạn.

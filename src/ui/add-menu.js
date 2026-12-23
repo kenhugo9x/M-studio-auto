@@ -18,7 +18,8 @@ export function trackInFocus(store) {
   return store.tab === 'layer' ? 'overlay' : 'video';
 }
 
-export function openAdd({ store, player }, focus = trackInFocus(store)) {
+export function openAdd(context, focus = trackInFocus(context.store)) {
+  const { store, player } = context;
   player.pause();
   const p = store.project;
   const at = player.time;
@@ -48,7 +49,7 @@ export function openAdd({ store, player }, focus = trackInFocus(store)) {
   };
   const music = async (list) => {
     const [media] = await readFiles(list, ['audio']);
-    if (media) await addMusic(store, media, at);
+    if (media) await addMusic(context, media, at);
   };
 
   const groups = {

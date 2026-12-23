@@ -2,6 +2,7 @@
 import { buildAuto } from '../core/auto/auto-edit.js';
 import { aspectOf, ASPECTS } from '../core/project/defaults.js';
 import { mediaOf, totalDuration } from '../core/timeline/time.js';
+import { beatsOfMedia } from '../core/timeline/rhythm.js';
 import { analyseMusic, AnalyseError } from '../audio/analyse.js';
 import { blankProject } from './confirm.js';
 import { el, formatLength, toast } from './dom.js';
@@ -22,7 +23,7 @@ export function openAuto(context, pack = null, { fresh = false, browse = false }
   const state = {
     clips: isSample ? [] : p.media.filter((m) => used.has(m.id)),
     music: isSample || !oldClip ? null : mediaOf(p, oldClip.mediaId),
-    beats: isSample || !oldClip ? null : p.beatMarkers.map(({ timeSec, strength, isDownbeat }) => ({ timeSec, strength, isDownbeat })),
+    beats: isSample || !oldClip ? null : beatsOfMedia(mediaOf(p, oldClip.mediaId)) ?? p.beatMarkers.map(({ timeSec, strength, isDownbeat }) => ({ timeSec, strength, isDownbeat })),
     pack: pack ?? allPacks(templates).find((x) => x.id === p.template?.packId) ?? allPacks(templates)[0],
     open: browse,
     busy: false,

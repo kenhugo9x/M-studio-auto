@@ -9,6 +9,8 @@ import { fitSlot, fitTail, layersOf, rollHead, shiftLayers, splitPace } from './
 import { refreshCacheStatus, snapshotHashes } from '../cache/hash.js';
 import { recordOverrides } from '../auto/overrides.js';
 import { guardLocks } from './locks.js';
+import { beatsOfMedia, beatsOnTimeline, followClips, musicOf } from './rhythm.js';
+import { retimeReel, snapHits } from '../reel/reel.js';
 
 const EPS = 1e-6;
 
@@ -39,9 +41,14 @@ export function apply(project, mutate) {
   const oldFreeze = new Map(project.segments.map((s) => [s.id, s.source.freezeTailSec]));
   const notes = { unlocked: [], touched: [], rebuilt: false };
   mutate(p, notes);
+  if (!light) syncBeats(project, p, notes);
   syncMusicEnd(p);
   guardLocks(project, p);
   if (!light && !notes.rebuilt) recordOverrides(project, p);
+  if (p.reel && project.reel && !notes.rebuilt) {
+    retimeReel(p, project.segments);
+    snapHits(p);
+  }
   clampTransitions(p);
   if (totalDuration(p) > p.settings.maxDurationSec + EPS) {
     throw new EditError(`Dự án vượt quá ${p.settings.maxDurationSec / 60} phút.`);
@@ -67,6 +74,27 @@ export function apply(project, mutate) {
       offBeat: offBeatSegments(p),
     },
   };
+}
+
+// Sửa thanh nhạc thì mốc beat đi theo tiếng. Auto kéo cả điểm cắt theo, Manual chỉ dời mốc.
+function syncBeats(before, p, notes) {
+  if (notes.rebuilt) return;
+  if (p.mode === 'manual') {
+    if (!followClips(before, p)) return;
+    for (const seg of p.segments) {
+      if (!seg.lockSync || beatOf(p, seg.anchorBeatId)) continue;
+      if (p.beatMarkers.length) anchorAt(p, seg, seg.timeRange.startSec);
+      else unlock(seg, notes);
+    }
+    return;
+  }
+  const [was, now] = [musicOf(before), musicOf(p)];
+  const place = (c) => JSON.stringify([c.mediaId, c.sourceInSec, c.speed, c.speedCurve, c.timeRange.startSec]);
+  if (!was || was.id !== now?.id || was.mediaId !== now.mediaId || place(was) === place(now)) return;
+  const beats = beatsOfMedia(mediaOf(p, now.mediaId));
+  if (!beats || !p.beatMarkers.some((b) => b.origin === 'auto')) return;
+  placeBeats(p, beatsOnTimeline(now, beats, { open: true }), 'auto');
+  followBeats(p, notes);
 }
 
 function unlock(seg, notes) {
@@ -472,12 +500,14 @@ export function usedMediaIds(p) {
   return ids;
 }
 
-// Đặt lưới nhịp mới. Segment giữ số thứ tự beat nên bản dựng tự co giãn theo tốc độ mới.
-export function setBeatGrid(project, bpm, firstBeatSec) {
+// Lưới nhịp đều. Với `setBeatGrid`, segment giữ số thứ tự beat nên bản dựng tự co giãn theo tốc độ mới.
+export function gridOf(project, bpm, firstBeatSec) {
   if (!(bpm >= 40 && bpm <= 240)) throw new EditError('BPM cần nằm trong khoảng 40 đến 240.');
   if (!(firstBeatSec >= 0 && firstBeatSec < 60)) throw new EditError('Beat đầu cần nằm trong khoảng 0 đến 60 giây.');
-  return setBeats(project, evenBeats(bpm, firstBeatSec, project.settings.maxDurationSec), 'manual');
+  return evenBeats(bpm, firstBeatSec, project.settings.maxDurationSec);
 }
+
+export const setBeatGrid = (project, bpm, firstBeatSec) => setBeats(project, gridOf(project, bpm, firstBeatSec), 'manual');
 
 export function evenBeats(bpm, firstBeatSec, limitSec) {
   const beats = [];
@@ -582,15 +612,15 @@ export function newId(prefix) {
 // Hiệu ứng phủ cả đoạn dùng khoảng rất rộng để vẫn phủ kín khi đoạn đổi độ dài.
 export const FULL_RANGE = { startSec: -300, endSec: 300 };
 
-export function createEffect(segmentId, type, params, { beatReactive = false, presetId = null, seed = 1 } = {}) {
-  return { id: newId('fx'), segmentId, timeRange: { ...FULL_RANGE }, type, presetId, params: { ...params }, beatReactive, seed };
+export function createEffect(segmentId, type, params, { beatReactive = false, beatFloor, presetId = null, seed = 1 } = {}) {
+  return { id: newId('fx'), segmentId, timeRange: { ...FULL_RANGE }, type, presetId, params: { ...params }, beatReactive, ...(beatFloor !== undefined && { beatFloor }), seed };
 }
 
 const effectTrack = (p) => p.tracks.find((t) => t.type === 'effect');
 
-export function addEffect(project, segmentId, type, params, { beatReactive = false } = {}) {
+export function addEffect(project, segmentId, type, params, { beatReactive = false, beatFloor } = {}) {
   return apply(project, (p) => {
-    const effect = createEffect(segmentId, type, params, { beatReactive, seed: p.effects.length + 1 });
+    const effect = createEffect(segmentId, type, params, { beatReactive, beatFloor, seed: p.effects.length + 1 });
     p.effects.push(effect);
     effectTrack(p).itemIds.push(effect.id);
   });

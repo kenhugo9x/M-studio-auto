@@ -21,7 +21,7 @@ Mã nguồn chỉ giữ giá trị băm của khóa trong `src/app/owner.js`: kh
 
 App chạy hoàn toàn trên máy người dùng nên người sửa được mã vẫn bỏ được watermark.
 
-## Đã có trong bản 0.13.1
+## Đã có trong bản 0.14.0
 
 - Hai luồng tách riêng, mỗi luồng giữ một dự án: Auto (theo gói) và Manual (dự án trống, không tự cắt hay ép nhịp)
 - Trang chủ: 1-Tap Auto, Manual, 12 gói, video ngang/vuông, danh sách dự án, xóa một hoặc nhiều dự án
@@ -30,6 +30,7 @@ App chạy hoàn toàn trên máy người dùng nên người sửa được m�
 - Auto: 12 gói Xé Gió Beat, Cine Frame, Giang Hồ Ký, Hook 3 Giây × 15s, 45s, 60s trong `assets/presets/templates.json`; mỗi gói có màu, hiệu ứng, chuyển cảnh, nhịp cắt và kiểu chữ riêng; phần tự sửa được giữ khi đổi gói
 - 5 template theo thời gian trong `assets/presets/presets_090.json`: chia khung, giấy xé, speed ramp, bokeh và chữ tan, đen trắng âm bản; mỗi template có bố cục, màu, chuyển cảnh và hiệu ứng riêng, dựng bởi `src/render/template-render.js`
 - Sửa hiệu ứng, màu, giữ khuôn mặt, khóa hình trong một khoảng thời gian; ngoài khoảng đó hình không đổi
+- Có nhạc là bám beat: điểm cắt, chớp, nảy, cháy sáng, ánh sáng và hoạt ảnh lặp; thêm hoặc đổi bài sau khi dựng thì tự dời theo (`src/core/timeline/rhythm.js`). Ở Manual chỉ hiệu ứng nảy theo, không đoạn nào bị cắt hay dời
 - Template của tôi: lưu trên máy, đổi tên, xóa, xuất và nhập tệp .json (`schema/template.schema.json`), không kèm video, ảnh, nhạc, lớp phủ
 - 53 hiệu ứng có thumbnail: 17 có sẵn, 36 nằm trong 5 gói tải khi cần (`packs/`), dùng được khi mất mạng, cập nhật app không mất, xóa được
 - Hiệu ứng cơ thể và làm đẹp da chạy ngay trên máy bằng mô hình Selfie Segmenter của Google MediaPipe (Apache 2.0, `packs/LICENSE-person.txt`)

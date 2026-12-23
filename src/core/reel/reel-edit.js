@@ -18,6 +18,13 @@ export function rangeOf(p, [from, to]) {
   return { startSec, endSec };
 }
 
+// Khoảng ngắn thì nảy dày hơn để ít nhất trúng hai nhịp; không trúng nhịp nào thì chạy một lần như thường.
+function beatsApart(p, wanted, startSec, endSec) {
+  const inside = p.beatMarkers.filter((b) => b.timeSec >= startSec - 0.03 && b.timeSec < endSec).length;
+  if (!wanted || !inside) return 0;
+  return [wanted, 2, 1].find((n) => n <= wanted && inside >= n * 2) ?? 1;
+}
+
 // `change`: level (mức hiệu ứng), types (chỉ những loại này), colorLevel, faces, geometry, add (loại thêm vào).
 export function editReelRange(project, range, change) {
   return apply(project, (p) => {
@@ -36,7 +43,8 @@ export function editReelRange(project, range, change) {
     if (change.add) {
       const { every, length, params = {} } = REEL_FX[change.add];
       const spanSec = round(endSec - startSec);
-      reel.fx.push({ id: newId('reel'), type: change.add, startSec, endSec, originSec: startSec, spanSec, level: 1, added: true, params: { amount: 0.8, seed: 1 + (reel.fx.length % 20), ...params }, ...(every && { everySec: every, lengthSec: length }) });
+      const beatEvery = reel.onBeat ? beatsApart(p, REEL_FX[change.add].beats, startSec, endSec) : 0;
+      reel.fx.push({ id: newId('reel'), type: change.add, startSec, endSec, originSec: startSec, spanSec, level: 1, added: true, params: { amount: 0.8, seed: 1 + (reel.fx.length % 20), ...params, ...(beatEvery && ['flash', 'zoomBlur'].includes(change.add) && { peak: 0.08 }) }, ...(every && { everySec: every, lengthSec: length }), ...(beatEvery && { beatEvery, lengthSec: length }) });
     }
     if (change.reset) {
       reel.fx = reel.fx.filter((x) => !(hit(x) && x.added));

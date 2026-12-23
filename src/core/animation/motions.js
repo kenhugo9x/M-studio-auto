@@ -11,6 +11,8 @@ export const LOOPS = {
   pulse: 'Nhịp đập', float: 'Bồng bềnh', shake: 'Rung', swing: 'Đung đưa', spin: 'Xoay tròn', blink: 'Nhấp nháy', drift: 'Trôi ngang', breathe: 'Phóng chậm',
 };
 export const LOOP_SEC = { pulse: 0.8, float: 2.4, shake: 0.5, swing: 1.6, spin: 4, blink: 0.8, drift: 4, breathe: 6 };
+// Mỗi vòng lặp dài mấy nhịp khi bám beat.
+const LOOP_BEATS = { pulse: 1, float: 4, shake: 1, swing: 2, spin: 4, blink: 1, drift: 8, breathe: 4 };
 // Các kiểu chỉ có ở chữ, compositor tự vẽ.
 export const TEXT_PHASES = { fade: 'Hiện dần', slideUp: 'Trượt lên', pop: 'Bật ra', bounce: 'Nảy', typewriter: 'Gõ chữ', scatter: 'Vỡ bay' };
 
@@ -58,9 +60,10 @@ export function exitAt(preset, k) {
   return { ...m, x: -m.x, y: -m.y };
 }
 
-export function loopAt({ preset, periodSec }, since) {
+// `clock`: số nhịp đã trôi qua trên timeline, null khi dự án không có mốc beat.
+export function loopAt({ preset, periodSec, onBeat }, since, clock = null) {
   const m = still();
-  const k = since / Math.max(0.1, periodSec);
+  const k = onBeat && clock !== null ? clock / LOOP_BEATS[preset] : since / Math.max(0.1, periodSec);
   const wave = Math.sin(k * TAU);
   switch (preset) {
     case 'pulse': m.scale = 1 + 0.12 * Math.exp(-5 * (((k % 1) + 1) % 1)); break;
@@ -79,8 +82,8 @@ export function loopAt({ preset, periodSec }, since) {
 const join = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, scale: a.scale * b.scale, rotation: a.rotation + b.rotation, opacity: a.opacity * b.opacity });
 
 // `since`: đã hiện được bao lâu; `left`: còn bao lâu nữa thì hết.
-export function motionAt({ enter, exit, loop }, since, left) {
-  let m = loop.preset === 'none' ? still() : loopAt(loop, since);
+export function motionAt({ enter, exit, loop }, since, left, clock = null) {
+  let m = loop.preset === 'none' ? still() : loopAt(loop, since, clock);
   if (enter.preset !== 'none' && since < enter.durationSec) m = join(m, phaseAt(enter.preset, Math.max(0, since / enter.durationSec)));
   if (exit.preset !== 'none' && left < exit.durationSec) m = join(m, exitAt(exit.preset, Math.max(0, left / exit.durationSec)));
   return m;

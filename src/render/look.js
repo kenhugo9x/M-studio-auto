@@ -35,7 +35,7 @@ export function lookAt(p, seg, t) {
     const at = e.segmentId === null ? t : local;
     if (at < e.timeRange.startSec || at >= e.timeRange.endSec) continue;
     const params = { ...defaultParams(e.type), ...e.params };
-    const floor = EFFECTS[e.type].floor ?? FLOOR;
+    const floor = e.beatFloor ?? EFFECTS[e.type].floor ?? FLOOR;
     if (e.beatReactive) params.intensity *= floor + (1 - floor) * beatPulse(p.beatMarkers, t);
     else if (EFFECTS[e.type].pulse) params.intensity *= steadyPulse(params.speed, local);
     // Giữ đúng thứ tự tham số của danh mục vì shader của gói tải thêm nhận chúng theo vị trí.

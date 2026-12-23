@@ -24,7 +24,7 @@ export function makeTemplate(p, { name, tag }) {
         atSec: seg.timeRange.startSec, lengthSec: duration(seg), fit, speed: freeze ? 1 : speed, speedCurve: freeze ? null : structuredClone(speedCurve),
         transform: structuredClone(seg.transform), picture: structuredClone(seg.picture), keyframes: keysOf(seg.id),
         motion: structuredClone(seg.motion), transition: enter ? { type: enter.type, durationSec: enter.durationSec } : null,
-        effects: p.effects.filter((e) => e.segmentId === seg.id).map(({ type, params, beatReactive, seed }) => ({ type, params: { ...params }, beatReactive, seed })),
+        effects: p.effects.filter((e) => e.segmentId === seg.id).map(({ type, params, beatReactive, beatFloor, seed }) => ({ type, params: { ...params }, beatReactive, ...(beatFloor !== undefined && { beatFloor }), seed })),
       };
     }),
     texts: p.textAnimations.map((layer) => {

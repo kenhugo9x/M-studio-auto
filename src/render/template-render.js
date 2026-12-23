@@ -123,7 +123,7 @@ export class TemplateRender {
   finish(ctx, p, t) {
     const { effects } = this.compositor;
     if (!p.reel || !effects?.ready) return;
-    const state = reelAt(p.reel, t);
+    const state = reelAt(p.reel, t, p.beatMarkers);
     if (!state.fx.length && !state.color) return;
     const faces = state.faces && effects.face ? effects.findFaces(ctx.canvas) : [];
     ctx.drawImage(effects.reel(ctx.canvas, this.uniformsOf(state, t), faces), 0, 0);

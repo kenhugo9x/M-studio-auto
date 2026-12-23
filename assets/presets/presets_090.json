@@ -293,7 +293,30 @@
     }
    ],
    "protect_faces": true,
-   "lock_geometry": true
+   "lock_geometry": true,
+   "beat_fx": [
+    {
+     "id": "split_flash_doc_beat1",
+     "type": "flash",
+     "start": 7.6,
+     "end": 24.3,
+     "every_beats": 2,
+     "length": 0.32,
+     "amount": 0.13,
+     "warm": 0.6,
+     "peak": 0.08
+    },
+    {
+     "id": "split_flash_doc_beat2",
+     "type": "zoomBlur",
+     "start": 7.6,
+     "end": 24.3,
+     "every_beats": 4,
+     "length": 0.34,
+     "amount": 0.24,
+     "peak": 0.08
+    }
+   ]
   },
   {
    "id": "torn_paper_sunset",
@@ -545,7 +568,30 @@
     }
    ],
    "protect_faces": true,
-   "lock_geometry": true
+   "lock_geometry": true,
+   "beat_fx": [
+    {
+     "id": "torn_paper_sunset_beat1",
+     "type": "flash",
+     "start": 0,
+     "end": 27.1,
+     "every_beats": 2,
+     "length": 0.36,
+     "amount": 0.14,
+     "warm": 0.9,
+     "peak": 0.08
+    },
+    {
+     "id": "torn_paper_sunset_beat2",
+     "type": "zoomBlur",
+     "start": 11.2,
+     "end": 27.1,
+     "every_beats": 4,
+     "length": 0.34,
+     "amount": 0.2,
+     "peak": 0.08
+    }
+   ]
   },
   {
    "id": "road_vibrant_ramp",
@@ -711,7 +757,30 @@
     }
    ],
    "protect_faces": true,
-   "lock_geometry": true
+   "lock_geometry": true,
+   "beat_fx": [
+    {
+     "id": "road_vibrant_ramp_beat1",
+     "type": "zoomBlur",
+     "start": 2.7,
+     "end": 32.5,
+     "every_beats": 2,
+     "length": 0.3,
+     "amount": 0.22,
+     "peak": 0.08
+    },
+    {
+     "id": "road_vibrant_ramp_beat2",
+     "type": "flash",
+     "start": 2.7,
+     "end": 32.5,
+     "every_beats": 4,
+     "length": 0.3,
+     "amount": 0.13,
+     "warm": 0.4,
+     "peak": 0.08
+    }
+   ]
   },
   {
    "id": "bokeh_text_scatter",
@@ -899,7 +968,31 @@
     }
    ],
    "protect_faces": true,
-   "lock_geometry": true
+   "lock_geometry": true,
+   "beat_fx": [
+    {
+     "id": "bokeh_text_scatter_beat1",
+     "type": "flash",
+     "start": 0,
+     "end": 17.7,
+     "every_beats": 2,
+     "length": 0.34,
+     "amount": 0.11,
+     "warm": 0.2,
+     "peak": 0.08
+    },
+    {
+     "id": "bokeh_text_scatter_beat2",
+     "type": "bokeh",
+     "start": 3.6,
+     "end": 17.7,
+     "every_beats": 4,
+     "length": 1.1,
+     "amount": 0.3,
+     "size": 0.4,
+     "seed": 6
+    }
+   ]
   },
   {
    "id": "bw_invert_scan",
@@ -1108,7 +1201,18 @@
     }
    ],
    "protect_faces": true,
-   "lock_geometry": false
+   "lock_geometry": false,
+   "beat_fx": [
+    {
+     "id": "bw_invert_scan_beat1",
+     "type": "rgbSplit",
+     "start": 17.4,
+     "end": 31.1,
+     "every_beats": 2,
+     "length": 0.16,
+     "amount": 0.4
+    }
+   ]
   }
  ]
 }

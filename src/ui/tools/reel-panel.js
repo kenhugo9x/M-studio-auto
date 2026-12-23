@@ -1,5 +1,5 @@
 // Sửa hiệu ứng của template trong một khoảng thời gian. Ngoài khoảng đã chọn, hình giữ y nguyên.
-import { ADDABLE, REEL_FX, reelAt } from '../../core/reel/reel.js';
+import { ADDABLE, isLive, REEL_FX, reelAt } from '../../core/reel/reel.js';
 import { editReelRange, rangeOf } from '../../core/reel/reel-edit.js';
 import { totalDuration } from '../../core/timeline/time.js';
 import { el } from '../dom.js';
@@ -19,11 +19,11 @@ export function reelPanel(context, refresh) {
   const [from, to] = state.range;
   const { reel } = p;
   const inRange = (x) => x.startSec < to - 1e-6 && x.endSec > from + 1e-6;
-  const present = [...new Set(reel.fx.filter(inRange).map((x) => x.type))];
+  const present = [...new Set(reel.fx.filter((x) => inRange(x) && isLive(reel, x)).map((x) => x.type))];
   if (state.type !== 'all' && !present.includes(state.type)) state.type = 'all';
   const types = state.type === 'all' ? undefined : [state.type];
-  const own = reel.fx.filter((x) => inRange(x) && (!types || types.includes(x.type)));
-  const guard = reelAt(reel, from + 1e-3);
+  const own = reel.fx.filter((x) => inRange(x) && isLive(reel, x) && (!types || types.includes(x.type)));
+  const guard = reelAt(reel, from + 1e-3, p.beatMarkers);
   const tone = reel.color.find(inRange);
   const change = (values) => (project) => editReelRange(project, state.range, values);
 
@@ -83,6 +83,6 @@ export function reelPanel(context, refresh) {
       }, { id: 'range-add-go', className: 'primary' })),
     row(button('Xem khoảng này', () => player.preview({ startSec, endSec }), { id: 'range-play' }),
       button('Đặt lại khoảng này', () => store.edit(change({ reset: true }), () => 'Đã trả khoảng này về như template.'), { id: 'range-reset' })),
-    hint('Mọi thay đổi chỉ nằm trong khoảng đang chọn. "Giữ nguyên khuôn mặt" tìm mặt ngay trên máy; mặt quay nghiêng nhiều, che kín hoặc quá nhỏ có thể không nhận ra.'),
+    hint(`${reel.onBeat ? 'Hiệu ứng nảy theo beat của bài nhạc. ' : 'Thêm nhạc thì hiệu ứng tự bám beat của bài. '}Mọi thay đổi chỉ nằm trong khoảng đang chọn. "Giữ nguyên khuôn mặt" tìm mặt ngay trên máy; mặt quay nghiêng nhiều, che kín hoặc quá nhỏ có thể không nhận ra.`),
   ];
 }
