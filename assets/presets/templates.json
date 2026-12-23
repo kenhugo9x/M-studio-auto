@@ -1,12 +1,14 @@
 [
   {
     "id": "beat",
-    "name": "Bắt Beat",
-    "note": "Đi phượt, giật beat, phóng theo nhịp",
+    "group": "Phượt & Tốc độ",
+    "name": "Xé Gió Beat",
+    "sub": "Giật Beat & RGB",
+    "note": "Zoom burst, chớp sáng, nảy theo beat, speed ramp",
     "transitions": [
-      "whip",
       "zoom",
       "flash",
+      "whip",
       "glitch"
     ],
     "kenBurns": 0.18,
@@ -23,9 +25,27 @@
         "when": "all"
       },
       {
+        "type": "windRush",
+        "params": {
+          "intensity": 0.55,
+          "lines": 0.6
+        },
+        "beatReactive": true,
+        "when": "high"
+      },
+      {
+        "type": "windRush",
+        "params": {
+          "intensity": 0.6,
+          "lines": 0.7
+        },
+        "beatReactive": true,
+        "when": "first"
+      },
+      {
         "type": "flash",
         "params": {
-          "intensity": 0.45,
+          "intensity": 0.4,
           "speed": 0.5
         },
         "beatReactive": true,
@@ -38,6 +58,14 @@
         },
         "beatReactive": true,
         "when": "high"
+      },
+      {
+        "type": "rgbSplit",
+        "params": {
+          "intensity": 0.35
+        },
+        "beatReactive": true,
+        "when": "mid"
       }
     ],
     "title": {
@@ -115,26 +143,47 @@
         },
         "transitionSec": 0.26
       }
-    }
+    },
+    "ramp": "hero"
   },
   {
     "id": "cinema",
-    "name": "Điện Ảnh",
-    "note": "Du lịch, màu phim, chuyển cảnh mượt",
+    "group": "Du lịch & Điện ảnh",
+    "name": "Cine Frame",
+    "sub": "Màu Phim & Flare",
+    "note": "Teal & Orange, flare, quét nhanh, bloom và hạt phim",
     "transitions": [
+      "whip",
       "dissolve",
-      "fade",
       "lightLeak"
     ],
     "kenBurns": 0.1,
-    "lut": "film-fade",
+    "lut": "teal-orange",
     "lutIntensity": 0.8,
     "effects": [
       {
+        "type": "cineFrame",
+        "params": {
+          "intensity": 0.45,
+          "shade": 0.4
+        },
+        "beatReactive": false,
+        "when": "all"
+      },
+      {
+        "type": "glow",
+        "params": {
+          "intensity": 0.22,
+          "radius": 0.5
+        },
+        "beatReactive": false,
+        "when": "all"
+      },
+      {
         "type": "filmGrain",
         "params": {
-          "intensity": 0.25,
-          "size": 0.4
+          "intensity": 0.22,
+          "size": 0.35
         },
         "beatReactive": false,
         "when": "all"
@@ -239,13 +288,15 @@
   },
   {
     "id": "memory",
-    "name": "Kỷ Niệm",
-    "note": "Ảnh kỷ niệm, kiếm hiệp, cổ trang, loang mực",
+    "group": "Kỷ niệm & Cổ trang",
+    "name": "Giang Hồ Ký",
+    "sub": "Loang Mực & Ken Burns",
+    "note": "Loang mực, bụi vàng, hoa rơi, tông ấm hoặc ngọc cổ",
     "transitions": [
       "ink",
       "dissolve"
     ],
-    "kenBurns": 0.08,
+    "kenBurns": 0.12,
     "lut": "warm-gold",
     "lutIntensity": 0.75,
     "effects": [
@@ -270,12 +321,32 @@
       {
         "type": "particles",
         "params": {
-          "intensity": 0.3,
+          "intensity": 0.35,
           "size": 0.4,
           "speed": 0.25
         },
         "beatReactive": false,
         "when": "high"
+      },
+      {
+        "type": "petals",
+        "params": {
+          "intensity": 0.4,
+          "size": 0.45,
+          "speed": 0.3
+        },
+        "beatReactive": false,
+        "when": "mid"
+      },
+      {
+        "type": "petals",
+        "params": {
+          "intensity": 0.4,
+          "size": 0.45,
+          "speed": 0.3
+        },
+        "beatReactive": false,
+        "when": "first"
       }
     ],
     "title": {
@@ -343,7 +414,9 @@
           "mid": 8,
           "high": 4
         },
-        "transitionSec": 0.8
+        "transitionSec": 0.8,
+        "lut": "jade",
+        "lutIntensity": 0.8
       },
       "60": {
         "beats": {
@@ -357,8 +430,10 @@
   },
   {
     "id": "clean",
-    "name": "Sạch Chữ",
-    "note": "Reels, TikTok, Threads, Facebook, chữ rõ",
+    "group": "Đời sống & Hook",
+    "name": "Hook 3 Giây",
+    "sub": "Sạch Chữ & Nhịp Gọn",
+    "note": "Mở đầu giật trong 3 giây, chữ rõ, nhịp gọn cho Reels, TikTok, Threads, Facebook",
     "transitions": [
       "dissolve",
       "slide"
@@ -366,7 +441,26 @@
     "kenBurns": 0.06,
     "lut": null,
     "lutIntensity": 1,
-    "effects": [],
+    "effects": [
+      {
+        "type": "windRush",
+        "params": {
+          "intensity": 0.45,
+          "lines": 0.5
+        },
+        "beatReactive": true,
+        "when": "first"
+      },
+      {
+        "type": "beatBounce",
+        "params": {
+          "intensity": 0.3,
+          "speed": 0.5
+        },
+        "beatReactive": true,
+        "when": "first"
+      }
+    ],
     "title": {
       "y": 0.3,
       "enter": "slideUp",
@@ -442,6 +536,10 @@
         },
         "transitionSec": 0.24
       }
+    },
+    "hook": {
+      "sec": 3,
+      "beats": 1
     }
   }
 ]

@@ -4,7 +4,7 @@ import { ease, easingOf, transformAt } from '../core/animation/keyframes.js';
 import { fullCrop } from '../core/project/defaults.js';
 import { pace } from '../core/timeline/source.js';
 import { sourceOffset } from '../core/timeline/speed.js';
-import { lookAt } from './look.js';
+import { lookAt, noiseFrame } from './look.js';
 import { mix } from './transitions.js';
 import { drawWatermark } from './watermark.js';
 
@@ -116,7 +116,7 @@ export class Compositor {
     const look = this.effects?.ready ? lookAt(p, seg, t) : null;
     const target = look ? this.buffers[2].getContext('2d') : ctx;
     this.drawBackground(target, p.settings.background, frame, seg.picture);
-    this.place(target, frame, tf, seg.source.fit, seg, Math.round(local * p.settings.fps), true);
+    this.place(target, frame, tf, seg.source.fit, seg, noiseFrame(local), true);
     if (look) ctx.drawImage(this.effects.render(this.buffers[2], look), 0, 0);
   }
 
@@ -177,7 +177,7 @@ export class Compositor {
     const frame = this.frameOf(mediaOf(p, layer.mediaId), layer);
     if (!frame) return;
     const blend = { normal: 'source-over', add: 'lighter' }[layer.blendMode] ?? layer.blendMode;
-    this.place(ctx, frame, tf, 'contain', layer, Math.round((time - start) * p.settings.fps), false, blend);
+    this.place(ctx, frame, tf, 'contain', layer, noiseFrame(time - start), false, blend);
   }
 
   drawText(ctx, p, layer, since, left, tf) {

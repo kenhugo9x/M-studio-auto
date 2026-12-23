@@ -26,11 +26,12 @@
     "lut",
     "export",
     "mode",
-    "template"
+    "template",
+    "markers"
   ],
   "properties": {
     "schemaVersion": {
-      "const": 3
+      "const": 4
     },
     "id": {
       "type": "string",
@@ -308,7 +309,10 @@
         "videoBitrate",
         "audioCodec",
         "audioBitrate",
-        "watermark"
+        "watermark",
+        "resolution",
+        "fps",
+        "keyEverySec"
       ],
       "properties": {
         "engine": {
@@ -330,7 +334,8 @@
         },
         "videoBitrate": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 1,
+          "description": "Tính cho 1080p30; mức thật theo resolution và fps"
         },
         "audioCodec": {
           "type": "string"
@@ -369,6 +374,29 @@
               "maximum": 0.35
             }
           }
+        },
+        "resolution": {
+          "enum": [
+            720,
+            1080,
+            2160
+          ],
+          "description": "Cạnh ngắn của tệp xuất"
+        },
+        "fps": {
+          "enum": [
+            15,
+            25,
+            30,
+            60
+          ],
+          "description": "Tốc độ khung hình của tệp xuất; timeline vẫn chia theo settings.fps"
+        },
+        "keyEverySec": {
+          "enum": [
+            1,
+            2
+          ]
         }
       }
     },
@@ -436,6 +464,33 @@
           "type": "null"
         }
       ]
+    },
+    "markers": {
+      "type": "array",
+      "description": "Mốc đánh dấu thủ công trên timeline, không ảnh hưởng hình và tiếng",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "timeSec",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^mark_[A-Za-z0-9_-]+$"
+          },
+          "timeSec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -1380,7 +1435,10 @@
             "rgbSplit",
             "glitch",
             "inkWash",
-            "flare"
+            "flare",
+            "windRush",
+            "cineFrame",
+            "petals"
           ]
         },
         "presetId": {

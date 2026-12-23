@@ -17,6 +17,7 @@ export class Store extends EventTarget {
     this.itemId = null;
     this.tool = null;
     this.beatEdit = false;
+    this.drawer = null;
     this.stash = {};
     this.tab = 'edit';
     this.exact = project.mode === 'manual';
@@ -39,12 +40,15 @@ export class Store extends EventTarget {
   // Chạy một thao tác sửa. `describe` nhận báo cáo và trả về câu thông báo.
   edit(action, describe) {
     let result;
+    const peeked = Boolean(this.settled);
     this.endPeek();
     try {
       result = action(this.project);
     } catch (error) {
       if (!(error instanceof EditError)) throw error;
       toast(error.message, true);
+      // Thanh trượt và hình đang ở giá trị vừa bị từ chối, phải vẽ lại theo dự án thật.
+      this.emit(peeked ? 'project' : 'view');
       return null;
     }
     this.past.push(this.project);
@@ -67,7 +71,13 @@ export class Store extends EventTarget {
   // Xem trước khi đang kéo thanh trượt: hình đổi ngay nhưng chưa ghi vào lịch sử.
   peek(action) {
     this.settled ??= this.project;
-    this.project = lightly(() => action(this.settled).project);
+    try {
+      this.project = lightly(() => action(this.settled).project);
+    } catch (error) {
+      // Track đang khóa: hình đứng yên khi kéo, lý do hiện ra lúc thả tay.
+      if (!(error instanceof EditError)) throw error;
+      this.project = this.settled;
+    }
     this.emit('peek');
   }
 
@@ -108,21 +118,23 @@ export class Store extends EventTarget {
     this.stash[this.project.mode] = { past: this.past, future: this.future };
     const { past = [], future = [] } = this.stash[project.mode] ?? {};
     Object.assign(this, {
-      past, future, lastChanged: new Set(), itemId: null, tool: null, beatEdit: false, tab: 'edit', exact: project.mode === 'manual',
+      past, future, lastChanged: new Set(), itemId: null, tool: null, beatEdit: false, drawer: null, tab: 'edit', exact: project.mode === 'manual',
     });
     this.replace(project);
     await this.flush();
   }
 
-  // Mở dự án khác: lịch sử cũ không còn áp dụng.
-  load(project) {
-    this.stash = {};
-    this.exact = project.mode === 'manual';
-    Object.assign(this, { itemId: null, tool: null });
-    this.past = [];
+  // Thay cả dự án (mở tệp, mở bản nháp, bỏ thay đổi trong ngăn kéo) thành một bước hoàn tác được.
+  restore(project) {
+    this.endPeek();
+    this.past.push(this.project);
     this.future = [];
     this.lastChanged = new Set();
-    this.replace(project);
+    const next = structuredClone(project);
+    next.settings.uiMode = this.project.settings.uiMode;
+    next.settings.preview.abLoop = next.id === this.project.id ? this.project.settings.preview.abLoop : null;
+    refreshCacheStatus(next);
+    this.replace(next);
   }
 
   set(values) {

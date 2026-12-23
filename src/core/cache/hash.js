@@ -1,9 +1,10 @@
 // Dấu vân tay nội dung. Trùng với lần render gần nhất nghĩa là không cần render lại.
-import { duration, toFrame } from '../timeline/time.js';
+import { round } from '../timeline/time.js';
+import { outputOf } from '../export/output.js';
 import { layersOf } from '../timeline/source.js';
 
 // Tăng số này khi cách dựng hình thay đổi, để các phần đã render bằng bản cũ không bị dùng lại.
-const RENDERER = 2;
+const RENDERER = 3;
 const BEAT_TAIL_SEC = 2;
 
 function cyrb53(text, seed) {
@@ -36,21 +37,27 @@ const digest = (value) => {
 // nên đổi âm lượng không buộc dựng lại hình.
 const pictureOnly = ({ volume, muted, fadeInSec, fadeOutSec, ...rest }) => rest;
 
+// Bản xuất có thể dùng lưới khung khác timeline, nên vị trí tính theo lưới của tệp xuất.
+const frameAt = (p, sec) => Math.round(sec * p.export.fps);
+
 function segmentContent(p, seg) {
   const { startSec, endSec } = seg.timeRange;
   const own = layersOf(p, seg.id).map(pictureOnly);
   const shared = [...p.textAnimations, ...p.overlays, ...p.effects]
     .filter((l) => l.segmentId === null && l.timeRange.startSec < endSec && l.timeRange.endSec > startSec)
-    .map((l) => ({ ...pictureOnly(l), offset: toFrame(p, l.timeRange.startSec) - toFrame(p, startSec) }));
+    .map((l) => ({ ...pictureOnly(l), offset: round(l.timeRange.startSec - startSec) }));
   const layers = [...own, ...shared];
   const targets = new Set([seg.id, ...layers.map((l) => l.id)]);
   const beats = layers.some((l) => l.beatReactive)
     ? p.beatMarkers
         .filter((b) => b.timeSec >= startSec - BEAT_TAIL_SEC && b.timeSec < endSec)
-        .map((b) => [toFrame(p, b.timeSec) - toFrame(p, startSec), b.strength])
+        .map((b) => [round(b.timeSec - startSec), b.strength])
     : [];
   return {
-    frames: toFrame(p, duration(seg)),
+    frames: frameAt(p, endSec) - frameAt(p, startSec),
+    length: round(endSec - startSec),
+    // Khung đầu tiên lệch bao nhiêu so với điểm bắt đầu của đoạn.
+    phase: round(frameAt(p, startSec) / p.export.fps - startSec),
     source: pictureOnly(seg.source),
     transform: seg.transform,
     picture: seg.picture,
@@ -61,8 +68,10 @@ function segmentContent(p, seg) {
     keyframes: p.keyframes.filter((k) => targets.has(k.targetId)),
     easing: p.easing,
     lut: seg.lutOverride ?? [p.lut.globalLutId, p.lut.globalIntensity],
-    export: watermarkOn ? p.export : { ...p.export, watermark: null },
-    frame: [p.settings.width, p.settings.height, p.settings.fps],
+    output: outputOf(p),
+    keyEverySec: p.export.keyEverySec,
+    watermark: watermarkOn ? p.export.watermark : null,
+    frame: [p.settings.width, p.settings.height],
   };
 }
 

@@ -1,16 +1,18 @@
 import { lockOwner, owner, setOwnerNoWatermark, unlockOwner } from '../app/owner.js';
 import { VERSION } from '../app/version.js';
 import { el, toast } from './dom.js';
+import { updateSection } from './update-bar.js';
 
 export const credits = () => el('p', { className: 'credits' }, 'Developed by Nguyễn Mùa', el('br'), 'AI-Assisted Development');
 
-export function openAbout(onOwnerChange) {
+export function openAbout(store, onOwnerChange) {
+  const update = updateSection(store);
   const body = el('div');
   const dialog = el('dialog', { id: 'about', ariaLabel: 'Giới thiệu M-Studio Auto' },
     el('img', { src: 'assets/icons/emblem.webp', width: 795, height: 585, alt: '' }),
     el('p', { className: 'wordmark' }, el('span', { className: 'silver', textContent: 'M-STUDIO' }), ' ', el('span', { className: 'gold', textContent: 'AUTO' })),
     el('p', { className: 'muted', textContent: `Phiên bản ${VERSION}` }),
-    credits(), body,
+    update.node, credits(), body,
     el('button', { type: 'button', className: 'primary', textContent: 'Đóng', onclick: () => dialog.close() }));
 
   const refresh = () => {
@@ -48,7 +50,7 @@ export function openAbout(onOwnerChange) {
   };
 
   body.append(owner.unlocked ? unlockedView() : lockedView());
-  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('close', () => { update.stop(); dialog.remove(); });
   document.body.append(dialog);
   dialog.showModal();
 }

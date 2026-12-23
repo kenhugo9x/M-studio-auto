@@ -2,6 +2,9 @@
 import { defaultParams, EFFECTS } from './effect-spec.js';
 
 const FLOOR = 0.3;
+// Hạt và nhiễu đổi 30 lần mỗi giây ở mọi tốc độ khung hình xuất ra.
+export const NOISE_FPS = 30;
+export const noiseFrame = (sec) => Math.floor(sec * NOISE_FPS + 1e-3);
 const PULSED = new Set(['beatBounce', 'flash']);
 
 // 1 ngay tại beat rồi tắt dần; beat mạnh nảy cao hơn.
@@ -43,5 +46,5 @@ export function lookAt(p, seg, t) {
     : { id: p.lut.globalLutId, intensity: p.lut.globalIntensity };
   const useLut = lut.id !== null && lut.intensity > 0;
   if (!useLut && !Object.keys(effects).length) return null;
-  return { effects, lut: useLut ? lut : null, time: local, frame: Math.round(local * p.settings.fps) };
+  return { effects, lut: useLut ? lut : null, time: local, frame: noiseFrame(local) };
 }

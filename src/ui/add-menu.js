@@ -7,7 +7,7 @@ import { el, icon, toast } from './dom.js';
 import { filePicker, readFiles } from './media-pick.js';
 import { openSheet } from './sheet.js';
 
-const GROUPS = { video: 'Track video', overlay: 'Lớp chồng', text: 'Chữ', audio: 'Âm thanh' };
+const GROUPS = { video: 'Track video', overlay: 'Lớp phủ', text: 'Chữ', audio: 'Âm thanh' };
 
 // Track mà người dùng đang làm việc: mục đang chọn, rồi tới tab đang mở.
 export function trackInFocus(store) {
@@ -40,7 +40,7 @@ export function openAdd({ store, player }, focus = trackInFocus(store)) {
   };
   const addLayer = async (list) => {
     const [media] = await readFiles(list, ['video', 'image']);
-    if (media && store.edit((project) => addOverlay(project, media, at), () => 'Đã thêm lớp chồng. Kéo trên Preview để đặt chỗ.')) store.set({ tab: 'layer', tool: null });
+    if (media && store.edit((project) => addOverlay(project, media, at), () => 'Đã thêm lớp phủ. Kéo trên Preview để đặt chỗ.')) store.set({ tab: 'layer', tool: null });
   };
   const addSound = (role, label) => async (list) => {
     const [media] = await readFiles(list, ['audio', 'video']);
@@ -53,7 +53,7 @@ export function openAdd({ store, player }, focus = trackInFocus(store)) {
 
   const groups = {
     video: [files('image', 'Video, ảnh', p.mode === 'manual' ? 'Nối vào cuối, giữ nguyên độ dài' : 'Nối vào cuối, kết thúc đúng beat', 'video/*,image/*', true, addVideo)],
-    overlay: !empty && [files('layer', 'Video, ảnh chồng (PIP)', 'Đặt lên trên video tại đầu phát', 'video/*,image/*', false, addLayer)],
+    overlay: !empty && [files('layer', 'Video, ảnh phủ lên trên (PIP)', 'Hiện đè lên video, bắt đầu tại đầu phát', 'video/*,image/*', false, addLayer)],
     text: !empty && [el('button', {
       type: 'button', className: 'entry', id: 'add-text',
       onclick: () => {
@@ -70,7 +70,7 @@ export function openAdd({ store, player }, focus = trackInFocus(store)) {
   const order = [focus, ...Object.keys(GROUPS).filter((key) => key !== focus)].filter((key) => groups[key]);
   const dialog = openSheet('Thêm vào dự án', [
     order.map((key, i) => el('section', { className: i ? '' : 'focus' }, el('h3', { textContent: GROUPS[key] }), groups[key])),
-    empty && el('p', { className: 'muted', textContent: 'Thêm video hoặc ảnh trước, rồi mới tới nhạc, chữ và lớp chồng.' }),
+    empty && el('p', { className: 'muted', textContent: 'Thêm video hoặc ảnh trước, rồi mới tới nhạc, chữ và lớp phủ.' }),
   ].flat().filter(Boolean), { id: 'add-sheet' });
   if (!p.segments.length && focus !== 'video') toast('Dự án đang trống. Hãy bắt đầu bằng video hoặc ảnh.');
 }

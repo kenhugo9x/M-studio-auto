@@ -1,4 +1,4 @@
-// Bảng chỉnh màu, mask, tách nền và vị trí. Dùng chung cho đoạn video và lớp chồng.
+// Bảng chỉnh màu, mask, tách nền và vị trí. Dùng chung cho đoạn video và lớp phủ.
 import { COLOR_KEYS, defaultChroma, defaultColor, defaultMask } from '../../core/project/defaults.js';
 import { clearKeys, keyAt, keyTimes, patchItem, setKeyEasing, setTransform, spanOf, toggleKey, transformNow } from '../../core/timeline/layer-tools.js';
 import { el, icon } from '../dom.js';
@@ -53,7 +53,7 @@ export function chromaPanel(context, item) {
     return [
       row(button('Nền xanh lá', () => put(defaultChroma()), { className: 'primary' }), button('Nền xanh dương', () => put({ ...defaultChroma(), color: '#0047FF' })),
         button('Chấm màu trên hình', pick)),
-      el('p', { textContent: 'Đặt clip nền xanh làm lớp chồng thì phần nền bị xóa sẽ lộ video bên dưới.' }),
+      el('p', { textContent: 'Đặt clip nền xanh làm lớp phủ thì phần nền bị xóa sẽ lộ video bên dưới.' }),
     ];
   }
   return [

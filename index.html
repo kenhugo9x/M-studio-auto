@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>M-Studio Auto</title>
-  <meta name="claude:search" content="Trình dựng video tiếng Việt chạy trong trình duyệt. Luồng Auto dựng theo 12 gói và nhịp nhạc; luồng Manual cho cắt, ghép, chữ, lớp chồng, tách nền, màu và âm thanh. Xuất MP4 ngay trên máy.">
+  <meta name="claude:search" content="Trình dựng video tiếng Việt chạy trong trình duyệt. Luồng Auto dựng theo 12 gói và nhịp nhạc; luồng Manual cho cắt, ghép, chữ, lớp phủ, tách nền, màu và âm thanh. Xuất MP4 ngay trên máy.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0B0B0D">
   <meta name="description" content="Dựng video khớp nhịp nhạc ngay trên máy, không cần mạng.">
@@ -21,6 +21,7 @@
     <p id="splash-note">Đang mở dự án</p>
   </div>
 
+  <div id="update" role="status" hidden></div>
   <div id="app">
     <header id="top">
       <button id="about-open" type="button" aria-label="Giới thiệu M-Studio Auto"><img src="assets/icons/mark-192.png" width="34" height="34" alt=""></button>
@@ -31,13 +32,13 @@
       </div>
       <button id="undo" class="icon" type="button" aria-label="Hoàn tác"></button>
       <button id="redo" class="icon" type="button" aria-label="Làm lại"></button>
-      <button id="export-open" class="icon" type="button" aria-label="Export"></button>
     </header>
 
     <section id="preview" aria-label="Xem trước">
       <div id="stage"><canvas id="screen" width="540" height="960"></canvas></div>
       <p id="picture-note" role="status" hidden></p>
       <button id="sync" type="button"></button>
+      <button id="compare" class="icon" type="button" aria-label="So sánh Trước và Sau"></button>
     </section>
 
     <div id="transport" role="toolbar" aria-label="Điều khiển phát">
@@ -52,6 +53,7 @@
 
     <section id="timeline" aria-label="Timeline"></section>
     <section id="panel" aria-live="off"></section>
+    <section id="drawer" aria-label="Ngăn kéo" hidden></section>
     <nav id="tabs" role="tablist" aria-label="Quy trình"></nav>
   </div>
 

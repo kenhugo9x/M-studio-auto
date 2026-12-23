@@ -5,6 +5,7 @@ import {
 } from '../../vendor/mediabunny/mediabunny.min.js';
 import { mixBlock, planVoices } from '../core/audio/mix.js';
 import { setWatermarkOn } from '../core/cache/hash.js';
+import { forExport, outputOf } from '../core/export/output.js';
 import { frameCount, planUnits } from '../core/export/plan.js';
 import { parseCube } from '../core/lut/cube.js';
 import { duration, fromFrame, mediaOf, totalDuration } from '../core/timeline/time.js';
@@ -15,7 +16,6 @@ import { ChunkStore } from './chunks.js';
 import { ExportError, FrameReader, MediaFiles, PcmReader } from './sources.js';
 
 const QUEUE = 4;
-const KEY_EVERY_SEC = 2;
 const STALL_MS = 30000;
 const OUTPUT_DIR = 'exports';
 
@@ -24,6 +24,8 @@ export class Cancelled extends Error {}
 // job: { project, blobs, luts, mark, configs, isCancelled, onProgress, onUnit }
 export async function runExport(job) {
   setWatermarkOn(Boolean(job.mark));
+  // Từ đây mọi phép tính khung hình theo lưới của tệp xuất.
+  job.project = forExport(job.project);
   const { project: p } = job;
   const units = planUnits(p);
   const chunks = await ChunkStore.open();
@@ -33,7 +35,7 @@ export async function runExport(job) {
     const file = await mux(job, units, chunks, files, config);
     await verify(file.blob, frameCount(p));
     await chunks.keepOnly(new Set([...units.map((u) => u.hash), ...(job.keep ?? [])]));
-    return { ...file, codec: config.codec, reused, total: units.length };
+    return { ...file, codec: config.codec, width: config.width, height: config.height, fps: config.framerate, reused, total: units.length };
   } finally {
     files.close();
   }
@@ -89,8 +91,8 @@ const toBytes = (data) => (ArrayBuffer.isView(data) ? new Uint8Array(data.buffer
 
 async function renderUnits(job, units, chunks, files, config, key) {
   const { project: p } = job;
-  const { fps } = p.settings;
-  const canvas = new OffscreenCanvas(p.settings.width, p.settings.height);
+  const { fps, width, height } = outputOf(p);
+  const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d', { alpha: false });
   const effects = new Effects(() => {});
   for (const [id, text] of job.luts) effects.addLut(id, parseCube(text));
@@ -165,7 +167,7 @@ async function renderUnits(job, units, chunks, files, config, key) {
         checkEffects(p, t, effects);
         const picture = new VideoFrame(canvas, { timestamp: Math.round((frame * 1e6) / fps), duration: Math.round(1e6 / fps), alpha: 'discard' });
         try {
-          encoder.encode(picture, { keyFrame: (frame - unit.start) % (KEY_EVERY_SEC * fps) === 0 });
+          encoder.encode(picture, { keyFrame: (frame - unit.start) % (p.export.keyEverySec * fps) === 0 });
         } catch (error) {
           throw failure ?? new EncoderFailure(error.message);
         } finally {

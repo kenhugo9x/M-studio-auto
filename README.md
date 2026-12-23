@@ -24,18 +24,22 @@ rồi thay `OWNER_KEY_SHA256` bằng kết quả của lệnh:
 
 App chạy hoàn toàn trên máy người dùng nên người sửa được mã vẫn bỏ được watermark.
 
-## Đã có trong bản 0.5.0
+## Đã có trong bản 0.6.0
 
 - Hai luồng tách riêng, mỗi luồng giữ một dự án: Auto (theo gói) và Manual (dự án trống, không tự cắt hay ép nhịp)
-- Auto: 12 gói Bắt Beat, Điện Ảnh, Kỷ Niệm, Sạch Chữ × 15s, 45s, 60s trong `assets/presets/templates.json`; phần tự sửa được giữ khi đổi gói
+- Ngăn kéo nửa dưới cho Templates và Hiệu ứng; Preview và Timeline co lại phía trên nên không bị che
+- Auto: 12 gói Xé Gió Beat, Cine Frame, Giang Hồ Ký, Hook 3 Giây × 15s, 45s, 60s trong `assets/presets/templates.json`; phần tự sửa được giữ khi đổi gói
+- Template của tôi: lưu trên máy, xuất và nhập tệp .json (`schema/template.schema.json`), không kèm video, ảnh, nhạc, lớp phủ
+- 15 hiệu ứng có thumbnail, mục yêu thích, thanh cường độ nhanh và phần Tùy chỉnh
 - Cắt: tách, tỉa, xóa, nhân bản, đổi thứ tự, đóng băng khung, 0,2x–10x, speed ramp, crop, xoay, lật, bốn tỉ lệ khung
-- Lớp: PIP, độ mờ, chế độ hòa trộn, mask, keyframe vị trí, cỡ, góc, độ mờ
-- Màu: tách nền theo màu, chín thông số chỉnh màu, LUT dựng sẵn và tệp .cube
-- 12 hiệu ứng, chuyển cảnh, chữ nhiều lớp với năm phông có dấu tiếng Việt
+- Lớp phủ: chuyển hoặc nhân clip giữa track chính và lớp phủ, độ mờ, hòa trộn, mask, tách nền, keyframe
+- Timeline: khóa và tắt tiếng từng track, marker, Fit, so sánh Trước/Sau trên Preview
 - Tiếng: tự dò beat, sửa mốc beat bằng tay, tách tiếng, nhiều track nhạc và SFX, fade
+- Màn hình Export: 720p, 1080p, 4K; 15, 25, 30, 60fps; keyframe 1–2 giây; kiểm tra máy, cảnh báo, ước tính
 - Xuất MP4 H.264 và AAC ngay trên máy bằng WebCodecs; "Dựng lại" chỉ render phần đã sửa, phần còn lại lấy từ OPFS
+- Bản nháp và hỏi lại trước khi xóa mục đã chỉnh sửa
 
-Chưa có: proxy, chia sẻ template và QR.
+Chưa có: proxy, chia sẻ template bằng QR.
 
 ## Mã nguồn bên thứ ba
 

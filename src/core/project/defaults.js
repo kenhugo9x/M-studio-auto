@@ -21,6 +21,9 @@ export const defaultTextStyle = () => ({
   background: { color: '#000000', opacity: 0, radiusPx: 20, paddingPx: 24 },
 });
 
+// Cạnh ngắn, tốc độ khung hình và khoảng cách giữa hai khung chính của tệp xuất.
+export const DEFAULT_OUTPUT = { resolution: 1080, fps: 30, keyEverySec: 2 };
+
 export const DEFAULT_BACKGROUND = { type: 'color', color: '#000000' };
 
 export const ASPECTS = {
@@ -50,19 +53,19 @@ export function emptyProject(id, now, name = 'Dự án mới') {
     id: `track_${type}`, type, name: title, order, locked: false, hidden: false, muted: false, itemIds: [],
   });
   return {
-    schemaVersion: 3, id, name, mode: 'manual', template: null, createdAt: now, updatedAt: now, revision: 0,
+    schemaVersion: 4, id, name, mode: 'manual', template: null, createdAt: now, updatedAt: now, revision: 0,
     settings: {
       width: 1080, height: 1920, fps: 30, sampleRate: 48000, maxDurationSec: 300, uiMode: 'pro',
       background: { ...DEFAULT_BACKGROUND },
       ripple: { snapTo: 'beat', maxAbsorbSec: 0.5, minSegmentSec: 0.1 }, preview: { proxyHeight: 540, abLoop: null },
     },
-    media: [], beatMarkers: [], segments: [],
-    tracks: [track('effect', 'Hiệu ứng', 0), track('text', 'Chữ', 1), track('overlay', 'Lớp chồng', 2), track('video', 'Video', 3), track('audio', 'Âm thanh', 4)],
+    media: [], beatMarkers: [], markers: [], segments: [],
+    tracks: [track('effect', 'Hiệu ứng', 0), track('text', 'Chữ', 1), track('overlay', 'Lớp phủ', 2), track('video', 'Video', 3), track('audio', 'Âm thanh', 4)],
     transitions: [], textAnimations: [], overlays: [], effects: [], keyframes: [], easing: withEasing([]), audioClips: [],
     lut: { globalLutId: null, globalIntensity: 1, items: [] },
     export: {
       engine: 'auto', container: 'mp4', videoCodec: 'avc1.640028', videoBitrate: 12000000, audioCodec: 'mp4a.40.2', audioBitrate: 192000,
-      watermark: { style: 'mark', corner: 'topRight', opacity: 0.3 },
+      ...DEFAULT_OUTPUT, watermark: { style: 'mark', corner: 'topRight', opacity: 0.3 },
     },
   };
 }

@@ -29,6 +29,9 @@ export class Player extends EventTarget {
     this.picture = 'ready';
     this.missing = new Set();
     this.watermark = null;
+    // So sánh Trước/Sau: vị trí vạch chia (0..1), null là tắt. Chỉ có ở Preview, không vào bản xuất.
+    this.compare = null;
+    this.clip = null;
     this.sounds = new Map();
     this.fonts = new Set(['Be Vietnam Pro']);
     this.effects = new Effects(() => this.draw());
@@ -39,6 +42,8 @@ export class Player extends EventTarget {
 
   get project() { return this.store.project; }
   get loop() { return this.project.settings.preview.abLoop; }
+  // Vùng đang phát lặp; lúc xem thử một đoạn thì vùng lặp tạm nghỉ.
+  get range() { return this.clip ? null : this.loop; }
 
   resize() {
     const { width, height, preview } = this.project.settings;
@@ -265,10 +270,20 @@ export class Player extends EventTarget {
     }
   }
 
+  // Phát một lượt rồi dừng về chỗ cũ, để thấy ngay hiệu ứng vừa gắn.
+  preview({ startSec, endSec }) {
+    this.pause();
+    const back = this.time >= startSec && this.time < endSec ? this.time : startSec;
+    this.seek(startSec);
+    this.clip = { endSec, back };
+    this.play();
+  }
+
   play() {
     const total = totalDuration(this.project);
     if (!total) return;
-    if (this.loop && (this.time < this.loop.startSec || this.time >= this.loop.endSec)) this.time = this.loop.startSec;
+    const { range } = this;
+    if (range && (this.time < range.startSec || this.time >= range.endSec)) this.time = range.startSec;
     else if (this.time >= total - 0.05) this.time = 0;
     this.playing = true;
     this.base = this.time;
@@ -281,6 +296,7 @@ export class Player extends EventTarget {
   pause() {
     if (!this.playing) return;
     this.playing = false;
+    this.clip = null;
     cancelAnimationFrame(this.frame);
     for (const { node } of this.sounds.values()) node.pause();
     this.dispatchEvent(new Event('state'));
@@ -300,14 +316,16 @@ export class Player extends EventTarget {
   tick() {
     if (!this.playing) return;
     this.time = this.base + (performance.now() - this.since) / 1000;
-    const end = Math.min(this.loop?.endSec ?? Infinity, totalDuration(this.project));
+    const { range, clip } = this;
+    const end = Math.min(range?.endSec ?? clip?.endSec ?? Infinity, totalDuration(this.project));
     if (this.time >= end) {
-      if (!this.loop) {
+      if (!range) {
         this.time = end;
         this.pause();
+        if (clip) this.seek(clip.back);
         return;
       }
-      this.time = this.base = this.loop.startSec;
+      this.time = this.base = range.startSec;
       this.since = performance.now();
       this.syncAudio(true);
     } else this.syncAudio(false);
@@ -320,8 +338,21 @@ export class Player extends EventTarget {
     this.stamp = this.time;
     this.prepare(this.time);
     this.compositor.draw(this.ctx, this.project, this.time, this.watermark);
+    if (this.compare !== null) this.drawBefore();
     this.dispatchEvent(new Event('time'));
     this.reportPicture();
+  }
+
+  // Nửa trái là hình gốc: giữ điểm cắt, tốc độ và khung, bỏ hiệu ứng, màu, LUT, tách nền, mask, chữ và lớp phủ.
+  drawBefore() {
+    const { width, height } = this.canvas;
+    const cut = Math.round(width * this.compare);
+    if (!cut) return;
+    this.plain ??= { compositor: new Compositor((media, item) => this.frameOf(media, item)), canvas: new OffscreenCanvas(width, height) };
+    const { compositor, canvas } = this.plain;
+    if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+    compositor.draw(canvas.getContext('2d', { alpha: false }), { ...this.project, overlays: [], textAnimations: [] }, this.time);
+    this.ctx.drawImage(canvas, 0, 0, cut, height, 0, 0, cut, height);
   }
 
   // Báo cho giao diện biết khung đang hiện là hình thật, đang chờ, hay không lấy được.

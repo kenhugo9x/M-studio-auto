@@ -47,6 +47,8 @@ export function select(id, label, options, value, onPick) {
 }
 
 export const button = (textContent, onclick, props = {}) => el('button', { type: 'button', textContent, onclick, ...props });
+export const fact = (label, value, className = '') =>
+  el('li', {}, el('span', { textContent: label }), el('span', { textContent: value, className }));
 export const row = (...children) => el('div', { className: 'row' }, ...children);
 
 // Dải công cụ cuộn ngang. Mục có `open` mở bảng con; mục có `run` thực hiện ngay.

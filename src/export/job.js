@@ -1,6 +1,7 @@
 // Lần xuất đang chạy. Sống độc lập với giao diện để đổi tab không làm gián đoạn.
 import { addRendered, setRendered } from '../core/cache/hash.js';
 import { mediaBlob } from '../storage/files.js';
+import { outputBytes, outputOf } from '../core/export/output.js';
 import { videoConfigs } from './encoder-check.js';
 import { listChunks } from './chunks.js';
 
@@ -30,14 +31,15 @@ class ExportJob extends EventTarget {
 
   // `mark` là ảnh watermark, hoặc null khi chủ sở hữu đã tắt.
   // `others`: dự án của luồng còn lại, để không dọn mất phần đã render của nó.
-  async start(project, mark, others = []) {
+  // `fileName`: tên người dùng đặt trên màn hình Export; bỏ trống thì lấy tên dự án.
+  async start(project, mark, others = [], fileName = '') {
     if (this.busy) return;
     this.dropResult();
     this.stopped = false;
     this.update({ state: 'running', message: '', progress: { phase: 'prepare', done: 0, total: 1 }, began: performance.now() });
     try {
       if (!project.segments.length) throw new Error('Dự án đang trống. Hãy thêm video hoặc ảnh trước.');
-      const job = await this.collect(structuredClone(project), mark);
+      const job = await this.collect(structuredClone(project), mark, fileName || project.name);
       job.keep = others.flatMap((p) => [...p.segments, ...p.transitions].map((x) => x.cache.renderHash)).filter(Boolean);
       if (this.stopped) throw new Error('stopped');
       await this.keepAwake();
@@ -53,13 +55,14 @@ class ExportJob extends EventTarget {
     this.dispatchEvent(new Event('settled'));
   }
 
-  async collect(project, mark) {
+  async collect(project, mark, fileName) {
     if (!('VideoEncoder' in globalThis)) throw new Error('Trình duyệt này không có WebCodecs. Mở app bằng Chrome hoặc Edge bản mới.');
-    const configs = await videoConfigs(project.settings, project.export);
-    if (!configs.length) throw new Error(`Máy này không mã hóa được H.264 ở ${project.settings.width}×${project.settings.height}.`);
+    const output = outputOf(project);
+    const configs = await videoConfigs(output);
+    if (!configs.length) throw new Error(`Máy này không mã hóa được H.264 ở ${output.width}×${output.height}, ${output.fps}fps. Hãy chọn mức thấp hơn.`);
     const seconds = project.segments.at(-1).timeRange.endSec;
     // Các phần đã render và tệp MP4 cùng nằm trên máy trong lúc xuất.
-    const need = (2 * seconds * (project.export.videoBitrate + project.export.audioBitrate)) / 8 + SPARE_BYTES;
+    const need = 2 * outputBytes(project, seconds) + SPARE_BYTES;
     const room = await navigator.storage?.estimate?.().catch(() => null);
     if (room && room.quota - room.usage < need) {
       throw new Error(`Cần khoảng ${Math.ceil(need / 1e6)} MB trống để xuất, trình duyệt chỉ còn ${Math.floor((room.quota - room.usage) / 1e6)} MB.`);
@@ -78,7 +81,7 @@ class ExportJob extends EventTarget {
       if (!blob) throw new Error(`Không tìm thấy LUT "${item.name}" trên máy này.`);
       luts.push([item.id, await blob.text()]);
     }
-    return { project, blobs, luts, configs, mark: mark && (await createImageBitmap(mark)), fileName: fileNameOf(project.name) };
+    return { project, blobs, luts, configs, mark: mark && (await createImageBitmap(mark)), fileName: fileNameOf(fileName) };
   }
 
   run(job) {

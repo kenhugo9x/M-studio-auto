@@ -1,0 +1,1157 @@
+{
+  "schemaVersion": 3,
+  "id": "proj_demo",
+  "name": "Dự án mẫu",
+  "createdAt": "2026-12-22T04:38:00Z",
+  "updatedAt": "2026-12-22T04:38:00Z",
+  "revision": 0,
+  "settings": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "sampleRate": 48000,
+    "maxDurationSec": 300,
+    "uiMode": "simple",
+    "ripple": {
+      "snapTo": "beat",
+      "maxAbsorbSec": 0.5,
+      "minSegmentSec": 0.1
+    },
+    "preview": {
+      "proxyHeight": 540,
+      "abLoop": null
+    },
+    "background": {
+      "type": "color",
+      "color": "#000000"
+    }
+  },
+  "media": [
+    {
+      "id": "media_a",
+      "kind": "video",
+      "name": "clip-a.webm",
+      "mimeType": "video/webm",
+      "path": "assets/demo/clip-a.webm",
+      "sizeBytes": 762981,
+      "sha256": null,
+      "durationSec": 10,
+      "width": 540,
+      "height": 960,
+      "hasAudio": false,
+      "proxy": {
+        "status": "none",
+        "path": null,
+        "height": null
+      }
+    },
+    {
+      "id": "media_b",
+      "kind": "video",
+      "name": "clip-b.webm",
+      "mimeType": "video/webm",
+      "path": "assets/demo/clip-b.webm",
+      "sizeBytes": 762971,
+      "sha256": null,
+      "durationSec": 10,
+      "width": 540,
+      "height": 960,
+      "hasAudio": false,
+      "proxy": {
+        "status": "none",
+        "path": null,
+        "height": null
+      }
+    },
+    {
+      "id": "media_c",
+      "kind": "video",
+      "name": "clip-c.webm",
+      "mimeType": "video/webm",
+      "path": "assets/demo/clip-c.webm",
+      "sizeBytes": 636574,
+      "sha256": null,
+      "durationSec": 10,
+      "width": 540,
+      "height": 960,
+      "hasAudio": false,
+      "proxy": {
+        "status": "none",
+        "path": null,
+        "height": null
+      }
+    },
+    {
+      "id": "media_d",
+      "kind": "image",
+      "name": "photo-d.jpg",
+      "mimeType": "image/jpeg",
+      "path": "assets/demo/photo-d.jpg",
+      "sizeBytes": 62314,
+      "sha256": null,
+      "durationSec": null,
+      "width": 1080,
+      "height": 1920,
+      "hasAudio": false,
+      "proxy": {
+        "status": "none",
+        "path": null,
+        "height": null
+      }
+    },
+    {
+      "id": "media_music",
+      "kind": "audio",
+      "name": "music-120bpm.mp3",
+      "mimeType": "audio/mpeg",
+      "path": "assets/demo/music-120bpm.mp3",
+      "sizeBytes": 288750,
+      "sha256": null,
+      "durationSec": 24,
+      "width": null,
+      "height": null,
+      "hasAudio": true,
+      "proxy": {
+        "status": "none",
+        "path": null,
+        "height": null
+      }
+    }
+  ],
+  "beatMarkers": [
+    {
+      "id": "beat_000",
+      "timeSec": 0,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_001",
+      "timeSec": 0.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_002",
+      "timeSec": 1,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_003",
+      "timeSec": 1.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_004",
+      "timeSec": 2,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_005",
+      "timeSec": 2.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_006",
+      "timeSec": 3,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_007",
+      "timeSec": 3.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_008",
+      "timeSec": 4,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_009",
+      "timeSec": 4.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_010",
+      "timeSec": 5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_011",
+      "timeSec": 5.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_012",
+      "timeSec": 6,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_013",
+      "timeSec": 6.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_014",
+      "timeSec": 7,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_015",
+      "timeSec": 7.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_016",
+      "timeSec": 8,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_017",
+      "timeSec": 8.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_018",
+      "timeSec": 9,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_019",
+      "timeSec": 9.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_020",
+      "timeSec": 10,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_021",
+      "timeSec": 10.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_022",
+      "timeSec": 11,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_023",
+      "timeSec": 11.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_024",
+      "timeSec": 12,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_025",
+      "timeSec": 12.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_026",
+      "timeSec": 13,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_027",
+      "timeSec": 13.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_028",
+      "timeSec": 14,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_029",
+      "timeSec": 14.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_030",
+      "timeSec": 15,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_031",
+      "timeSec": 15.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_032",
+      "timeSec": 16,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_033",
+      "timeSec": 16.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_034",
+      "timeSec": 17,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_035",
+      "timeSec": 17.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_036",
+      "timeSec": 18,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_037",
+      "timeSec": 18.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_038",
+      "timeSec": 19,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_039",
+      "timeSec": 19.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_040",
+      "timeSec": 20,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_041",
+      "timeSec": 20.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_042",
+      "timeSec": 21,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_043",
+      "timeSec": 21.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_044",
+      "timeSec": 22,
+      "strength": 1,
+      "isDownbeat": true,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_045",
+      "timeSec": 22.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_046",
+      "timeSec": 23,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    },
+    {
+      "id": "beat_047",
+      "timeSec": 23.5,
+      "strength": 0.6,
+      "isDownbeat": false,
+      "origin": "manual",
+      "audioClipId": "audio_music"
+    }
+  ],
+  "segments": [
+    {
+      "id": "seg_1",
+      "name": "Clip A",
+      "timeRange": {
+        "startSec": 0,
+        "endSec": 4
+      },
+      "anchorBeatId": "beat_000",
+      "lockSync": true,
+      "syncOffsetSec": 0,
+      "swapGroup": "A",
+      "cacheStatus": "dirty",
+      "cache": {
+        "renderHash": null,
+        "chunkPath": null
+      },
+      "source": {
+        "mediaId": "media_a",
+        "inSec": 2,
+        "outSec": 6,
+        "speed": 1,
+        "freezeTailSec": 0,
+        "fit": "cover",
+        "volume": 0.3,
+        "muted": false,
+        "fadeInSec": 0,
+        "fadeOutSec": 0,
+        "speedCurve": null,
+        "freeze": false
+      },
+      "transform": {
+        "position": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "lutOverride": null,
+      "picture": {
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "rotate": 0,
+        "flipH": false,
+        "flipV": false,
+        "mask": {
+          "type": "none",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.6,
+          "height": 0.6,
+          "rotation": 0,
+          "feather": 0.1,
+          "roundness": 0,
+          "invert": false
+        },
+        "chroma": null,
+        "color": {
+          "brightness": 0,
+          "contrast": 0,
+          "saturation": 0,
+          "temp": 0,
+          "highlights": 0,
+          "shadows": 0,
+          "sharpen": 0,
+          "vignette": 0,
+          "grain": 0
+        }
+      }
+    },
+    {
+      "id": "seg_2",
+      "name": "Clip B",
+      "timeRange": {
+        "startSec": 4,
+        "endSec": 7
+      },
+      "anchorBeatId": "beat_008",
+      "lockSync": true,
+      "syncOffsetSec": 0,
+      "swapGroup": "A",
+      "cacheStatus": "dirty",
+      "cache": {
+        "renderHash": null,
+        "chunkPath": null
+      },
+      "source": {
+        "mediaId": "media_b",
+        "inSec": 3,
+        "outSec": 6,
+        "speed": 1,
+        "freezeTailSec": 0,
+        "fit": "cover",
+        "volume": 0.3,
+        "muted": false,
+        "fadeInSec": 0,
+        "fadeOutSec": 0,
+        "speedCurve": null,
+        "freeze": false
+      },
+      "transform": {
+        "position": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "lutOverride": null,
+      "picture": {
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "rotate": 0,
+        "flipH": false,
+        "flipV": false,
+        "mask": {
+          "type": "none",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.6,
+          "height": 0.6,
+          "rotation": 0,
+          "feather": 0.1,
+          "roundness": 0,
+          "invert": false
+        },
+        "chroma": null,
+        "color": {
+          "brightness": 0,
+          "contrast": 0,
+          "saturation": 0,
+          "temp": 0,
+          "highlights": 0,
+          "shadows": 0,
+          "sharpen": 0,
+          "vignette": 0,
+          "grain": 0
+        }
+      }
+    },
+    {
+      "id": "seg_3",
+      "name": "Ảnh D",
+      "timeRange": {
+        "startSec": 7,
+        "endSec": 11
+      },
+      "anchorBeatId": "beat_014",
+      "lockSync": true,
+      "syncOffsetSec": 0,
+      "swapGroup": null,
+      "cacheStatus": "dirty",
+      "cache": {
+        "renderHash": null,
+        "chunkPath": null
+      },
+      "source": {
+        "mediaId": "media_d",
+        "inSec": 0,
+        "outSec": 4,
+        "speed": 1,
+        "freezeTailSec": 0,
+        "fit": "cover",
+        "volume": 0.3,
+        "muted": false,
+        "fadeInSec": 0,
+        "fadeOutSec": 0,
+        "speedCurve": null,
+        "freeze": false
+      },
+      "transform": {
+        "position": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "lutOverride": null,
+      "picture": {
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "rotate": 0,
+        "flipH": false,
+        "flipV": false,
+        "mask": {
+          "type": "none",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.6,
+          "height": 0.6,
+          "rotation": 0,
+          "feather": 0.1,
+          "roundness": 0,
+          "invert": false
+        },
+        "chroma": null,
+        "color": {
+          "brightness": 0,
+          "contrast": 0,
+          "saturation": 0,
+          "temp": 0,
+          "highlights": 0,
+          "shadows": 0,
+          "sharpen": 0,
+          "vignette": 0,
+          "grain": 0
+        }
+      }
+    },
+    {
+      "id": "seg_4",
+      "name": "Clip C",
+      "timeRange": {
+        "startSec": 11,
+        "endSec": 16
+      },
+      "anchorBeatId": "beat_022",
+      "lockSync": true,
+      "syncOffsetSec": 0,
+      "swapGroup": "A",
+      "cacheStatus": "dirty",
+      "cache": {
+        "renderHash": null,
+        "chunkPath": null
+      },
+      "source": {
+        "mediaId": "media_c",
+        "inSec": 1,
+        "outSec": 6,
+        "speed": 1,
+        "freezeTailSec": 0,
+        "fit": "cover",
+        "volume": 0.3,
+        "muted": false,
+        "fadeInSec": 0,
+        "fadeOutSec": 0,
+        "speedCurve": null,
+        "freeze": false
+      },
+      "transform": {
+        "position": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "lutOverride": null,
+      "picture": {
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "rotate": 0,
+        "flipH": false,
+        "flipV": false,
+        "mask": {
+          "type": "none",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.6,
+          "height": 0.6,
+          "rotation": 0,
+          "feather": 0.1,
+          "roundness": 0,
+          "invert": false
+        },
+        "chroma": null,
+        "color": {
+          "brightness": 0,
+          "contrast": 0,
+          "saturation": 0,
+          "temp": 0,
+          "highlights": 0,
+          "shadows": 0,
+          "sharpen": 0,
+          "vignette": 0,
+          "grain": 0
+        }
+      }
+    }
+  ],
+  "tracks": [
+    {
+      "id": "track_video",
+      "type": "video",
+      "name": "Video/Ảnh",
+      "order": 0,
+      "locked": false,
+      "hidden": false,
+      "muted": false,
+      "itemIds": [
+        "seg_1",
+        "seg_2",
+        "seg_3",
+        "seg_4"
+      ]
+    },
+    {
+      "id": "track_overlay",
+      "type": "overlay",
+      "name": "Lớp phủ",
+      "order": 1,
+      "locked": false,
+      "hidden": false,
+      "muted": false,
+      "itemIds": []
+    },
+    {
+      "id": "track_effect",
+      "type": "effect",
+      "name": "Hiệu ứng",
+      "order": 2,
+      "locked": false,
+      "hidden": false,
+      "muted": false,
+      "itemIds": []
+    },
+    {
+      "id": "track_text",
+      "type": "text",
+      "name": "Chữ/Phụ đề",
+      "order": 3,
+      "locked": false,
+      "hidden": false,
+      "muted": false,
+      "itemIds": [
+        "text_title",
+        "text_sub"
+      ]
+    },
+    {
+      "id": "track_audio",
+      "type": "audio",
+      "name": "Audio",
+      "order": 4,
+      "locked": false,
+      "hidden": false,
+      "muted": false,
+      "itemIds": [
+        "audio_music"
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "trans_1",
+      "fromSegmentId": "seg_1",
+      "toSegmentId": "seg_2",
+      "type": "dissolve",
+      "durationSec": 0.4,
+      "easingId": "ease_smooth",
+      "params": {},
+      "cacheStatus": "dirty",
+      "cache": {
+        "renderHash": null,
+        "chunkPath": null
+      }
+    },
+    {
+      "id": "trans_2",
+      "fromSegmentId": "seg_2",
+      "toSegmentId": "seg_3",
+      "type": "zoom",
+      "durationSec": 0.4,
+      "easingId": "ease_smooth",
+      "params": {},
+      "cacheStatus": "dirty",
+      "cache": {
+        "renderHash": null,
+        "chunkPath": null
+      }
+    },
+    {
+      "id": "trans_3",
+      "fromSegmentId": "seg_3",
+      "toSegmentId": "seg_4",
+      "type": "slide",
+      "durationSec": 0.4,
+      "easingId": "ease_smooth",
+      "params": {},
+      "cacheStatus": "dirty",
+      "cache": {
+        "renderHash": null,
+        "chunkPath": null
+      }
+    },
+    {
+      "id": "trans_4",
+      "fromSegmentId": "seg_4",
+      "toSegmentId": null,
+      "type": "fade",
+      "durationSec": 0.8,
+      "easingId": "ease_smooth",
+      "params": {},
+      "cacheStatus": "dirty",
+      "cache": {
+        "renderHash": null,
+        "chunkPath": null
+      }
+    }
+  ],
+  "textAnimations": [
+    {
+      "id": "text_title",
+      "segmentId": "seg_1",
+      "timeRange": {
+        "startSec": 0.5,
+        "endSec": 3
+      },
+      "kind": "title",
+      "text": "Xin chào",
+      "words": [],
+      "style": {
+        "fontFamily": "Be Vietnam Pro",
+        "sizePx": 130,
+        "color": "#FFFFFF",
+        "strokeColor": "#000000",
+        "strokePx": 6,
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0,
+          "blurPx": 12,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#000000",
+          "opacity": 0,
+          "radiusPx": 20,
+          "paddingPx": 24
+        }
+      },
+      "transform": {
+        "position": {
+          "x": 0.5,
+          "y": 0.4
+        },
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "enter": {
+        "preset": "pop",
+        "durationSec": 0.4,
+        "easingId": "ease_smooth"
+      },
+      "exit": {
+        "preset": "fade",
+        "durationSec": 0.3,
+        "easingId": "ease_linear"
+      }
+    },
+    {
+      "id": "text_sub",
+      "segmentId": "seg_2",
+      "timeRange": {
+        "startSec": 0.5,
+        "endSec": 2.5
+      },
+      "kind": "subtitle",
+      "text": "Chữ chạy theo nhịp",
+      "words": [
+        {
+          "text": "Chữ",
+          "startSec": 0,
+          "endSec": 0.5
+        },
+        {
+          "text": "chạy",
+          "startSec": 0.5,
+          "endSec": 1
+        },
+        {
+          "text": "theo",
+          "startSec": 1,
+          "endSec": 1.5
+        },
+        {
+          "text": "nhịp",
+          "startSec": 1.5,
+          "endSec": 2
+        }
+      ],
+      "style": {
+        "fontFamily": "Be Vietnam Pro",
+        "sizePx": 76,
+        "color": "#F5C542",
+        "strokeColor": "#000000",
+        "strokePx": 6,
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0,
+          "blurPx": 12,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#000000",
+          "opacity": 0,
+          "radiusPx": 20,
+          "paddingPx": 24
+        }
+      },
+      "transform": {
+        "position": {
+          "x": 0.5,
+          "y": 0.62
+        },
+        "scale": 1,
+        "rotation": 0,
+        "opacity": 1
+      },
+      "enter": {
+        "preset": "slideUp",
+        "durationSec": 0.2,
+        "easingId": "ease_smooth"
+      },
+      "exit": {
+        "preset": "none",
+        "durationSec": 0,
+        "easingId": "ease_linear"
+      }
+    }
+  ],
+  "overlays": [],
+  "effects": [],
+  "keyframes": [
+    {
+      "id": "kf_1",
+      "targetId": "seg_3",
+      "property": "scale",
+      "timeSec": 0,
+      "value": 1,
+      "easingId": "ease_smooth"
+    },
+    {
+      "id": "kf_2",
+      "targetId": "seg_3",
+      "property": "scale",
+      "timeSec": 4,
+      "value": 1.15,
+      "easingId": "ease_linear"
+    }
+  ],
+  "easing": [
+    {
+      "id": "ease_smooth",
+      "name": "Mượt",
+      "type": "cubicBezier",
+      "points": [
+        0.25,
+        0.1,
+        0.25,
+        1
+      ]
+    },
+    {
+      "id": "ease_out",
+      "name": "Chậm dần",
+      "type": "cubicBezier",
+      "points": [
+        0.16,
+        1,
+        0.3,
+        1
+      ]
+    },
+    {
+      "id": "ease_in",
+      "name": "Nhanh dần",
+      "type": "cubicBezier",
+      "points": [
+        0.7,
+        0,
+        0.84,
+        0
+      ]
+    },
+    {
+      "id": "ease_hold",
+      "name": "Giữ rồi nhảy",
+      "type": "hold",
+      "points": null
+    },
+    {
+      "id": "ease_linear",
+      "name": "Đều",
+      "type": "linear",
+      "points": null
+    }
+  ],
+  "audioClips": [
+    {
+      "id": "audio_music",
+      "segmentId": null,
+      "timeRange": {
+        "startSec": 0,
+        "endSec": 16
+      },
+      "mediaId": "media_music",
+      "sourceInSec": 0,
+      "volume": 1,
+      "fadeInSec": 0,
+      "fadeOutSec": 0.8,
+      "role": "music",
+      "speed": 1,
+      "speedCurve": null
+    }
+  ],
+  "lut": {
+    "globalLutId": null,
+    "globalIntensity": 1,
+    "items": []
+  },
+  "export": {
+    "engine": "auto",
+    "container": "mp4",
+    "videoCodec": "avc1.640028",
+    "videoBitrate": 12000000,
+    "audioCodec": "mp4a.40.2",
+    "audioBitrate": 192000,
+    "watermark": {
+      "style": "mark",
+      "corner": "topRight",
+      "opacity": 0.3
+    }
+  },
+  "mode": "auto",
+  "template": null
+}

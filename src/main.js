@@ -1,12 +1,13 @@
 import { emptyProject } from './core/project/defaults.js';
 import { newId, offBeatSegments } from './core/timeline/edit.js';
-import { removeItem } from './core/timeline/layer-tools.js';
 import { totalDuration } from './core/timeline/time.js';
 import { migrateProject } from './core/project/migrate.js';
 import { forgetLostChunks, refreshCacheStatus, setRendered, setWatermarkOn } from './core/cache/hash.js';
 import { loadOwner, owner } from './app/owner.js';
+import { updater } from './app/update.js';
 import { validateProject } from './core/project/validate.js';
 import { dbGet } from './storage/db.js';
+import { drafts, loadDevice } from './storage/device.js';
 import { removeUnusedFiles } from './storage/files.js';
 import { exportJob } from './export/job.js';
 import { listChunks } from './export/chunks.js';
@@ -16,16 +17,19 @@ import { Timeline } from './ui/timeline/timeline.js';
 import { $, el, formatOffset, formatTime, icon, toast } from './ui/dom.js';
 import { openAdd } from './ui/add-menu.js';
 import { openAuto } from './ui/auto.js';
-import { exportButton, openExport } from './ui/export-sheet.js';
+import { Compare } from './ui/compare.js';
+import { removeWithCare } from './ui/confirm.js';
+import { Drawer } from './ui/drawer.js';
+import { openExport, trackExport } from './ui/export-screen.js';
 import { PreviewGrip } from './ui/preview-grip.js';
 import { openAbout } from './ui/about.js';
+import { updateBar } from './ui/update-bar.js';
 import { editTab } from './ui/tabs/edit.js';
-import { vfxTab } from './ui/tabs/vfx.js';
 import { audioTab } from './ui/tabs/audio.js';
 import { layerTab } from './ui/tabs/layer.js';
 
 const TABS = {
-  edit: ['Edit', editTab], layer: ['Chữ & Lớp', layerTab], vfx: ['VFX/Color', vfxTab], audio: ['Audio', audioTab],
+  edit: ['Edit', editTab], layer: ['Chữ & Lớp', layerTab], vfx: ['Hiệu ứng'], audio: ['Audio', audioTab], export: ['Export'],
 };
 const MIN_SPLASH_MS = 700;
 
@@ -49,13 +53,16 @@ async function openProjects(schema) {
     auto: auto ?? await savedProject(schema, 'current') ?? await (await fetch('schema/project.sample.json')).json(),
     manual: manual ?? emptyProject(newId('proj'), new Date().toISOString()),
   };
-  await removeUnusedFiles(new Set(FLOWS.flatMap((key) => [...projects[key].media, ...projects[key].lut.items]).map((m) => m.id)));
+  const alive = [...FLOWS.map((key) => projects[key]), ...drafts().map((d) => d.project)];
+  await removeUnusedFiles(new Set(alive.flatMap((p) => [...p.media, ...p.lut.items]).map((m) => m.id)));
   return { projects, flow: FLOWS.includes(flow) ? flow : 'auto' };
 }
 
 async function start() {
   const began = performance.now();
-  const schema = await (await fetch('schema/project.schema.json')).json();
+  const json = async (path) => (await fetch(path)).json();
+  const [schema, templateSchema, templates] = await Promise.all(
+    ['schema/project.schema.json', 'schema/template.schema.json', 'assets/presets/templates.json'].map(json).concat(loadDevice()));
   const mark = new Image();
   mark.src = 'assets/icons/mark-192.png';
   const [{ projects, flow }] = await Promise.all([
@@ -72,8 +79,7 @@ async function start() {
   }
   const store = new Store(projects[flow]);
   const player = new Player($('screen'), store);
-  const templates = await (await fetch('assets/presets/templates.json')).json();
-  const context = { store, player, schema, templates, mark };
+  const context = { store, player, schema, templateSchema, templates, mark };
   context.otherProjects = () => FLOWS.filter((key) => key !== store.project.mode).map((key) => projects[key]);
   exportJob.addEventListener('settled', () => store.recheckCache());
   let loopStart = null;
@@ -93,24 +99,40 @@ async function start() {
     player.seek(0);
     toast(key === 'manual' ? 'Manual: tự dựng từ đầu tới cuối, app không tự cắt hay ép nhịp.' : 'Auto: dựng theo gói và nhịp nhạc.');
   };
+  // Mở một dự án đã lưu vào đúng luồng của nó. Dự án đang mở ở luồng đó vẫn lấy lại được bằng Hoàn tác.
+  context.openProject = async (project) => {
+    await switchFlow(project.mode);
+    forgetLostChunks(project);
+    store.restore(project);
+    player.seek(0);
+  };
+  const openTab = (id) => {
+    if (id === 'export') context.showExport();
+    else if (id === 'vfx') context.openDrawer('effects');
+    else store.set({ tab: id, drawer: null });
+  };
   for (const key of FLOWS) $(`flow-${key}`).onclick = () => switchFlow(key);
   $('tabs').append(...Object.entries(TABS).map(([id, [label]]) =>
-    el('button', { type: 'button', role: 'tab', id: `tab-${id}`, onclick: () => store.set({ tab: id }) }, icon(id), label)));
+    el('button', { type: 'button', role: 'tab', id: `tab-${id}`, onclick: () => openTab(id) }, icon(id), label)));
 
-  // Watermark chỉ hiện khi popup Export đang mở, nơi người dùng xem trước bản xuất.
+  // Watermark chỉ hiện khi màn hình Export đang mở, nơi người dùng xem trước bản xuất.
   context.setWatermark = (on) => {
     player.watermark = on && !owner.ownerNoWatermark ? mark : null;
     player.draw();
   };
-  context.showAbout = () => openAbout(() => {
+  context.showAbout = () => openAbout(store, () => {
     setWatermarkOn(!owner.ownerNoWatermark);
     store.recheckCache();
-    context.setWatermark(Boolean($('export-sheet')));
+    context.setWatermark(Boolean($('export-screen')));
   });
   context.showAuto = (pack) => openAuto(context, pack);
   context.showAdd = (focus) => openAdd(context, focus);
   context.showExport = (options) => openExport(context, options);
-  exportButton($('export-open'), () => openExport(context));
+  context.remove = (id) => removeWithCare(context, id);
+  const drawer = new Drawer(context);
+  context.openDrawer = (kind, page) => drawer.open(kind, page);
+  trackExport($('tab-export'));
+  updateBar(store);
   $('about-open').onclick = context.showAbout;
 
   $('play').onclick = () => player.toggle();
@@ -150,7 +172,7 @@ async function start() {
     $('redo').disabled = !store.future.length;
     for (const key of FLOWS) $(`flow-${key}`).setAttribute('aria-pressed', p.mode === key);
     for (const id of ['play', 'loop-a', 'loop-b', 'loop-toggle']) $(id).disabled = !p.segments.length;
-    for (const id of Object.keys(TABS)) $(`tab-${id}`).setAttribute('aria-selected', store.tab === id);
+    for (const id of Object.keys(TABS)) $(`tab-${id}`).setAttribute('aria-selected', store.drawer === 'effects' ? id === 'vfx' : store.tab === id);
     $('loop-a').setAttribute('aria-pressed', loopStart !== null || Boolean(player.loop));
     $('loop-b').setAttribute('aria-pressed', Boolean(player.loop));
     $('loop-toggle').setAttribute('aria-pressed', Boolean(player.loop));
@@ -166,6 +188,8 @@ async function start() {
 
   let panelTime = 0;
   function renderPanel() {
+    drawer.render();
+    if (store.drawer) return;
     const [, build] = TABS[store.tab];
     // Dải công cụ được dựng lại sau mỗi thao tác nên phải giữ chỗ đang cuộn.
     const left = $('tool-strip')?.scrollLeft ?? 0;
@@ -183,8 +207,9 @@ async function start() {
     $('play').setAttribute('aria-label', player.playing ? 'Tạm dừng' : 'Phát');
   }
 
-  const timeline = new Timeline($('timeline'), store, player, context.showAdd);
+  const timeline = new Timeline($('timeline'), context);
   const grip = new PreviewGrip($('stage'), store, player);
+  const compare = new Compare($('stage'), player);
   store.addEventListener('change', ({ detail }) => {
     if (detail === 'peek') {
       player.draw();
@@ -196,6 +221,7 @@ async function start() {
     renderPanel();
     renderClock();
     grip.update();
+    compare.update();
   });
   player.addEventListener('time', () => {
     renderClock();
@@ -225,10 +251,12 @@ async function start() {
     } else if (key === ' ' && !e.target.closest('button')) {
       e.preventDefault();
       player.toggle();
-    } else if (key === 'delete' && store.itemId) {
+    } else if (key === 'delete' && (store.itemId ?? store.selectedId)) {
       e.preventDefault();
-      store.edit((p) => removeItem(p, store.itemId), () => 'Đã xóa lớp.');
-    } else if ((key === 'arrowleft' || key === 'arrowright') && !e.target.closest('#tl-scroll .handle')) {
+      context.remove(store.itemId ?? store.selectedId);
+    } else if (key === 'escape' && store.drawer) {
+      drawer.close();
+    } else if ((key === 'arrowleft' || key === 'arrowright') && !e.target.closest('.handle, #compare-line')) {
       e.preventDefault();
       player.pause();
       player.seek(player.time + (key === 'arrowleft' ? -1 : 1) / store.project.settings.fps);
@@ -252,17 +280,8 @@ async function start() {
   setTimeout(() => $('splash').remove(), 400);
 }
 
-function registerOffline() {
-  if (!('serviceWorker' in navigator) || window.self !== window.top) return;
-  const hadWorker = Boolean(navigator.serviceWorker.controller);
-  navigator.serviceWorker.register('sw.js').catch(() => toast('Không bật được chế độ offline.', true));
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadWorker) toast('Đã tải bản mới. Mở lại app để dùng.');
-  });
-}
-
 start().catch((error) => {
   console.error(error);
   $('splash-note').textContent = `Không mở được app: ${error.message}`;
 });
-registerOffline();
+updater.start().catch(() => toast('Không bật được chế độ offline.', true));

@@ -1,6 +1,6 @@
 import { addBeat, clearBeats, removeBeat } from '../../core/timeline/beat-tools.js';
 import { setBeatGrid } from '../../core/timeline/edit.js';
-import { duplicateItem, patchItem, removeItem, spanOf, splitItem } from '../../core/timeline/layer-tools.js';
+import { duplicateItem, patchItem, spanOf, splitItem } from '../../core/timeline/layer-tools.js';
 import { mediaOf, round } from '../../core/timeline/time.js';
 import { detectBeatsOf } from '../beat-detect.js';
 import { el, formatLength, toast } from '../dom.js';
@@ -81,7 +81,7 @@ function beatPanel({ store, player }) {
 }
 
 export function audioTab(context) {
-  const { store, player, showAdd } = context;
+  const { store, player, showAdd, remove } = context;
   const p = store.project;
   const clips = [...p.audioClips].sort((a, b) => spanOf(p, a).startSec - spanOf(p, b).startSec);
   const clip = clips.find((c) => c.id === store.itemId) ?? clips.find((c) => c.role === 'music') ?? clips[0];
@@ -95,7 +95,7 @@ export function audioTab(context) {
     { id: 'detect', icon: 'vfx', name: 'Dò beat', run: () => detectBeatsOf(store, mediaOf(p, clip.mediaId), clip) },
     { id: 'split', icon: 'split', name: 'Tách', run: run((q) => splitItem(q, clip.id, player.time)) },
     { id: 'duplicate', icon: 'copy', name: 'Nhân đôi', run: run((q) => duplicateItem(q, clip.id)) },
-    { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: run((q) => removeItem(q, clip.id), () => 'Đã xóa âm thanh.') },
+    { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: () => remove(clip.id) },
   ];
   const { startSec, endSec } = spanOf(p, clip);
   return [

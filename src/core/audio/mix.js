@@ -15,7 +15,8 @@ const RAMP_STEP = 128;
 export function planVoices(p) {
   const voices = [];
   const total = totalDuration(p);
-  for (const clip of p.audioClips) {
+  const muted = (type) => p.tracks.some((t) => t.type === type && t.muted);
+  for (const clip of muted('audio') ? [] : p.audioClips) {
     const owner = clip.segmentId && p.segments.find((s) => s.id === clip.segmentId);
     const offset = owner ? owner.timeRange.startSec : 0;
     const start = offset + clip.timeRange.startSec;
@@ -28,7 +29,7 @@ export function planVoices(p) {
       });
     }
   }
-  for (const layer of p.overlays) {
+  for (const layer of muted('overlay') ? [] : p.overlays) {
     const media = mediaOf(p, layer.mediaId);
     if (media?.kind !== 'video' || !media.hasAudio || !(layer.volume > 0)) continue;
     const owner = layer.segmentId && p.segments.find((s) => s.id === layer.segmentId);
@@ -42,7 +43,7 @@ export function planVoices(p) {
       });
     }
   }
-  for (const seg of p.segments) {
+  for (const seg of muted('video') ? [] : p.segments) {
     const { source } = seg;
     const media = mediaOf(p, source.mediaId);
     if (media?.kind !== 'video' || !media.hasAudio || source.muted || source.freeze || !(source.volume > 0)) continue;

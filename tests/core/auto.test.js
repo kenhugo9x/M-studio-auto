@@ -100,8 +100,10 @@ test('nhịp nháy cao nhất tại beat rồi tắt dần', () => {
 });
 
 test('mười hai gói đúng tên đã chốt, dựng đúng độ dài', () => {
-  const names = ['Bắt Beat', 'Điện Ảnh', 'Kỷ Niệm', 'Sạch Chữ'].flatMap((n) => [15, 45, 60].map((sec) => `${n} (${sec}s)`));
+  const names = ['Xé Gió Beat · Giật Beat & RGB', 'Cine Frame · Màu Phim & Flare', 'Giang Hồ Ký · Loang Mực & Ken Burns', 'Hook 3 Giây · Sạch Chữ & Nhịp Gọn'].flatMap((n) => [15, 45, 60].map((sec) => `${n} (${sec}s)`));
   assert.deepEqual(packs.map((x) => x.name), names);
+  // Id giữ như 0.5.0 để dự án đã lưu vẫn tìm thấy gói của mình.
+  assert.deepEqual(packs.map((x) => x.id), ['beat', 'cinema', 'memory', 'clean'].flatMap((id) => [15, 45, 60].map((sec) => `${id}-${sec}`)));
   for (const pack of packs) {
     const { project: p } = buildAuto(sample, { clips: [clip('a', 90), clip('b', null)], music, beats: beatsAt(118, 0.2, 200), pack });
     assert.equal(p.segments.at(-1).timeRange.endSec, pack.lengthSec);

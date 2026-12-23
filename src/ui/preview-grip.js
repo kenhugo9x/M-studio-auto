@@ -140,7 +140,7 @@ export class PreviewGrip {
     }
     const picked = this.hit(start);
     const { store } = this;
-    if (picked && picked !== store.selectedId) store.set({ itemId: picked, tab: 'layer', tool: store.itemId === picked ? store.tool : null });
+    if (picked && picked !== store.selectedId) store.set({ itemId: picked, tab: 'layer', tool: store.itemId === picked ? store.tool : null, drawer: null });
     else if (!picked && store.itemId) store.set({ itemId: null, tool: null, tab: store.tab === 'layer' ? 'edit' : store.tab });
   }
 }

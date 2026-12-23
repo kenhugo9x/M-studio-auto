@@ -1,16 +1,17 @@
 // Màn hình 1-Tap Auto: chọn media, nhạc rồi bấm một nút.
-import { buildAuto, packsOf } from '../core/auto/auto-edit.js';
+import { buildAuto } from '../core/auto/auto-edit.js';
 import { aspectOf, ASPECTS } from '../core/project/defaults.js';
 import { mediaOf, totalDuration } from '../core/timeline/time.js';
 import { analyseMusic, AnalyseError } from '../audio/analyse.js';
 import { el, formatLength, toast } from './dom.js';
 import { button } from './fields.js';
 import { filePicker, readFiles } from './media-pick.js';
-import { packFolder, shortfall } from './packs.js';
+import { allPacks, mineGrid, packGrid, shortfall } from './drawers/templates.js';
 
 const LENGTHS = [['', 'Theo gói'], ['180', '3 phút'], ['300', '5 phút']];
 
-export function openAuto({ store, player, templates }, pack = null) {
+export function openAuto(context, pack = null) {
+  const { store, player, templates } = context;
   const p = store.project;
   const isSample = p.id === 'proj_demo';
   const oldClip = p.audioClips.find((c) => c.role === 'music' && c.segmentId === null);
@@ -19,7 +20,7 @@ export function openAuto({ store, player, templates }, pack = null) {
     clips: isSample ? [] : p.media.filter((m) => used.has(m.id)),
     music: isSample || !oldClip ? null : mediaOf(p, oldClip.mediaId),
     beats: isSample || !oldClip ? null : p.beatMarkers.map(({ timeSec, strength, isDownbeat }) => ({ timeSec, strength, isDownbeat })),
-    pack: pack ?? packsOf(templates).find((x) => x.id === p.template?.packId) ?? packsOf(templates)[0],
+    pack: pack ?? allPacks(templates).find((x) => x.id === p.template?.packId) ?? allPacks(templates)[0],
     open: false,
     busy: false,
   };
@@ -28,17 +29,22 @@ export function openAuto({ store, player, templates }, pack = null) {
   const musicNote = el('p', { className: 'muted' });
   const lines = el('textarea', { id: 'auto-lines', rows: 2, maxLength: 600, value: p.template?.lines.join('\n') ?? '', placeholder: 'Không bắt buộc. Dòng đầu là tiêu đề, mỗi dòng sau là một câu' });
   const aspect = el('select', { id: 'auto-aspect' }, Object.keys(ASPECTS).map((value) => el('option', { value, textContent: value })));
-  aspect.value = aspectOf(p.settings) ?? '9:16';
+  aspect.value = pack?.aspect ?? aspectOf(p.settings) ?? '9:16';
   const length = el('select', { id: 'auto-length' }, LENGTHS.map(([value, textContent]) => el('option', { value, textContent })));
   const go = el('button', { id: 'auto-go', type: 'button', className: 'primary', onclick: build });
   const folder = button('', () => { state.open = !state.open; refresh(); }, { id: 'auto-packs' });
   const list = el('div');
+  const pick = (picked) => {
+    Object.assign(state, { pack: picked, open: false });
+    if (picked.aspect) aspect.value = picked.aspect;
+    refresh();
+  };
 
   function refresh() {
     clipNote.textContent = state.clips.length ? `${state.clips.length} tệp: ${state.clips.map((m) => m.name).join(', ')}` : 'Chưa chọn tệp nào';
-    folder.textContent = `Templates: ${state.pack.name} ▾`;
+    folder.textContent = `Templates: ${state.pack.shortName ?? state.pack.name} ▾`;
     folder.setAttribute('aria-expanded', state.open);
-    list.replaceChildren(...(state.open ? [packFolder(templates, state.pack.id, (picked) => { Object.assign(state, { pack: picked, open: false }); refresh(); })] : []));
+    list.replaceChildren(...(state.open ? [packGrid(templates, state.pack.id, pick), el('h3', { textContent: 'Template của tôi' }), mineGrid(context, state.pack.id, pick, refresh)] : []));
     go.disabled = state.busy || !state.clips.length;
     go.textContent = state.busy ? 'Đang chuẩn bị' : 'Dựng ngay';
   }
@@ -83,7 +89,7 @@ export function openAuto({ store, player, templates }, pack = null) {
     }), (_, project) => `Đã dựng ${project.segments.length} đoạn, dài ${formatLength(totalDuration(project))}.${shortfall(project, state.pack)}`);
     if (!report) return;
     dialog.close();
-    store.set({ tab: 'edit', tool: null, itemId: null, selectedId: store.project.segments[0].id });
+    store.set({ tab: 'edit', tool: null, drawer: null, itemId: null, selectedId: store.project.segments[0].id });
     player.seek(0);
     player.play();
   }

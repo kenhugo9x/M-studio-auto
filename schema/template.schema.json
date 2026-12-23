@@ -1,0 +1,452 @@
+{
+  "title": "Template của M-Studio Auto",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "id",
+    "name",
+    "tag",
+    "lengthSec",
+    "aspect",
+    "background",
+    "lut",
+    "slots",
+    "texts"
+  ],
+  "properties": {
+    "format": {
+      "const": "m-studio-template"
+    },
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^my_[A-Za-z0-9_-]+$"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "tag": {
+      "type": "string",
+      "maxLength": 30
+    },
+    "lengthSec": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 300
+    },
+    "aspect": {
+      "enum": [
+        "9:16",
+        "16:9",
+        "1:1",
+        "4:5"
+      ]
+    },
+    "background": {
+      "type": "object",
+      "description": "Nền phía sau khi hình không phủ kín khung",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "color"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "color",
+            "blur"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        }
+      }
+    },
+    "lut": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "intensity"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^lut_[a-z-]+$"
+            },
+            "intensity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "slots": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 600,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "atSec",
+          "lengthSec",
+          "fit",
+          "speed",
+          "speedCurve",
+          "transform",
+          "picture",
+          "keyframes",
+          "transition",
+          "effects"
+        ],
+        "properties": {
+          "atSec": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 300
+          },
+          "lengthSec": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 300
+          },
+          "fit": {
+            "enum": [
+              "cover",
+              "contain"
+            ]
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 10
+          },
+          "speedCurve": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/speedCurve"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transform": {
+            "$ref": "#/$defs/transform"
+          },
+          "picture": {
+            "$ref": "#/$defs/picture"
+          },
+          "keyframes": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "property",
+                "timeSec",
+                "value",
+                "easingId"
+              ],
+              "properties": {
+                "property": {
+                  "enum": [
+                    "position.x",
+                    "position.y",
+                    "scale",
+                    "rotation",
+                    "opacity"
+                  ]
+                },
+                "timeSec": {
+                  "type": "number"
+                },
+                "value": {
+                  "type": "number"
+                },
+                "easingId": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "transition": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type",
+                  "durationSec"
+                ],
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "fade",
+                      "dissolve",
+                      "slide",
+                      "zoom",
+                      "whip",
+                      "glitch",
+                      "lightLeak",
+                      "flash",
+                      "wipe",
+                      "ink"
+                    ]
+                  },
+                  "durationSec": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effects": {
+            "type": "array",
+            "maxItems": 60,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "params",
+                "beatReactive",
+                "seed"
+              ],
+              "properties": {
+                "type": {
+                  "enum": [
+                    "glow",
+                    "blur",
+                    "lightLeak",
+                    "filmGrain",
+                    "particles",
+                    "beatBounce",
+                    "shake",
+                    "flash",
+                    "rgbSplit",
+                    "glitch",
+                    "inkWash",
+                    "flare",
+                    "windRush",
+                    "cineFrame",
+                    "petals"
+                  ]
+                },
+                "params": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "number",
+                      "string",
+                      "boolean"
+                    ]
+                  }
+                },
+                "beatReactive": {
+                  "type": "boolean"
+                },
+                "seed": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "texts": {
+      "type": "array",
+      "maxItems": 300,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "text",
+          "style",
+          "transform",
+          "enter",
+          "exit",
+          "timeRange",
+          "keyframes"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "title",
+              "subtitle"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "style": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "fontFamily",
+              "sizePx",
+              "color",
+              "strokeColor",
+              "strokePx",
+              "align",
+              "shadow",
+              "background"
+            ],
+            "properties": {
+              "fontFamily": {
+                "type": "string"
+              },
+              "sizePx": {
+                "type": "number",
+                "minimum": 1
+              },
+              "color": {
+                "type": "string"
+              },
+              "strokeColor": {
+                "type": "string"
+              },
+              "strokePx": {
+                "type": "number",
+                "minimum": 0
+              },
+              "align": {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ]
+              },
+              "shadow": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "color",
+                  "opacity",
+                  "blurPx",
+                  "offsetPx"
+                ],
+                "properties": {
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-Fa-f]{6}$"
+                  },
+                  "opacity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "blurPx": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "offsetPx": {
+                    "type": "number"
+                  }
+                }
+              },
+              "background": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "color",
+                  "opacity",
+                  "radiusPx",
+                  "paddingPx"
+                ],
+                "properties": {
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-Fa-f]{6}$"
+                  },
+                  "opacity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "radiusPx": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "paddingPx": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "transform": {
+            "$ref": "#/$defs/transform"
+          },
+          "enter": {
+            "$ref": "#/$defs/animPhase"
+          },
+          "exit": {
+            "$ref": "#/$defs/animPhase"
+          },
+          "timeRange": {
+            "$ref": "#/$defs/timeRange"
+          },
+          "keyframes": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "property",
+                "timeSec",
+                "value",
+                "easingId"
+              ],
+              "properties": {
+                "property": {
+                  "enum": [
+                    "position.x",
+                    "position.y",
+                    "scale",
+                    "rotation",
+                    "opacity"
+                  ]
+                },
+                "timeSec": {
+                  "type": "number"
+                },
+                "value": {
+                  "type": "number"
+                },
+                "easingId": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

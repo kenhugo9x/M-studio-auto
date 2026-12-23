@@ -1,5 +1,5 @@
 // Nâng dự án của phiên bản cũ lên schema hiện tại. Mỗi bước chỉ nâng một phiên bản.
-import { DEFAULT_BACKGROUND, defaultPicture, defaultTextStyle, withEasing } from './defaults.js';
+import { DEFAULT_BACKGROUND, DEFAULT_OUTPUT, defaultPicture, defaultTextStyle, withEasing } from './defaults.js';
 
 export const DEFAULT_WATERMARK = { style: 'mark', corner: 'topRight', opacity: 0.3 };
 
@@ -23,6 +23,13 @@ const STEPS = {
     for (const layer of p.textAnimations) Object.assign(layer.style, { shadow: { ...shadow }, background: { ...background } });
     for (const clip of p.audioClips) Object.assign(clip, { speed: 1, speedCurve: null });
     p.schemaVersion = 3;
+  },
+  // 0.6.0: chọn độ phân giải và tốc độ khung hình khi xuất, marker trên timeline.
+  3: (p) => {
+    p.markers = [];
+    p.export = { ...p.export, ...DEFAULT_OUTPUT };
+    for (const track of p.tracks) if (track.type === 'overlay') track.name = 'Lớp phủ';
+    p.schemaVersion = 4;
   },
 };
 

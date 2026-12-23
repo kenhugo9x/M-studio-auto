@@ -1,16 +1,17 @@
 import {
   duplicateSegment, extractAudio, freezeFrame, moveSegment, setAspect, setBackground, slipSource,
 } from '../../core/timeline/clip-tools.js';
+import { segmentToOverlay } from '../../core/timeline/convert.js';
 import {
-  deleteSegment, resizeSegment, setLockSync, setSwapGroup, setTransition, snapSegmentToBeat, splitSegment,
+  resizeSegment, setLockSync, setSwapGroup, setTransition, snapSegmentToBeat, splitSegment,
 } from '../../core/timeline/edit.js';
 import { patchItem } from '../../core/timeline/layer-tools.js';
 import { aspectOf, ASPECTS } from '../../core/project/defaults.js';
 import { duration, mediaOf } from '../../core/timeline/time.js';
 import { TRANSITION_NAMES } from '../../render/transitions.js';
 import { el, formatLength, formatOffset, toast } from '../dom.js';
-import { button, check, choices, colorField, percent, row, slider, toolStrip } from '../fields.js';
-import { autoPanel } from '../packs.js';
+import { button, check, choices, colorField, fact, percent, row, slider, toolStrip } from '../fields.js';
+import { autoPanel } from '../drawers/templates.js';
 import { describe } from '../report.js';
 import { openCrop } from '../tools/frame-picker.js';
 import { transformPanel, turnButtons } from '../tools/picture.js';
@@ -109,7 +110,7 @@ function syncPanel({ store }, seg, index) {
 }
 
 export function editTab(context) {
-  const { store, player, showAdd } = context;
+  const { store, player, showAdd, remove } = context;
   const p = store.project;
   const seg = store.selected;
   const head = p.mode === 'auto' && autoPanel(context);
@@ -139,12 +140,14 @@ export function editTab(context) {
     { id: 'duplicate', icon: 'copy', name: 'Nhân đôi', run: run((q) => duplicateSegment(q, seg.id)) },
     { id: 'freeze', icon: 'freeze', name: 'Đứng hình', disabled: !isVideo, run: run((q) => freezeFrame(q, seg.id, player.time), () => 'Đã chèn 2 giây đứng hình tại đầu phát.') },
     { id: 'extract', icon: 'detach', name: 'Tách tiếng', disabled: !isVideo || !media.hasAudio || seg.source.muted, run: run((q) => extractAudio(q, seg.id), () => 'Tiếng đã thành một thanh âm thanh riêng.') },
+    { id: 'toLayer', icon: 'down', name: 'Xuống lớp phủ', disabled: p.segments.length < 2 || seg.source.freeze, run: run((q) => segmentToOverlay(q, seg.id), () => `Đã chuyển ${seg.name} xuống lớp phủ.`) },
+    { id: 'toLayerCopy', icon: 'layer', name: 'Nhân xuống lớp phủ', disabled: seg.source.freeze, run: run((q) => segmentToOverlay(q, seg.id, { copy: true }), () => `Đã nhân ${seg.name} xuống lớp phủ.`) },
     manual && { id: 'back', icon: 'left', name: 'Dời trước', disabled: !index, run: run((q) => moveSegment(q, seg.id, index - 1)) },
     manual && { id: 'forward', icon: 'right', name: 'Dời sau', disabled: index === p.segments.length - 1, run: run((q) => moveSegment(q, seg.id, index + 1)) },
     !manual && { id: 'swap', icon: 'swap', name: 'Đổi chỗ', disabled: p.segments.length < 2, run: () => store.set({ swapFrom: seg.id }) },
     { id: 'aspect', icon: 'ratio', name: 'Tỉ lệ khung' },
     pro && { id: 'sync', icon: 'info', name: 'Nhịp, thông tin' },
-    { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, disabled: !manual && p.segments.length < 2, run: run((q) => deleteSegment(q, seg.id)) },
+    { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, disabled: !manual && p.segments.length < 2, run: () => remove(seg.id) },
   ];
   const panels = {
     length: () => lengthPanel(context, seg, index), speed: () => speedPanel(context, seg), frame: () => framePanel(context, seg),
@@ -156,9 +159,6 @@ export function editTab(context) {
     head,
     el('h2', { textContent: off ? `${seg.name} lệch ${formatOffset(seg.syncOffsetSec)}` : `${seg.name}, ${formatLength(duration(seg))}`, className: off ? 'warn' : '' }),
     toolStrip(store, tools),
-    ...(panels[tool]?.() ?? (tool === 'packs' ? [] : lengthPanel(context, seg, index))),
+    ...(panels[tool]?.() ?? lengthPanel(context, seg, index)),
   ];
 }
-
-export const fact = (label, value, className = '') =>
-  el('li', {}, el('span', { textContent: label }), el('span', { textContent: value, className }));

@@ -7,6 +7,7 @@ import { defaultPicture } from '../project/defaults.js';
 import { fitSlot, fitTail, layersOf, rollHead, shiftLayers, splitPace } from './source.js';
 import { refreshCacheStatus, snapshotHashes } from '../cache/hash.js';
 import { recordOverrides } from '../auto/overrides.js';
+import { guardLocks } from './locks.js';
 
 const EPS = 1e-6;
 
@@ -38,6 +39,7 @@ export function apply(project, mutate) {
   const notes = { unlocked: [], touched: [], rebuilt: false };
   mutate(p, notes);
   syncMusicEnd(p);
+  guardLocks(project, p);
   if (!light && !notes.rebuilt) recordOverrides(project, p);
   clampTransitions(p);
   if (totalDuration(p) > p.settings.maxDurationSec + EPS) {
@@ -511,6 +513,9 @@ export function nearestLock(p, beatId, notes) {
 export function setWatermark(project, values) {
   return apply(project, (p) => { Object.assign(p.export.watermark, values); });
 }
+
+// Độ phân giải, tốc độ khung hình và khoảng cách khung chính của bản xuất.
+export const setOutput = (project, values) => apply(project, (p) => { Object.assign(p.export, values); });
 
 export function setMusicVolume(project, volume) {
   return apply(project, (p) => {

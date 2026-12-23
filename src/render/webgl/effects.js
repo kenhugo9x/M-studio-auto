@@ -49,6 +49,12 @@ float hash(vec2 v) {
   q += dot(q, q.yzx + 33.33);
   return fract((q.x + q.y) * q.z);
 }
+// Hạt mịn nối mềm trên lưới gắn với khung hình chứ không theo điểm ảnh, nên Preview nhỏ và MP4 lớn ra cùng một hoa văn.
+float grainAt(vec2 v, float step_) {
+  vec2 i = floor(v), f = fract(v), s = vec2(step_ * 17.13, step_ * 9.71);
+  f = f * f * (3. - 2. * f);
+  return (mix(mix(hash(i + s), hash(i + s + vec2(1., 0.)), f.x), mix(hash(i + s + vec2(0., 1.)), hash(i + s + vec2(1.)), f.x), f.y) - .5) * 1.7;
+}
 vec3 plain(vec4 c) { return c.a > .001 ? c.rgb / c.a : vec3(0.); }
 vec2 chroma(vec3 c) {
   return vec2(-.168736 * c.r - .331264 * c.g + .5 * c.b, .5 * c.r - .418688 * c.g - .081312 * c.b);
@@ -98,8 +104,7 @@ void main() {
     c *= 1. - tone2.w * .95 * smoothstep(.28, .82, length(q) * 1.18);
   }
   if (grain.x > 0.) {
-    vec2 cell = floor(px / max(1., min(size.x, size.y) / 720.));
-    c += (hash(cell + vec2(grain.y * 17.13, grain.y * 9.71)) - .5) * grain.x * .36;
+    c += grainAt(px * 480. / min(size.x, size.y), grain.y) * grain.x * .36;
   }
 
   if (maskType > 0) {
@@ -141,11 +146,20 @@ uniform vec3 split;     // lệch màu, nhiễu, bước nhiễu
 uniform float flash;
 uniform vec2 ink;       // độ đậm, loang mép
 uniform vec3 flare;     // cường độ, vị trí, tốc độ
+uniform vec3 wind;      // độ xé gió, vệt gió, bước vệt gió
+uniform vec2 cine;      // độ dày viền phim, tối quanh khung
+uniform vec4 petals;    // mật độ, cỡ, tốc độ, hạt giống
 
 float hash(vec2 v) {
   vec3 q = fract(vec3(v.xyx) * .1031);
   q += dot(q, q.yzx + 33.33);
   return fract((q.x + q.y) * q.z);
+}
+// Hạt mịn nối mềm trên lưới gắn với khung hình chứ không theo điểm ảnh, nên Preview nhỏ và MP4 lớn ra cùng một hoa văn.
+float grainAt(vec2 v, float step_) {
+  vec2 i = floor(v), f = fract(v), s = vec2(step_ * 17.13, step_ * 9.71);
+  f = f * f * (3. - 2. * f);
+  return (mix(mix(hash(i + s), hash(i + s + vec2(1., 0.)), f.x), mix(hash(i + s + vec2(0., 1.)), hash(i + s + vec2(1.)), f.x), f.y) - .5) * 1.7;
 }
 
 float noise(vec2 v) {
@@ -174,12 +188,22 @@ void main() {
     if (hash(cell + split.z * 3.7) < split.y * .1) at0 += (vec2(hash(cell + 1.7 + split.z), hash(cell + 5.3 + split.z)) - .5) * split.y * .24;
   }
   at0 = mirror(at0);
-  float shift = split.x * .022 + split.y * .008;
+  float shift = split.x * .022 + split.y * .012;
   vec3 c = pick(at0);
   if (shift > 0.) {
     vec2 d = vec2(shift, shift * .25);
     c.r = pick(mirror(at0 + d)).r;
     c.b = pick(mirror(at0 - d)).b;
+  }
+  if (wind.x > 0.) {
+    // Nhòe tỏa từ tâm như lao về phía trước.
+    float total = 1.;
+    for (int i = 1; i <= 12; i++) {
+      float k = float(i) / 12., weight = 1. - k * .7;
+      c += pick(mirror(at0 + (.5 - at0) * k * wind.x * .34)) * weight;
+      total += weight;
+    }
+    c /= total;
   }
   c = 1. - (1. - c) * (1. - clamp(texture(bloom, at0).rgb * glow, 0., 1.));
   if (lutMix > 0.) {
@@ -196,6 +220,31 @@ void main() {
     float lb = exp(-4. * distance(q, vec2(b.x * ratio, b.y)));
     vec3 light = vec3(1., .55, .18) * la + vec3(1., .25, .3) * lb;
     c = 1. - (1. - c) * (1. - clamp(light * leak.x, 0., 1.));
+  }
+  if (wind.x > 0. && wind.y > 0.) {
+    vec2 q = (uv - .5) * vec2(frameRatio, 1.) / min(frameRatio, 1.);
+    float ray = (atan(q.y, q.x) / 6.28318 + .5) * 220.;
+    float id = floor(ray);
+    float lit = smoothstep(.8, 1., hash(vec2(id, wind.z))) * (1. - abs(fract(ray) - .5) * 2.);
+    float reach = smoothstep(.34, .95, length(q) + .3 * hash(vec2(id, wind.z + 31.)));
+    c = 1. - (1. - c) * (1. - clamp(lit * reach * wind.y * min(1., wind.x * 2.2), 0., 1.));
+  }
+  if (petals.x > 0.) {
+    vec2 q = vec2(uv.x * ratio, uv.y);
+    for (int i = 0; i < 30; i++) {
+      if (float(i) >= petals.x * 30.) break;
+      float n = float(i) + petals.w * 37.;
+      float r = (.011 + .014 * hash(vec2(n, 11.))) * (.5 + petals.y * 1.5) * min(1., .55 + ratio * .6);
+      float fall = (.05 + .22 * petals.z) * (.6 + .8 * hash(vec2(n, 12.)));
+      float drop_ = fract(hash(vec2(n, 13.)) + time * fall);
+      vec2 at = vec2((hash(vec2(n, 14.)) * 1.2 - .1 + .07 * sin(time * 1.1 + n * 2.1) + drop_ * .16) * ratio, 1.12 - drop_ * 1.24);
+      float spin = time * (.7 + hash(vec2(n, 15.))) + n * 1.9;
+      vec2 v = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * (q - at) / r;
+      v.x /= .3 + .7 * abs(cos(time * 1.6 + n));
+      float body = length(vec2(v.x * (1.55 + .5 * v.y), v.y));
+      vec3 tint = mix(vec3(1., .8, .84), vec3(.93, .42, .5), clamp(.5 - v.y * .5, 0., 1.) * .8 + .2 * hash(vec2(n, 16.)));
+      c = mix(c, tint, (1. - smoothstep(.86, 1.02, body)) * .94);
+    }
   }
   if (particles.x > 0.) {
     vec3 sum = vec3(0.);
@@ -251,10 +300,14 @@ void main() {
   }
   c = mix(c, vec3(1.), clamp(flash, 0., 1.) * .9);
   if (grain.x > 0.) {
-    vec2 cell = floor(uv * size / (1. + grain.y * 4. * size.x / 1080.));
-    float n = hash(cell + vec2(frame * 17.13, frame * 9.71 + grain.z * 53.)) - .5;
+    float n = grainAt(uv * size / min(size.x, size.y) * 480. / (1. + grain.y * 2.5) + grain.z * 53., frame);
     float l = dot(c, vec3(.2126, .7152, .0722));
     c += n * grain.x * .42 * (1. - .55 * l);
+  }
+  if (cine.x > 0.) {
+    vec2 q = uv - .5;
+    c *= 1. - cine.y * .75 * smoothstep(.3, .8, length(q) * 1.12);
+    c *= step(abs(q.y), .5 - cine.x * (frameRatio > 1. ? .2 : .16));
   }
   color = vec4(clamp(c, 0., 1.), 1.);
 }`;
@@ -434,7 +487,7 @@ export class Effects {
     const { gl } = this;
     this.upload(image, false);
 
-    const { glow, blur, lightLeak, filmGrain, particles, beatBounce, shake, flash, rgbSplit, glitch, inkWash, flare } = effects;
+    const { glow, blur, lightLeak, filmGrain, particles, beatBounce, shake, flash, rgbSplit, glitch, inkWash, flare, windRush, cineFrame, petals } = effects;
     const [soft, bloom] = this.targets;
     if (blur) this.soften(soft, blur.intensity * 0.09, 0);
     if (glow) this.soften(bloom, 0.02 + glow.radius * 0.1, 0.45);
@@ -465,12 +518,15 @@ export class Effects {
     const wobble = (speed, seed) => Math.sin(time * speed + seed) * 0.6 + Math.sin(time * speed * 2.3 + seed * 1.7) * 0.4;
     const amount = shake?.intensity ?? 0;
     const pace = 14 + (shake?.speed ?? 0) * 40;
-    gl.uniform4f(u.motion, 1 + (beatBounce?.intensity ?? 0) * 0.3 + amount * 0.06,
+    gl.uniform4f(u.motion, 1 + (beatBounce?.intensity ?? 0) * 0.3 + (windRush?.intensity ?? 0) * 0.14 + amount * 0.06,
       wobble(pace, 1.3) * amount * 0.035, wobble(pace * 1.13, 4.1) * amount * 0.035, wobble(pace * 0.7, 2.2) * amount * 0.03);
     gl.uniform3f(u.split, rgbSplit?.intensity ?? 0, glitch?.intensity ?? 0,
-      glitch ? Math.floor((time + 300) * (6 + glitch.speed * 18)) % 997 : 0);
+      glitch ? Math.floor((time + 300) * (6 + glitch.speed * 18) + 1e-3) % 997 : 0);
     gl.uniform1f(u.flash, flash?.intensity ?? 0);
     gl.uniform2f(u.ink, inkWash?.intensity ?? 0, inkWash?.bleed ?? 0);
+    gl.uniform3f(u.wind, windRush?.intensity ?? 0, windRush?.lines ?? 0, Math.floor((time + 300) * 15 + 1e-3) % 997);
+    gl.uniform2f(u.cine, cineFrame?.intensity ?? 0, cineFrame?.shade ?? 0);
+    gl.uniform4f(u.petals, petals?.intensity ?? 0, petals?.size ?? 0, petals?.speed ?? 0, petals?.seed ?? 0);
     gl.uniform3f(u.flare, flare?.intensity ?? 0, flare?.position ?? 0, flare?.speed ?? 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return this.canvas;

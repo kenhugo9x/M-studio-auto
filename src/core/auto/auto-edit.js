@@ -6,10 +6,13 @@ import {
 } from '../timeline/edit.js';
 import { isKept, PROJECT } from './overrides.js';
 import { fitTail } from '../timeline/source.js';
-import { EditError, duration, mediaOf, round, snapFrame } from '../timeline/time.js';
+import { averageSpeed, RAMPS } from '../timeline/speed.js';
+import { EditError, duration, mediaOf, nearestBeat, round, snapFrame } from '../timeline/time.js';
 
 const MIN_CUT_SEC = 0.5;
 const MAX_CUT_SEC = 30;
+const MIN_SLOT_SEC = 0.2;
+const MIN_RAMP_SEC = 0.9;
 
 // Mức năng lượng quanh mỗi beat so với cả bài: đoạn dồn thì cắt nhanh, đoạn êm thì cắt chậm.
 export function energyLevels(beats) {
@@ -24,7 +27,7 @@ export function energyLevels(beats) {
   return smooth.map((v) => (v >= high ? 'high' : v <= low ? 'low' : 'mid'));
 }
 
-function planCuts(beats, limit, pace, divide) {
+function planCuts(beats, limit, { beats: pace, hook }, divide) {
   const levels = energyLevels(beats);
   const cuts = [{ at: 0, level: levels[0] ?? 'mid' }];
   let i = beats.findIndex((b) => b.isDownbeat);
@@ -32,7 +35,7 @@ function planCuts(beats, limit, pace, divide) {
   // Mở đầu ngắn trước phách đầu tiên được gộp vào cảnh thứ nhất.
   while (i < beats.length) {
     const { at } = cuts.at(-1);
-    let step = Math.max(1, Math.round(pace[levels[i]] / divide));
+    let step = Math.max(1, Math.round((hook && at < hook.sec - 0.05 ? hook.beats : pace[levels[i]]) / divide));
     let next = i + step;
     while (next < beats.length && beats[next].timeSec - at < MIN_CUT_SEC) next += step;
     if (step >= 4) while (next < beats.length && !beats[next].isDownbeat) next++;
@@ -47,7 +50,7 @@ function planCuts(beats, limit, pace, divide) {
 // Mười hai gói: bốn phong cách, mỗi phong cách ba độ dài.
 export const packsOf = (styles) => styles.flatMap(({ lengths, ...style }) =>
   Object.entries(lengths).map(([sec, tuning]) => ({
-    ...style, ...tuning, id: `${style.id}-${sec}`, styleId: style.id, name: `${style.name} (${sec}s)`, lengthSec: Number(sec),
+    ...style, ...tuning, id: `${style.id}-${sec}`, styleId: style.id, name: `${style.name} · ${style.sub} (${sec}s)`, shortName: `${style.name} (${sec}s)`, lengthSec: Number(sec),
   })));
 
 const LAYERS = ['textAnimations', 'overlays', 'effects'];
@@ -59,6 +62,9 @@ export function buildAuto(project, { clips, music, beats, pack, lines = [], aspe
     notes.rebuilt = true;
     for (const key of ['segments', 'transitions', ...LAYERS, 'keyframes', 'audioClips']) p[key] = [];
     for (const track of p.tracks) track.itemIds = [];
+    // Bản dựng mới thay toàn bộ timeline, nên khóa và marker của bản cũ không còn nghĩa.
+    for (const track of p.tracks) Object.assign(track, { locked: false, muted: false });
+    p.markers = [];
     p.media = [...clips];
     if (aspect) [p.settings.width, p.settings.height] = ASPECTS[aspect];
     if (music) placeMusic(p, music);
@@ -69,7 +75,7 @@ export function buildAuto(project, { clips, music, beats, pack, lines = [], aspe
     p.template = { packId: pack.id, mediaIds: clips.map((m) => m.id), lines: text, lengthSec, overrides: {} };
     compose(p, pack, EMPTY_OLD);
     p.id = newId('proj');
-    p.name = text[0] ?? pack.name;
+    p.name = text[0] ?? pack.shortName ?? pack.name;
     p.settings.preview.abLoop = null;
   });
 }
@@ -99,7 +105,7 @@ function compose(p, pack, old, reset = false) {
   // Người dùng đã tự đổi điểm cắt thì giữ nguyên các điểm cắt đó, trừ khi gói mới có độ dài khác.
   const keepCuts = kept(PROJECT, 'timing') && Math.abs(oldEnd - limit) < 3;
   const clips = p.template.mediaIds.map((id) => mediaOf(p, id));
-  const plan = keepCuts ? cutsOf(p, old) : cutsFor(p, pack, clips.length, limit);
+  const plan = keepCuts ? cutsOf(p, old) : pack.slots ? slotCuts(p, pack, limit, Boolean(music)) : cutsFor(p, pack, clips.length, limit);
   if (keepCuts) p.segments = old.segments.map((seg) => structuredClone(seg));
   else placeClips(p, clips, plan, Boolean(music), old.segments);
 
@@ -114,9 +120,12 @@ function compose(p, pack, old, reset = false) {
     if (take('picture')) seg.picture = structuredClone(before.picture);
     if (take('lut')) seg.lutOverride = structuredClone(before.lutOverride);
   });
+  if (pack.background) p.settings.background = structuredClone(pack.background);
   adaptFit(p);
-  addMotion(p, pack, old, kept);
-  addTransitions(p, pack, old, kept);
+  if (pack.slots) fillSlots(p, pack, plan, kept);
+  else if (pack.ramp && !keepCuts) addRamps(p, pack, plan, kept);
+  addMotion(p, pack, plan, old, kept);
+  addTransitions(p, pack, plan, old, kept);
   addEffects(p, pack, plan, old, kept);
   keepLayers(p, old, kept);
   addLines(p, pack, old, kept);
@@ -129,9 +138,57 @@ function compose(p, pack, old, reset = false) {
 
 function cutsFor(p, pack, wanted, limit) {
   // Mọi tệp người dùng chọn đều phải xuất hiện, nên tăng nhịp cắt khi số cảnh ít hơn số tệp.
-  let plan = planCuts(p.beatMarkers, limit, pack.beats, 1);
-  for (let divide = 2; plan.cuts.length < wanted && divide <= 16; divide *= 2) plan = planCuts(p.beatMarkers, limit, pack.beats, divide);
+  let plan = planCuts(p.beatMarkers, limit, pack, 1);
+  for (let divide = 2; plan.cuts.length < wanted && divide <= 16; divide *= 2) plan = planCuts(p.beatMarkers, limit, pack, divide);
   return plan;
+}
+
+// Template tự lưu có sẵn điểm cắt. Có nhạc thì mỗi điểm về beat gần nhất; dài hơn template thì lặp lại từ đầu.
+function slotCuts(p, { slots, lengthSec }, limit, hasMusic) {
+  const cuts = [];
+  for (let round_ = 0; round_ * lengthSec < limit - MIN_CUT_SEC; round_ += 1) {
+    slots.forEach(({ atSec }, slot) => {
+      const wanted = round_ * lengthSec + atSec;
+      const at = !cuts.length ? 0 : hasMusic ? nearestBeat(p, wanted)?.timeSec ?? wanted : wanted;
+      if (cuts.length && (at - cuts.at(-1).at < MIN_SLOT_SEC || at > limit - MIN_SLOT_SEC)) return;
+      cuts.push({ at, level: 'mid', slot });
+    });
+  }
+  return { cuts, end: limit, free: !hasMusic };
+}
+
+// Khung hình, màu, tốc độ và LUT của từng ô trong template tự lưu.
+function fillSlots(p, { slots }, { cuts }, kept) {
+  p.segments.forEach((seg, i) => {
+    const slot = slots[cuts[i]?.slot ?? i % slots.length];
+    if (!kept(seg.id, 'source')) {
+      seg.source.fit = slot.fit;
+      setPace(p, seg, slot.speed, slot.speedCurve);
+    }
+    if (!kept(seg.id, 'transform')) seg.transform = structuredClone(slot.transform);
+    if (!kept(seg.id, 'picture')) seg.picture = structuredClone(slot.picture);
+  });
+}
+
+// Đổi tốc độ mà không đổi ô thời gian. Video gốc không đủ dài thì giữ tốc độ thường.
+function setPace(p, seg, speed, curve) {
+  const media = mediaOf(p, seg.source.mediaId);
+  const length = duration(seg);
+  if (media.kind !== 'video' || (speed === 1 && !curve) || media.durationSec < length * speed) return;
+  const { source } = seg;
+  source.inSec = round(Math.min(source.inSec, media.durationSec - length * speed));
+  source.speed = speed;
+  source.speedCurve = structuredClone(curve);
+  fitTail(p, seg, length);
+}
+
+// Speed ramp cho các cảnh video đủ dài: lao nhanh, chậm lại ở giữa rồi lao tiếp.
+function addRamps(p, { ramp }, { cuts }, kept) {
+  const curve = RAMPS[ramp].points;
+  p.segments.forEach((seg, i) => {
+    if (cuts[i]?.level === 'low' || i % 2 || duration(seg) < MIN_RAMP_SEC || kept(seg.id, 'source')) return;
+    setPace(p, seg, averageSpeed(curve), curve);
+  });
 }
 
 function cutsOf(p, old) {
@@ -158,7 +215,7 @@ export function adaptFit(p) {
   if (boxed) p.settings.background.type = 'blur';
 }
 
-function placeClips(p, clips, { cuts, end }, hasMusic, reuse) {
+function placeClips(p, clips, { cuts, end, free = false }, hasMusic, reuse) {
   const visits = Math.ceil(cuts.length / clips.length);
   const used = new Map();
   let turn = 0;
@@ -186,17 +243,25 @@ function placeClips(p, clips, { cuts, end }, hasMusic, reuse) {
     }
     seg.source.muted = hasMusic;
     fitTail(p, seg, length);
-    seg.lockSync = true;
-    anchorAt(p, seg, seg.timeRange.startSec);
+    if (!free) {
+      seg.lockSync = true;
+      anchorAt(p, seg, seg.timeRange.startSec);
+    }
     p.segments.push(seg);
   });
 }
 
-function addMotion(p, { kenBurns }, old, kept) {
+function addMotion(p, { kenBurns, slots }, { cuts }, old, kept) {
   let zoomIn = true;
-  for (const seg of p.segments) {
+  for (const [i, seg] of p.segments.entries()) {
     if (kept(seg.id, 'motion')) {
       p.keyframes.push(...structuredClone(old.keyframes.filter((k) => k.targetId === seg.id)));
+      continue;
+    }
+    if (slots) {
+      const slot = slots[cuts[i]?.slot ?? i % slots.length];
+      const stretch = duration(seg) / slot.lengthSec;
+      for (const k of slot.keyframes) p.keyframes.push({ ...k, id: newId('kf'), targetId: seg.id, timeSec: round(k.timeSec * stretch), easingId: easingIn(p, k.easingId) });
       continue;
     }
     if (mediaOf(p, seg.source.mediaId).kind !== 'image' || !kenBurns || kept(seg.id, 'transform')) continue;
@@ -207,7 +272,9 @@ function addMotion(p, { kenBurns }, old, kept) {
   }
 }
 
-function addTransitions(p, { transitions, transitionSec }, old, kept) {
+const easingIn = (p, id) => (p.easing.some((e) => e.id === id) ? id : p.easing[0].id);
+
+function addTransitions(p, { transitions, transitionSec, slots }, { cuts }, old, kept) {
   const make = (from, to, type, durationSec) => ({
     id: newId('trans'), fromSegmentId: from, toSegmentId: to, type, durationSec, easingId: p.easing[0].id,
     params: {}, cacheStatus: 'dirty', cache: { renderHash: null, chunkPath: null },
@@ -219,6 +286,11 @@ function addTransitions(p, { transitions, transitionSec }, old, kept) {
       if (mine) p.transitions.push(make(a.id, b.id, mine.type, mine.durationSec));
       continue;
     }
+    if (slots) {
+      const enter = slots[cuts[i]?.slot ?? i % slots.length].transition;
+      if (enter) p.transitions.push(make(a.id, b.id, enter.type, enter.durationSec));
+      continue;
+    }
     // Cảnh dưới 1 giây cắt thẳng cho gọn, chuyển cảnh sẽ nuốt mất hình.
     if (Math.min(duration(a), duration(b)) < 1) continue;
     p.transitions.push(make(a.id, b.id, transitions[(i - 1) % transitions.length], transitionSec));
@@ -226,12 +298,17 @@ function addTransitions(p, { transitions, transitionSec }, old, kept) {
   p.transitions.push(make(p.segments.at(-1).id, null, 'fade', 0.8));
 }
 
-function addEffects(p, { effects, id }, { cuts }, old, kept) {
+function addEffects(p, { effects, slots, id }, { cuts }, old, kept) {
   const { itemIds } = p.tracks.find((t) => t.type === 'effect');
   const put = (effect) => { p.effects.push(effect); itemIds.push(effect.id); };
   p.segments.forEach((seg, i) => {
     if (kept(seg.id, 'effects')) {
       for (const effect of old.effects.filter((e) => e.segmentId === seg.id)) put(structuredClone(effect));
+      return;
+    }
+    if (slots) {
+      const slot = slots[cuts[i]?.slot ?? i % slots.length];
+      for (const e of slot.effects) put(createEffect(seg.id, e.type, e.params, { beatReactive: e.beatReactive, presetId: id, seed: e.seed }));
       return;
     }
     const used = new Set();
@@ -260,15 +337,38 @@ function keepLayers(p, old, kept) {
   }
 }
 
+// Chữ của template tự lưu. Người dùng nhập dòng nào thì thay chữ tương ứng, không nhập thì giữ chữ trong template.
+function addTexts(p, { texts }, old, kept) {
+  const { lines } = p.template;
+  const total = p.segments.at(-1).timeRange.endSec;
+  texts.slice(0, lines.length || texts.length).forEach(({ keyframes, ...layer }, i) => {
+    const id = `text_line_${i}`;
+    if (kept(id, 'removed') || p.textAnimations.some((x) => x.id === id) || layer.timeRange.startSec > total - 0.3) return;
+    const { startSec, endSec } = layer.timeRange;
+    const phase = (x) => ({ ...x, easingId: easingIn(p, x.easingId) });
+    p.textAnimations.push({
+      ...structuredClone(layer), id, segmentId: null, words: [], text: lines[i] ?? layer.text, timeRange: { startSec, endSec: Math.min(endSec, total) },
+      enter: phase(layer.enter), exit: phase(layer.exit),
+    });
+    p.tracks.find((t) => t.type === 'text').itemIds.push(id);
+    for (const k of keyframes) p.keyframes.push({ ...k, id: newId('kf'), targetId: id, easingId: easingIn(p, k.easingId) });
+  });
+}
+
 // Dòng đầu là tiêu đề, các dòng sau rải đều và hiện đúng lúc đổi cảnh.
-function addLines(p, { title, caption }, old, kept) {
+function addLines(p, pack, old, kept) {
+  if (pack.texts) {
+    addTexts(p, pack, old, kept);
+    return;
+  }
+  const { title, caption, hook } = pack;
   const { lines } = p.template;
   if (!lines.length) return;
   const total = p.segments.at(-1).timeRange.endSec;
   const smooth = p.easing[0].id;
   const linear = p.easing.at(-1).id;
   const starts = p.segments.map((s) => s.timeRange.startSec);
-  const head = Math.min(3.2, total / Math.min(lines.length, 3));
+  const head = Math.min(hook?.sec ?? 3.2, total / Math.min(lines.length, 3));
   const step = (total - head) / Math.max(1, lines.length - 1);
   const at = lines.map((_, i) => {
     if (!i) return Math.min(0.2, total / 4);

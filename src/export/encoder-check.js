@@ -2,7 +2,8 @@
 const FRAMES = 60;
 const QUEUE = 4;
 const LIMIT_MS = 30000;
-const PROFILES = ['avc1.4d0028', 'avc1.42e028'];
+// Main và Baseline ở cùng level với cấu hình chính, dùng khi máy không nhận High.
+const PROFILES = ['avc1.4d00', 'avc1.42e0'];
 
 const supported = async (api, config) => {
   try {
@@ -13,18 +14,23 @@ const supported = async (api, config) => {
 };
 
 // Mọi cấu hình máy chạy được: ưu tiên chip mã hóa, rồi tới phần mềm, rồi hạ profile H.264.
-export async function videoConfigs(settings, target) {
-  const base = {
-    width: settings.width, height: settings.height, framerate: settings.fps, bitrate: target.videoBitrate, avc: { format: 'avc' },
-  };
+export async function videoConfigs({ width, height, fps, bitrate, codec: main }) {
+  const base = { width, height, framerate: fps, bitrate, avc: { format: 'avc' } };
   const configs = [];
   for (const hardwareAcceleration of ['prefer-hardware', 'no-preference']) {
-    for (const codec of [target.videoCodec, ...PROFILES]) {
+    for (const codec of [main, ...PROFILES.map((profile) => profile + main.slice(-2))]) {
       const config = { ...base, codec, hardwareAcceleration };
       if (await supported('VideoEncoder', config)) configs.push(config);
     }
   }
   return configs;
+}
+
+// Máy có nhận kích thước và tốc độ này không, và có chạy bằng chip mã hóa không. Chưa mã hóa thử.
+export async function canEncode(output) {
+  if (!('VideoEncoder' in globalThis)) return { ok: false, hardware: false };
+  const [first] = await videoConfigs(output);
+  return { ok: Boolean(first), hardware: first?.hardwareAcceleration === 'prefer-hardware' };
 }
 
 export const audioConfig = (settings, target) => ({
@@ -112,10 +118,10 @@ function guarded(run) {
   });
 }
 
-export async function runSelfTest(settings, target, source) {
+export async function runSelfTest(output, settings, target, source) {
   if (!('VideoEncoder' in globalThis)) return { ok: false, reason: 'Trình duyệt này không có WebCodecs' };
-  const [config] = await videoConfigs(settings, target);
-  if (!config) return { ok: false, reason: `Máy không mã hóa được H.264 ở ${settings.width}×${settings.height}` };
+  const [config] = await videoConfigs(output);
+  if (!config) return { ok: false, reason: `Máy không mã hóa được H.264 ở ${output.width}×${output.height}, ${output.fps}fps` };
   let audio = false;
   try {
     audio = await guarded((fail) => encodeAudio(audioConfig(settings, target), fail));
@@ -123,7 +129,7 @@ export async function runSelfTest(settings, target, source) {
     audio = false;
   }
   try {
-    const encoded = await guarded((fail) => encodeVideo(config, settings.fps, source, fail));
+    const encoded = await guarded((fail) => encodeVideo(config, output.fps, source, fail));
     const decoded = await guarded((fail) => countDecoded(encoded, config, fail));
     return {
       ok: decoded === FRAMES,
