@@ -1,5 +1,7 @@
 // Trạng thái duy nhất của app: dự án, lựa chọn, hoàn tác và tự lưu.
 import { EditError } from '../core/timeline/time.js';
+import { findItem } from '../core/timeline/layer-tools.js';
+import { lightly } from '../core/timeline/edit.js';
 import { refreshCacheStatus } from '../core/cache/hash.js';
 import { dbPut } from '../storage/db.js';
 import { toast } from '../ui/dom.js';
@@ -10,9 +12,14 @@ export class Store extends EventTarget {
   constructor(project) {
     super();
     this.project = project;
-    this.selectedId = project.segments[0].id;
+    this.selectedId = project.segments[0]?.id ?? null;
+    // Chữ, lớp chồng, âm thanh hoặc hiệu ứng đang chọn; null thì công cụ tác động lên đoạn đang chọn.
+    this.itemId = null;
+    this.tool = null;
+    this.beatEdit = false;
+    this.stash = {};
     this.tab = 'edit';
-    this.exact = false;
+    this.exact = project.mode === 'manual';
     this.swapFrom = null;
     this.lastChanged = new Set();
     this.past = [];
@@ -22,6 +29,8 @@ export class Store extends EventTarget {
   get selected() {
     return this.project.segments.find((s) => s.id === this.selectedId) ?? null;
   }
+
+  get item() { return findItem(this.project, this.itemId); }
 
   emit(kind) {
     this.dispatchEvent(new CustomEvent('change', { detail: kind }));
@@ -42,15 +51,23 @@ export class Store extends EventTarget {
     if (this.past.length > HISTORY_LIMIT) this.past.shift();
     this.future = [];
     this.lastChanged = new Set(result.report.changedSegments);
+    if (result.made) this.pick(result.project, result.made);
     this.replace(result.project);
-    if (describe) toast(describe(result.report, result.project));
+    const message = describe?.(result.report, result.project);
+    if (message) toast(message);
     return result.report;
+  }
+
+  // Chọn ngay thứ vừa được tạo ra.
+  pick(project, id) {
+    if (findItem(project, id)?.kind === 'segments') Object.assign(this, { selectedId: id, itemId: null });
+    else this.itemId = id;
   }
 
   // Xem trước khi đang kéo thanh trượt: hình đổi ngay nhưng chưa ghi vào lịch sử.
   peek(action) {
     this.settled ??= this.project;
-    this.project = action(this.settled).project;
+    this.project = lightly(() => action(this.settled).project);
     this.emit('peek');
   }
 
@@ -61,7 +78,8 @@ export class Store extends EventTarget {
 
   replace(project) {
     this.project = project;
-    if (!this.selected) this.selectedId = project.segments[0].id;
+    if (!this.selected) this.selectedId = project.segments[0]?.id ?? null;
+    if (!this.item) this.itemId = null;
     this.swapFrom = null;
     this.save();
     this.emit('project');
@@ -83,8 +101,24 @@ export class Store extends EventTarget {
   undo() { this.travel(this.past, this.future); }
   redo() { this.travel(this.future, this.past); }
 
+  // Đổi giữa hai luồng Auto và Manual. Mỗi luồng giữ dự án và lịch sử hoàn tác riêng.
+  async switchTo(project) {
+    this.endPeek();
+    await this.flush();
+    this.stash[this.project.mode] = { past: this.past, future: this.future };
+    const { past = [], future = [] } = this.stash[project.mode] ?? {};
+    Object.assign(this, {
+      past, future, lastChanged: new Set(), itemId: null, tool: null, beatEdit: false, tab: 'edit', exact: project.mode === 'manual',
+    });
+    this.replace(project);
+    await this.flush();
+  }
+
   // Mở dự án khác: lịch sử cũ không còn áp dụng.
   load(project) {
+    this.stash = {};
+    this.exact = project.mode === 'manual';
+    Object.assign(this, { itemId: null, tool: null });
     this.past = [];
     this.future = [];
     this.lastChanged = new Set();
@@ -121,7 +155,9 @@ export class Store extends EventTarget {
   async flush() {
     clearTimeout(this.timer);
     try {
-      await dbPut('projects', 'current', this.project);
+      const { mode } = this.project;
+      await dbPut('projects', mode, this.settled ?? this.project);
+      await dbPut('projects', 'flow', mode);
       this.saveFailed = false;
     } catch {
       if (!this.saveFailed) toast('Trình duyệt này không cho lưu dự án. Thay đổi sẽ mất khi đóng trang.', true);

@@ -5,13 +5,15 @@ import { validateProject } from '../../core/project/validate.js';
 import { runSelfTest } from '../../export/encoder-check.js';
 import { totalDuration } from '../../core/timeline/time.js';
 import { exportPanel } from '../export-panel.js';
+import { filePicker } from '../media-pick.js';
 import { credits } from '../about.js';
 import { el, formatLength, toast } from '../dom.js';
 import { describe } from '../report.js';
-import { fact, filePicker } from './edit.js';
+import { fact } from './edit.js';
 
 const embedded = window.self !== window.top;
 let probing;
+let probedSize = '';
 let installPrompt = null;
 let lastTest = null;
 let testing = false;
@@ -66,7 +68,7 @@ function watermarkFields(store) {
       el('label', {}, 'Kiểu', choice('wm-style', 'style', STYLES)),
       el('label', {}, 'Góc', choice('wm-corner', 'corner', CORNERS)),
       el('label', {}, `Độ rõ ${Math.round(now.opacity * 100)}%`, opacity)),
-    el('p', { textContent: 'Preview đang hiện watermark đúng vị trí sẽ có trên video xuất.' }));
+    el('p', { textContent: 'Khung hình phía trên hiện watermark đúng vị trí sẽ có trên video xuất.' }));
 }
 
 const minutes = (sec) => (sec < 90 ? `${Math.max(1, Math.round(sec))} giây` : `${Math.round(sec / 60)} phút`);
@@ -105,9 +107,14 @@ function encoderTest(p, player) {
 export function exportTab(context) {
   const { store, player, schema, showAbout } = context;
   const p = store.project;
-  const dirty = p.segments.filter((s) => s.cacheStatus !== 'clean').length;
+  const parts = [...p.segments, ...p.transitions];
+  const dirty = parts.filter((s) => s.cacheStatus !== 'clean').length;
   const list = el('ul', { className: 'facts' }, fact('Đang kiểm tra', ''));
-  probing ??= probe(p.settings, p.export);
+  const size = `${p.settings.width}x${p.settings.height}`;
+  if (size !== probedSize) {
+    probedSize = size;
+    probing = probe(p.settings, p.export);
+  }
   probing.then((r) => {
     const yes = (label, ok) => fact(label, ok ? 'Có' : 'Không', ok ? 'yes' : 'no');
     list.replaceChildren(
@@ -138,6 +145,7 @@ export function exportTab(context) {
       return;
     }
     store.load(project);
+    player.seek(0);
     toast(`Đã mở ${project.name}.`);
   };
 
@@ -149,7 +157,7 @@ export function exportTab(context) {
     el('ul', { className: 'facts' },
       fact('Tên', p.name),
       fact('Độ dài', formatLength(totalDuration(p))),
-      fact('Cần render', `${dirty}/${p.segments.length} đoạn`)),
+      fact('Cần render', `${dirty}/${parts.length} phần`)),
     el('div', { className: 'row' },
       el('button', { type: 'button', textContent: 'Lưu project.json', disabled: embedded, onclick: saveFile }),
       filePicker('Mở project.json', 'application/json,.json', false, openFile),

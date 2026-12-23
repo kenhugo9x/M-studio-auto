@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "proj_demo",
   "name": "Dự án mẫu",
   "createdAt": "2026-12-22T04:38:00Z",
@@ -20,6 +20,10 @@
     "preview": {
       "proxyHeight": 540,
       "abLoop": null
+    },
+    "background": {
+      "type": "color",
+      "color": "#000000"
     }
   },
   "media": [
@@ -117,7 +121,7 @@
   "beatMarkers": [
     {
       "id": "beat_000",
-      "timeSec": 0.0,
+      "timeSec": 0,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -133,7 +137,7 @@
     },
     {
       "id": "beat_002",
-      "timeSec": 1.0,
+      "timeSec": 1,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -149,7 +153,7 @@
     },
     {
       "id": "beat_004",
-      "timeSec": 2.0,
+      "timeSec": 2,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -165,7 +169,7 @@
     },
     {
       "id": "beat_006",
-      "timeSec": 3.0,
+      "timeSec": 3,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -181,7 +185,7 @@
     },
     {
       "id": "beat_008",
-      "timeSec": 4.0,
+      "timeSec": 4,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -197,7 +201,7 @@
     },
     {
       "id": "beat_010",
-      "timeSec": 5.0,
+      "timeSec": 5,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -213,7 +217,7 @@
     },
     {
       "id": "beat_012",
-      "timeSec": 6.0,
+      "timeSec": 6,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -229,7 +233,7 @@
     },
     {
       "id": "beat_014",
-      "timeSec": 7.0,
+      "timeSec": 7,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -245,7 +249,7 @@
     },
     {
       "id": "beat_016",
-      "timeSec": 8.0,
+      "timeSec": 8,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -261,7 +265,7 @@
     },
     {
       "id": "beat_018",
-      "timeSec": 9.0,
+      "timeSec": 9,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -277,7 +281,7 @@
     },
     {
       "id": "beat_020",
-      "timeSec": 10.0,
+      "timeSec": 10,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -293,7 +297,7 @@
     },
     {
       "id": "beat_022",
-      "timeSec": 11.0,
+      "timeSec": 11,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -309,7 +313,7 @@
     },
     {
       "id": "beat_024",
-      "timeSec": 12.0,
+      "timeSec": 12,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -325,7 +329,7 @@
     },
     {
       "id": "beat_026",
-      "timeSec": 13.0,
+      "timeSec": 13,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -341,7 +345,7 @@
     },
     {
       "id": "beat_028",
-      "timeSec": 14.0,
+      "timeSec": 14,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -357,7 +361,7 @@
     },
     {
       "id": "beat_030",
-      "timeSec": 15.0,
+      "timeSec": 15,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -373,7 +377,7 @@
     },
     {
       "id": "beat_032",
-      "timeSec": 16.0,
+      "timeSec": 16,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -389,7 +393,7 @@
     },
     {
       "id": "beat_034",
-      "timeSec": 17.0,
+      "timeSec": 17,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -405,7 +409,7 @@
     },
     {
       "id": "beat_036",
-      "timeSec": 18.0,
+      "timeSec": 18,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -421,7 +425,7 @@
     },
     {
       "id": "beat_038",
-      "timeSec": 19.0,
+      "timeSec": 19,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -437,7 +441,7 @@
     },
     {
       "id": "beat_040",
-      "timeSec": 20.0,
+      "timeSec": 20,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -453,7 +457,7 @@
     },
     {
       "id": "beat_042",
-      "timeSec": 21.0,
+      "timeSec": 21,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -469,7 +473,7 @@
     },
     {
       "id": "beat_044",
-      "timeSec": 22.0,
+      "timeSec": 22,
       "strength": 1,
       "isDownbeat": true,
       "origin": "manual",
@@ -485,7 +489,7 @@
     },
     {
       "id": "beat_046",
-      "timeSec": 23.0,
+      "timeSec": 23,
       "strength": 0.6,
       "isDownbeat": false,
       "origin": "manual",
@@ -525,7 +529,11 @@
         "freezeTailSec": 0,
         "fit": "cover",
         "volume": 0.3,
-        "muted": false
+        "muted": false,
+        "fadeInSec": 0,
+        "fadeOutSec": 0,
+        "speedCurve": null,
+        "freeze": false
       },
       "transform": {
         "position": {
@@ -536,7 +544,41 @@
         "rotation": 0,
         "opacity": 1
       },
-      "lutOverride": null
+      "lutOverride": null,
+      "picture": {
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "rotate": 0,
+        "flipH": false,
+        "flipV": false,
+        "mask": {
+          "type": "none",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.6,
+          "height": 0.6,
+          "rotation": 0,
+          "feather": 0.1,
+          "roundness": 0,
+          "invert": false
+        },
+        "chroma": null,
+        "color": {
+          "brightness": 0,
+          "contrast": 0,
+          "saturation": 0,
+          "temp": 0,
+          "highlights": 0,
+          "shadows": 0,
+          "sharpen": 0,
+          "vignette": 0,
+          "grain": 0
+        }
+      }
     },
     {
       "id": "seg_2",
@@ -562,7 +604,11 @@
         "freezeTailSec": 0,
         "fit": "cover",
         "volume": 0.3,
-        "muted": false
+        "muted": false,
+        "fadeInSec": 0,
+        "fadeOutSec": 0,
+        "speedCurve": null,
+        "freeze": false
       },
       "transform": {
         "position": {
@@ -573,7 +619,41 @@
         "rotation": 0,
         "opacity": 1
       },
-      "lutOverride": null
+      "lutOverride": null,
+      "picture": {
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "rotate": 0,
+        "flipH": false,
+        "flipV": false,
+        "mask": {
+          "type": "none",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.6,
+          "height": 0.6,
+          "rotation": 0,
+          "feather": 0.1,
+          "roundness": 0,
+          "invert": false
+        },
+        "chroma": null,
+        "color": {
+          "brightness": 0,
+          "contrast": 0,
+          "saturation": 0,
+          "temp": 0,
+          "highlights": 0,
+          "shadows": 0,
+          "sharpen": 0,
+          "vignette": 0,
+          "grain": 0
+        }
+      }
     },
     {
       "id": "seg_3",
@@ -599,7 +679,11 @@
         "freezeTailSec": 0,
         "fit": "cover",
         "volume": 0.3,
-        "muted": false
+        "muted": false,
+        "fadeInSec": 0,
+        "fadeOutSec": 0,
+        "speedCurve": null,
+        "freeze": false
       },
       "transform": {
         "position": {
@@ -610,7 +694,41 @@
         "rotation": 0,
         "opacity": 1
       },
-      "lutOverride": null
+      "lutOverride": null,
+      "picture": {
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "rotate": 0,
+        "flipH": false,
+        "flipV": false,
+        "mask": {
+          "type": "none",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.6,
+          "height": 0.6,
+          "rotation": 0,
+          "feather": 0.1,
+          "roundness": 0,
+          "invert": false
+        },
+        "chroma": null,
+        "color": {
+          "brightness": 0,
+          "contrast": 0,
+          "saturation": 0,
+          "temp": 0,
+          "highlights": 0,
+          "shadows": 0,
+          "sharpen": 0,
+          "vignette": 0,
+          "grain": 0
+        }
+      }
     },
     {
       "id": "seg_4",
@@ -636,7 +754,11 @@
         "freezeTailSec": 0,
         "fit": "cover",
         "volume": 0.3,
-        "muted": false
+        "muted": false,
+        "fadeInSec": 0,
+        "fadeOutSec": 0,
+        "speedCurve": null,
+        "freeze": false
       },
       "transform": {
         "position": {
@@ -647,7 +769,41 @@
         "rotation": 0,
         "opacity": 1
       },
-      "lutOverride": null
+      "lutOverride": null,
+      "picture": {
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "width": 1,
+          "height": 1
+        },
+        "rotate": 0,
+        "flipH": false,
+        "flipV": false,
+        "mask": {
+          "type": "none",
+          "x": 0.5,
+          "y": 0.5,
+          "width": 0.6,
+          "height": 0.6,
+          "rotation": 0,
+          "feather": 0.1,
+          "roundness": 0,
+          "invert": false
+        },
+        "chroma": null,
+        "color": {
+          "brightness": 0,
+          "contrast": 0,
+          "saturation": 0,
+          "temp": 0,
+          "highlights": 0,
+          "shadows": 0,
+          "sharpen": 0,
+          "vignette": 0,
+          "grain": 0
+        }
+      }
     }
   ],
   "tracks": [
@@ -787,7 +943,19 @@
         "color": "#FFFFFF",
         "strokeColor": "#000000",
         "strokePx": 6,
-        "align": "center"
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0,
+          "blurPx": 12,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#000000",
+          "opacity": 0,
+          "radiusPx": 20,
+          "paddingPx": 24
+        }
       },
       "transform": {
         "position": {
@@ -846,7 +1014,19 @@
         "color": "#F5C542",
         "strokeColor": "#000000",
         "strokePx": 6,
-        "align": "center"
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0,
+          "blurPx": 12,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#000000",
+          "opacity": 0,
+          "radiusPx": 20,
+          "paddingPx": 24
+        }
       },
       "transform": {
         "position": {
@@ -902,6 +1082,34 @@
       ]
     },
     {
+      "id": "ease_out",
+      "name": "Chậm dần",
+      "type": "cubicBezier",
+      "points": [
+        0.16,
+        1,
+        0.3,
+        1
+      ]
+    },
+    {
+      "id": "ease_in",
+      "name": "Nhanh dần",
+      "type": "cubicBezier",
+      "points": [
+        0.7,
+        0,
+        0.84,
+        0
+      ]
+    },
+    {
+      "id": "ease_hold",
+      "name": "Giữ rồi nhảy",
+      "type": "hold",
+      "points": null
+    },
+    {
       "id": "ease_linear",
       "name": "Đều",
       "type": "linear",
@@ -921,7 +1129,9 @@
       "volume": 1,
       "fadeInSec": 0,
       "fadeOutSec": 0.8,
-      "role": "music"
+      "role": "music",
+      "speed": 1,
+      "speedCurve": null
     }
   ],
   "lut": {
@@ -941,5 +1151,7 @@
       "corner": "topRight",
       "opacity": 0.3
     }
-  }
+  },
+  "mode": "auto",
+  "template": null
 }

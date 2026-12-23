@@ -1,70 +1,81 @@
 import {
   addEffect, copyEffectsToAll, FULL_RANGE, newId, removeEffect, setGlobalLut, setLutOverride, updateEffect,
 } from '../../core/timeline/edit.js';
-import { duration, round } from '../../core/timeline/time.js';
+import { duration, mediaOf, round } from '../../core/timeline/time.js';
 import { BUILTIN_LUTS } from '../../core/lut/builtin.js';
 import { CubeError, parseCube } from '../../core/lut/cube.js';
 import { defaultParams, EFFECTS } from '../../render/effect-spec.js';
 import { saveFile } from '../../storage/files.js';
 import { el, formatLength, toast } from '../dom.js';
-import { describe } from '../report.js';
-import { filePicker } from './edit.js';
+import { button, check, row, select, slider, toolStrip } from '../fields.js';
+import { filePicker } from '../media-pick.js';
+import { warnings } from '../report.js';
+import { chromaPanel, colorPanel, maskPanel } from '../tools/picture.js';
 
-// Thanh trượt: hình đổi ngay khi kéo, chỉ ghi một bước hoàn tác khi thả tay.
-function slider(store, id, label, value, action) {
-  const text = (v) => `${label} ${Math.round(v * 100)}%`;
-  const caption = el('span', { textContent: text(value) });
-  const input = el('input', { id, type: 'range', min: 0, max: 1, step: 0.01, value });
-  input.oninput = () => {
-    caption.textContent = text(Number(input.value));
-    store.peek((p) => action(p, Number(input.value)));
+export function vfxTab(context) {
+  const { store, player } = context;
+  const p = store.project;
+  const layer = store.item?.kind === 'overlays' ? store.item.item : null;
+  const seg = store.selected;
+  const target = layer ?? seg;
+  if (!target) return [el('h2', { textContent: 'Hiệu ứng và màu' }), el('p', { textContent: 'Thêm video hoặc ảnh trước, rồi chọn một đoạn để chỉnh.' })];
+  const pro = p.settings.uiMode === 'pro';
+  const name = layer ? mediaOf(p, layer.mediaId).name : seg.name;
+  const tools = [
+    !layer && { id: 'effects', icon: 'vfx', name: 'Hiệu ứng' },
+    { id: 'color', icon: 'color', name: 'Chỉnh màu' },
+    !layer && { id: 'lut', icon: 'lut', name: 'LUT' },
+    { id: 'chroma', icon: 'chroma', name: 'Tách nền' },
+    { id: 'mask', icon: 'mask', name: 'Mask' },
+  ].filter(Boolean);
+  const panels = {
+    effects: () => effectPanel(store, seg, pro),
+    color: () => colorPanel(context, target),
+    lut: () => lutFields(store, seg),
+    chroma: () => chromaPanel(context, target),
+    mask: () => maskPanel(context, target),
   };
-  input.onchange = () => store.edit((p) => action(p, Number(input.value)), describe);
-  return el('label', {}, caption, input);
+  const open = tools.some((t) => t.id === store.tool) ? store.tool : tools[0].id;
+  return [
+    !player.effects.supported && el('p', { className: 'warn', textContent: 'Máy này không có WebGL2 nên Preview không hiện được hiệu ứng, chỉnh màu và tách nền.' }),
+    el('h2', { textContent: `Hiệu ứng và màu của ${name}` }),
+    toolStrip(store, tools),
+    ...panels[open](),
+  ];
 }
 
-export function vfxTab({ store, player }) {
+function effectPanel(store, seg, pro) {
   const p = store.project;
-  const seg = store.selected;
-  const pro = p.settings.uiMode === 'pro';
   const own = p.effects.filter((e) => e.segmentId === seg.id);
-  const chips = Object.entries(EFFECTS).map(([type, { name }]) => {
+  const chips = Object.entries(EFFECTS).map(([type, { name, beat }]) => {
     const current = own.find((e) => e.type === type);
-    const button = el('button', {
-      type: 'button', textContent: name,
-      onclick: () => store.edit((project) => (current ? removeEffect(project, current.id) : addEffect(project, seg.id, type, defaultParams(type))), describe),
-    });
-    button.setAttribute('aria-pressed', Boolean(current));
-    return button;
+    const node = button(name, () => store.edit((project) => {
+      if (current) return removeEffect(project, current.id);
+      return addEffect(project, seg.id, type, defaultParams(type), { beatReactive: Boolean(beat) && project.beatMarkers.length > 0 });
+    }, warnings));
+    node.setAttribute('aria-pressed', Boolean(current));
+    return node;
   });
   return [
-    !player.effects.supported && el('p', { className: 'warn', textContent: 'Máy này không có WebGL2 nên Preview không hiện được hiệu ứng và LUT.' }),
-    el('h2', { textContent: `Hiệu ứng của ${seg.name}` }),
     el('div', { className: 'choices' }, chips),
-    own.map((e) => effectFields(store, seg, e, pro)),
-    own.length > 0 && p.segments.length > 1 && el('div', { className: 'row' },
-      el('button', { type: 'button', textContent: 'Chép hiệu ứng cho mọi đoạn', onclick: () => store.edit((project) => copyEffectsToAll(project, seg.id), describe) })),
-    lutFields(store, seg, pro),
-  ].flat();
+    ...own.map((e) => effectFields(store, seg, e, pro)),
+    own.length > 0 && p.segments.length > 1 && row(button('Chép hiệu ứng cho mọi đoạn', () => store.edit((project) => copyEffectsToAll(project, seg.id), warnings))),
+  ];
 }
 
 function effectFields(store, seg, effect, pro) {
   const { name, params } = EFFECTS[effect.type];
   const values = { ...defaultParams(effect.type), ...effect.params };
   const shown = Object.entries(params).filter(([key]) => pro || key === 'intensity');
-  const change = (patch) => store.edit((p) => updateEffect(p, effect.id, patch), describe);
+  const change = (patch) => store.edit((p) => updateEffect(p, effect.id, patch), warnings);
   const full = effect.timeRange.endSec - effect.timeRange.startSec >= 599;
   const rows = [el('div', { className: 'row' }, shown.map(([key, [label]]) =>
-    slider(store, `${effect.id}-${key}`, shown.length > 1 ? label : name, values[key], (p, v) => updateEffect(p, effect.id, { params: { [key]: v } }))))];
+    slider(store, { id: `${effect.id}-${key}`, label: shown.length > 1 ? label : name, value: values[key] }, (p, v) => updateEffect(p, effect.id, { params: { [key]: v } }))))];
   if (pro) {
-    const beat = el('input', { id: `${effect.id}-beat`, type: 'checkbox', checked: effect.beatReactive, onchange: () => change({ beatReactive: beat.checked }) });
-    const whole = el('input', {
-      id: `${effect.id}-full`, type: 'checkbox', checked: full,
-      onchange: () => change({ timeRange: whole.checked ? { ...FULL_RANGE } : { startSec: 0, endSec: duration(seg) } }),
-    });
     rows.unshift(el('h3', { textContent: name }));
-    rows.push(el('div', { className: 'row' },
-      el('label', { className: 'check' }, beat, 'Nháy theo beat'), el('label', { className: 'check' }, whole, 'Cả đoạn')));
+    rows.push(row(
+      check(`${effect.id}-beat`, 'Nháy theo beat', effect.beatReactive, (beatReactive) => change({ beatReactive })),
+      check(`${effect.id}-full`, 'Cả đoạn', full, (whole) => change({ timeRange: whole ? { ...FULL_RANGE } : { startSec: 0, endSec: duration(seg) } }))));
     if (!full) rows.push(rangeFields(effect, seg, change));
   }
   return el('div', {}, rows);
@@ -83,14 +94,11 @@ function rangeFields(effect, seg, change) {
     el('label', {}, `Từ giây (đoạn dài ${formatLength(duration(seg))})`, from), el('label', {}, 'Đến giây', to));
 }
 
-function lutFields(store, seg, pro) {
+function lutFields(store, seg) {
   const { lut } = store.project;
   const all = [...BUILTIN_LUTS, ...lut.items.filter((x) => !BUILTIN_LUTS.some((b) => b.id === x.id))];
-  const select = el('select', { id: 'lut-select' },
-    el('option', { value: '', textContent: 'Không' }), all.map((x) => el('option', { value: x.id, textContent: x.name })));
-  select.value = lut.globalLutId ?? '';
-  select.onchange = () => store.edit((p) => setGlobalLut(p, { item: all.find((x) => x.id === select.value), id: select.value || null }), describe);
-
+  const itemOf = (id) => all.find((x) => x.id === id);
+  const names = all.map((x) => [x.id, x.name]);
   const importLut = async ([file]) => {
     try {
       const { size, title } = parseCube(await file.text());
@@ -102,15 +110,14 @@ function lutFields(store, seg, pro) {
       toast(error instanceof CubeError ? error.message : 'Không lưu được tệp LUT này.', true);
     }
   };
-
-  const off = el('input', {
-    id: 'lut-off', type: 'checkbox', checked: seg.lutOverride !== null && seg.lutOverride.lutId === null,
-    onchange: () => store.edit((p) => setLutOverride(p, seg.id, off.checked ? { lutId: null, intensity: 0 } : null), describe),
-  });
+  const own = seg.lutOverride;
+  const setOwn = (id) => store.edit((p) => setLutOverride(p, seg.id, id === 'project' ? null : { lutId: id === 'none' ? null : id, intensity: own?.intensity || 1 }, itemOf(id)), warnings);
   return [
-    el('h2', { textContent: 'Màu toàn dự án (LUT)' }),
-    el('div', { className: 'row' }, el('label', {}, 'LUT', select), filePicker('Nhập .cube', '.cube', false, importLut)),
-    lut.globalLutId && el('div', { className: 'row' }, slider(store, 'lut-mix', 'Cường độ màu', lut.globalIntensity, (p, v) => setGlobalLut(p, { intensity: v }))),
-    pro && lut.globalLutId && el('label', { className: 'check' }, off, `Tắt LUT ở ${seg.name}`),
-  ].filter(Boolean);
+    row(
+      select('lut-select', 'LUT toàn dự án', [['', 'Không'], ...names], lut.globalLutId ?? '', (id) => store.edit((p) => setGlobalLut(p, { item: itemOf(id), id: id || null }), warnings)),
+      filePicker('Nhập .cube', '.cube', false, importLut)),
+    lut.globalLutId && row(slider(store, { id: 'lut-mix', label: 'Cường độ', value: lut.globalIntensity }, (p, v) => setGlobalLut(p, { intensity: v }))),
+    row(select('lut-own', `Riêng ${seg.name}`, [['project', 'Theo dự án'], ['none', 'Tắt LUT'], ...names], own ? own.lutId ?? 'none' : 'project', setOwn)),
+    own?.lutId && row(slider(store, { id: 'lut-own-mix', label: 'Cường độ riêng', value: own.intensity }, (p, v) => setLutOverride(p, seg.id, { ...own, intensity: v }))),
+  ];
 }

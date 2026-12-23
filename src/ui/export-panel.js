@@ -10,7 +10,7 @@ let redraw = () => {};
 exportJob.addEventListener('change', () => redraw());
 exportJob.addEventListener('settled', () => {
   if (exportJob.state === 'done') toast('Đã xuất xong video.');
-  else if (exportJob.state === 'failed') toast('Xuất video không thành công. Mở tab Export để xem lý do.', true);
+  else if (exportJob.state === 'failed') toast('Xuất video không thành công. Bấm mũi tên Export để xem lý do.', true);
 });
 
 const megabytes = (bytes) => `${(bytes / 1e6).toLocaleString('vi', { maximumFractionDigits: 1 })} MB`;
@@ -50,13 +50,16 @@ function finished() {
   ].filter(Boolean);
 }
 
-export function exportPanel({ store, player, mark }) {
+export function startExport({ store, player, mark, otherProjects }) {
+  player.pause();
+  exportJob.start(store.project, owner.ownerNoWatermark ? null : mark, otherProjects());
+}
+
+export function exportPanel(context) {
+  const { store } = context;
   const box = el('div', { id: 'export-box' });
-  const begin = () => {
-    player.pause();
-    exportJob.start(store.project, owner.ownerNoWatermark ? null : mark);
-  };
-  const startButton = (label) => el('button', { type: 'button', className: exportJob.state === 'done' ? '' : 'primary', textContent: label, disabled: embedded, onclick: begin });
+  const begin = () => startExport(context);
+  const startButton = (label) => el('button', { type: 'button', className: exportJob.state === 'done' ? '' : 'primary', textContent: label, disabled: embedded || !store.project.segments.length, onclick: begin });
   let shown = null;
   redraw = () => {
     const { state } = exportJob;
@@ -64,10 +67,10 @@ export function exportPanel({ store, player, mark }) {
     if (state === 'done' && shown === exportJob.result) return;
     shown = exportJob.result;
     const content = {
-      idle: () => [startButton('Xuất video MP4')],
+      idle: () => [startButton('Export')],
       running,
       done: () => [...finished(), startButton('Xuất lại')],
-      cancelled: () => [el('p', { textContent: 'Đã hủy. Các đoạn đã xong được giữ lại cho lần sau.' }), startButton('Xuất video MP4')],
+      cancelled: () => [el('p', { textContent: 'Đã hủy. Các đoạn đã xong được giữ lại cho lần sau.' }), startButton('Export')],
       failed: () => [el('p', { className: 'warn', role: 'alert', textContent: exportJob.message }), startButton('Xuất lại')],
     }[state]();
     box.replaceChildren(...content);
@@ -75,7 +78,6 @@ export function exportPanel({ store, player, mark }) {
   redraw();
   const { width, height, fps } = store.project.settings;
   return [
-    el('h2', { textContent: 'Xuất video' }),
     el('p', { textContent: `MP4 H.264, ${width}×${height}, ${fps} khung/giây, ${owner.ownerNoWatermark ? 'không có watermark' : 'có watermark'}.` }),
     embedded && el('p', { textContent: 'Trang xem thử không xuất được video. Mở app trong tab riêng.' }),
     box,

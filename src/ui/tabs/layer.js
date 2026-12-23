@@ -1,0 +1,126 @@
+// Tab Chữ & Lớp: nhiều lớp chữ, video và ảnh chồng.
+import { duplicateItem, patchItem, removeItem, restackItem, spanOf, splitItem } from '../../core/timeline/layer-tools.js';
+import { mediaOf } from '../../core/timeline/time.js';
+import { el, formatLength } from '../dom.js';
+import { button, choices, colorField, percent, row, slider, toolStrip } from '../fields.js';
+import { warnings } from '../report.js';
+import { openCrop } from '../tools/frame-picker.js';
+import { chromaPanel, colorPanel, maskPanel, transformPanel, turnButtons } from '../tools/picture.js';
+
+export const FONTS = ['Be Vietnam Pro', 'Oswald', 'Playfair Display', 'Dancing Script', 'Charm', 'Bangers'];
+const MOTIONS = [['none', 'Không'], ['fade', 'Hiện dần'], ['slideUp', 'Trượt lên'], ['pop', 'Bật ra'], ['bounce', 'Nảy'], ['typewriter', 'Gõ chữ']];
+const BLENDS = [
+  ['normal', 'Thường'], ['screen', 'Screen'], ['multiply', 'Multiply'], ['overlay', 'Overlay'], ['soft-light', 'Soft Light'], ['add', 'Add'],
+  ['lighten', 'Lighten'], ['darken', 'Darken'], ['difference', 'Difference'],
+];
+const pixels = (v) => `${Math.round(v)}`;
+const seconds = (v) => formatLength(v);
+
+function textPanels(context, item) {
+  const { store } = context;
+  const { style } = item;
+  const set = (patch) => (p, v) => patchItem(p, item.id, { style: patch(v) });
+  const commit = (patch) => store.edit((p) => patchItem(p, item.id, patch), warnings);
+  const field = (id, label, value, max, patch, show = pixels, step = 1) => slider(store, { id, label, value, max, step, show }, set(patch));
+  const motion = (key, label) => [
+    el('h3', { textContent: label }),
+    choices(label, MOTIONS, item[key].preset, (preset) => commit({ [key]: { preset, durationSec: preset === 'none' ? 0 : item[key].durationSec || 0.4 } })),
+    item[key].preset !== 'none' && row(slider(store, { id: `text-${key}`, label: 'Trong', value: item[key].durationSec, min: 0.1, max: 3, step: 0.1, show: seconds },
+      (p, v) => patchItem(p, item.id, { [key]: { durationSec: v } }))),
+  ];
+  return {
+    content: () => {
+      const input = el('textarea', { id: 'text-content', rows: 2, maxLength: 300, value: item.text });
+      input.oninput = () => store.peek((p) => patchItem(p, item.id, { text: input.value, words: [] }));
+      input.onchange = () => (input.value.trim() ? commit({ text: input.value, words: [] }) : store.set({}));
+      return [
+        el('label', {}, 'Nội dung', input),
+        el('h3', { textContent: 'Phông' }),
+        el('div', { className: 'choices fonts' }, FONTS.map((font) => {
+          const node = button(font, () => commit({ style: { fontFamily: font } }), { style: { fontFamily: `"${font}"` } });
+          node.setAttribute('aria-pressed', font === style.fontFamily);
+          return node;
+        })),
+      ];
+    },
+    style: () => [
+      row(colorField(store, 'text-color', 'Màu chữ', style.color, set((v) => ({ color: v }))), field('text-size', 'Cỡ chữ', style.sizePx, 400, (v) => ({ sizePx: Math.max(20, v) }))),
+      choices('Căn lề', [['left', 'Trái'], ['center', 'Giữa'], ['right', 'Phải']], style.align, (align) => commit({ style: { align } })),
+      row(colorField(store, 'text-stroke-color', 'Màu viền', style.strokeColor, set((v) => ({ strokeColor: v }))), field('text-stroke', 'Viền', style.strokePx, 30, (v) => ({ strokePx: v }))),
+      row(colorField(store, 'text-shadow-color', 'Màu bóng', style.shadow.color, set((v) => ({ shadow: { color: v } }))),
+        field('text-shadow', 'Bóng', style.shadow.opacity, 1, (v) => ({ shadow: { opacity: v } }), percent, 0.01),
+        field('text-shadow-blur', 'Độ nhòe', style.shadow.blurPx, 60, (v) => ({ shadow: { blurPx: v } })), field('text-shadow-far', 'Độ xa', style.shadow.offsetPx, 60, (v) => ({ shadow: { offsetPx: v } }))),
+      row(colorField(store, 'text-bg-color', 'Màu nền', style.background.color, set((v) => ({ background: { color: v } }))),
+        field('text-bg', 'Nền chữ', style.background.opacity, 1, (v) => ({ background: { opacity: v } }), percent, 0.01),
+        field('text-bg-pad', 'Lề nền', style.background.paddingPx, 100, (v) => ({ background: { paddingPx: v } })), field('text-bg-round', 'Bo góc nền', style.background.radiusPx, 100, (v) => ({ background: { radiusPx: v } }))),
+    ],
+    motion: () => [...motion('enter', 'Lúc hiện ra'), ...motion('exit', 'Lúc biến mất')],
+  };
+}
+
+function overlayPanels(context, item) {
+  const { store } = context;
+  const media = mediaOf(store.project, item.mediaId);
+  const set = (key) => (p, v) => patchItem(p, item.id, { [key]: v });
+  return {
+    blend: () => [choices('Chế độ hòa trộn', BLENDS, item.blendMode, (blendMode) => store.edit((p) => patchItem(p, item.id, { blendMode }), warnings))],
+    frame: () => [row(button('Cắt khung hình', () => openCrop(context, item), { className: 'primary' })), turnButtons(context, item)],
+    chroma: () => chromaPanel(context, item),
+    mask: () => maskPanel(context, item),
+    color: () => colorPanel(context, item),
+    sound: () => (media.kind === 'video'
+      ? [row(
+        media.hasAudio && slider(store, { id: 'layer-volume', label: 'Âm lượng', value: Math.min(1, item.volume) }, set('volume')),
+        slider(store, { id: 'layer-speed', label: 'Tốc độ', value: item.speed, min: 0.2, max: 4, step: 0.1, show: (v) => `${v.toFixed(1)}x` }, set('speed')),
+        slider(store, { id: 'layer-in', label: 'Lấy hình từ giây', value: item.sourceInSec, max: Math.max(0.1, media.durationSec - 0.1), step: 0.1, show: seconds }, set('sourceInSec')))]
+      : [el('p', { textContent: 'Ảnh không có tiếng và tốc độ.' })]),
+  };
+}
+
+export function layerTab(context) {
+  const { store, player, showAdd } = context;
+  const p = store.project;
+  const all = [...p.textAnimations, ...p.overlays];
+  const item = all.find((x) => x.id === store.itemId);
+  const nameOf = (x) => (x.text !== undefined ? x.text.split('\n')[0] || 'Chữ' : mediaOf(p, x.mediaId).name);
+  const adders = row(
+    button('Thêm chữ', () => showAdd('text'), { className: all.length ? '' : 'primary' }), button('Thêm video, ảnh chồng', () => showAdd('overlay')));
+  const list = all.length > 0 && el('div', { className: 'choices', role: 'group', ariaLabel: 'Các lớp' }, all.map((x) => {
+    const node = button(nameOf(x).slice(0, 24), () => {
+      const span = spanOf(p, x);
+      if (player.time < span.startSec || player.time >= span.endSec) { player.pause(); player.seek(Math.min(span.startSec + 0.5, (span.startSec + span.endSec) / 2)); }
+      store.set({ itemId: x.id });
+    });
+    node.setAttribute('aria-pressed', x === item);
+    return node;
+  }));
+  if (!item) {
+    return [el('h2', { textContent: 'Chữ và lớp chồng' }), adders, list, !all.length && el('p', { textContent: 'Chưa có lớp nào. Lớp mới xuất hiện tại đầu phát, kéo thẳng trên Preview để đặt chỗ.' })];
+  }
+  const isText = item.text !== undefined;
+  const run = (action, text = warnings) => () => { player.pause(); store.edit(action, text); };
+  const tools = [
+    isText && { id: 'content', icon: 'text', name: 'Nội dung' },
+    isText && { id: 'style', icon: 'style', name: 'Kiểu chữ' },
+    isText && { id: 'motion', icon: 'motion', name: 'Chuyển động' },
+    { id: 'transform', icon: 'key', name: 'Vị trí, keyframe' },
+    !isText && { id: 'blend', icon: 'blend', name: 'Hòa trộn' },
+    !isText && { id: 'chroma', icon: 'chroma', name: 'Tách nền' },
+    !isText && { id: 'mask', icon: 'mask', name: 'Mask' },
+    !isText && { id: 'color', icon: 'color', name: 'Chỉnh màu' },
+    !isText && { id: 'frame', icon: 'crop', name: 'Cắt, xoay' },
+    !isText && { id: 'sound', icon: 'volume', name: 'Tiếng, tốc độ' },
+    { id: 'split', icon: 'split', name: 'Tách', run: run((q) => splitItem(q, item.id, player.time)) },
+    { id: 'duplicate', icon: 'copy', name: 'Nhân đôi', run: run((q) => duplicateItem(q, item.id)) },
+    { id: 'up', icon: 'layer', name: 'Lên trên', run: run((q) => restackItem(q, item.id, 1)) },
+    { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: run((q) => removeItem(q, item.id), () => 'Đã xóa lớp.') },
+  ];
+  const panels = { ...(isText ? textPanels(context, item) : overlayPanels(context, item)), transform: () => transformPanel(context, item) };
+  const span = spanOf(p, item);
+  return [
+    el('h2', { textContent: `${nameOf(item)}, ${formatLength(span.startSec)} đến ${formatLength(span.endSec)}` }),
+    toolStrip(store, tools),
+    ...(panels[store.tool] ?? panels[isText ? 'content' : 'transform'])(),
+    el('h3', { textContent: 'Mọi lớp' }), list, adders,
+  ];
+}

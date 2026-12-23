@@ -1,17 +1,34 @@
 // Ghép một khung hình tại thời điểm bất kỳ. Preview và bộ xuất dùng chung lớp này.
 import { activeSegmentIndex, duration, mediaOf } from '../core/timeline/time.js';
 import { ease, easingOf, transformAt } from '../core/animation/keyframes.js';
+import { fullCrop } from '../core/project/defaults.js';
+import { pace } from '../core/timeline/source.js';
+import { sourceOffset } from '../core/timeline/speed.js';
 import { lookAt } from './look.js';
 import { mix } from './transitions.js';
 import { drawWatermark } from './watermark.js';
 
 export const sourceTime = (p, seg, localSec) => {
   const length = mediaOf(p, seg.source.mediaId)?.durationSec ?? Infinity;
-  return Math.max(0, Math.min(seg.source.inSec + localSec * seg.source.speed, length - 0.02));
+  if (seg.source.freeze) return Math.max(0, Math.min(seg.source.inSec, length - 0.02));
+  return Math.max(0, Math.min(seg.source.inSec + sourceOffset(pace(seg), localSec), length - 0.02));
 };
+
+// `since` tính từ lúc lớp chồng bắt đầu hiện.
+export const layerSourceTime = (p, layer, since) => {
+  const length = mediaOf(p, layer.mediaId)?.durationSec ?? Infinity;
+  return Math.max(0, Math.min(layer.sourceInSec + since * layer.speed, length - 0.02));
+};
+
+const isFull = ({ x, y, width, height }) => x === 0 && y === 0 && width === 1 && height === 1;
+
+// Những chỉnh sửa phải nhờ WebGL; cắt khung, xoay và lật vẽ thẳng bằng Canvas2D.
+export const needsTreat = ({ chroma, mask, color }) =>
+  Boolean(chroma) || mask.type !== 'none' || Object.values(color).some((v) => v !== 0);
 
 // Những đoạn cần có hình tại thời điểm `t`, kèm tiến độ transition nếu có.
 export function sceneAt(p, t) {
+  if (!p.segments.length) return { from: null, to: null, transition: null, k: 0 };
   const index = activeSegmentIndex(p, t);
   const seg = p.segments[index];
   const enter = p.transitions.find((x) => x.toSegmentId === seg.id && x.durationSec > 0);
@@ -42,7 +59,9 @@ export class Compositor {
   constructor(frameOf, effects = null) {
     this.frameOf = frameOf;
     this.effects = effects;
-    this.buffers = [new OffscreenCanvas(2, 2), new OffscreenCanvas(2, 2), new OffscreenCanvas(2, 2)];
+    this.buffers = Array.from({ length: 4 }, () => new OffscreenCanvas(2, 2));
+    // Khung bao của từng mục ở lần vẽ gần nhất, để giao diện biết ngón tay đang chạm vào gì.
+    this.bounds = new Map();
   }
 
   // `mark` là ảnh logo tối giản; bỏ trống thì khung hình không có watermark.
@@ -51,11 +70,12 @@ export class Compositor {
     for (const buffer of this.buffers) {
       if (buffer.width !== w || buffer.height !== h) Object.assign(buffer, { width: w, height: h });
     }
+    this.bounds.clear();
     const scene = sceneAt(p, t);
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, w, h);
     if (!scene.transition) {
-      this.drawSegment(ctx, p, scene.from, t);
+      if (scene.from) this.drawSegment(ctx, p, scene.from, t);
     } else {
       const [a, b] = this.buffers;
       this.drawSide(a, p, scene.from, t);
@@ -94,30 +114,54 @@ export class Compositor {
     const local = t - seg.timeRange.startSec;
     const tf = transformAt(p, seg, local);
     const look = this.effects?.ready ? lookAt(p, seg, t) : null;
-    if (!look) {
-      this.drawPicture(ctx, frame, tf, seg.source.fit);
-      return;
-    }
-    const scratch = this.buffers[2].getContext('2d');
-    scratch.fillStyle = '#000';
-    scratch.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    this.drawPicture(scratch, frame, tf, seg.source.fit);
-    ctx.drawImage(this.effects.render(this.buffers[2], look), 0, 0);
+    const target = look ? this.buffers[2].getContext('2d') : ctx;
+    this.drawBackground(target, p.settings.background, frame, seg.picture);
+    this.place(target, frame, tf, seg.source.fit, seg, Math.round(local * p.settings.fps), true);
+    if (look) ctx.drawImage(this.effects.render(this.buffers[2], look), 0, 0);
   }
 
-  drawPicture(ctx, frame, tf, fit) {
+  drawBackground(ctx, { type, color }, frame, picture) {
     const { width: w, height: h } = ctx.canvas;
-    const fw = frame.videoWidth || frame.naturalWidth || frame.displayWidth || frame.width;
-    const fh = frame.videoHeight || frame.naturalHeight || frame.displayHeight || frame.height;
-    const scale = (fit === 'contain' ? Math.min : Math.max)(w / fw, h / fh) * tf.scale;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, w, h);
+    if (type !== 'blur') return;
+    // Thu về cỡ cố định rồi phóng lên, nên độ mờ như nhau ở mọi độ phân giải.
+    const small = Math.min(w, h) / 96;
+    this.backdrop ??= new OffscreenCanvas(2, 2);
+    const [sw, sh] = [Math.round(w / small), Math.round(h / small)];
+    if (this.backdrop.width !== sw || this.backdrop.height !== sh) Object.assign(this.backdrop, { width: sw, height: sh });
+    const mini = this.backdrop.getContext('2d');
+    mini.filter = 'blur(5px)';
+    paint(mini, frame, { x: 0.5, y: 0.5, scale: 1.2, rotation: 0 }, 'cover', picture);
+    mini.filter = 'none';
+    ctx.drawImage(this.backdrop, 0, 0, w, h);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Đặt một hình vào khung kèm cắt khung, xoay, lật, tách nền, chỉnh màu và mask.
+  place(ctx, frame, tf, fit, item, frameNumber, whole, blend = 'source-over') {
+    const { width: w, height: h } = ctx.canvas;
+    const { picture } = item;
+    const box = boxOf(frame, tf, fit, picture, w, h);
+    this.bounds.set(item.id, { x: tf.x * w, y: tf.y * h, width: box.width, height: box.height, rotation: tf.rotation });
     ctx.save();
-    ctx.globalAlpha *= tf.opacity;
-    ctx.translate(tf.x * w, tf.y * h);
-    ctx.rotate((tf.rotation * Math.PI) / 180);
-    const box = [(-fw * scale) / 2, (-fh * scale) / 2, fw * scale, fh * scale];
-    // Khung hình của bộ xuất tự vẽ để áp đúng góc xoay ghi trong tệp quay bằng điện thoại.
-    if (frame.draw) frame.draw(ctx, ...box);
-    else ctx.drawImage(frame, ...box);
+    ctx.globalAlpha *= Math.max(0, Math.min(1, tf.opacity));
+    ctx.globalCompositeOperation = blend;
+    if (this.effects?.ready && needsTreat(picture) && box.width > 0 && box.height > 0) {
+      const scratch = this.buffers[3].getContext('2d');
+      scratch.clearRect(0, 0, w, h);
+      paint(scratch, frame, tf, fit, picture);
+      const angle = (tf.rotation * Math.PI) / 180;
+      const [c, s, x, y] = [Math.cos(angle), Math.sin(angle), tf.x * w, tf.y * h];
+      // Ma trận theo cột cho WebGL.
+      const matrix = [
+        c / box.width, -s / box.height, 0,
+        s / box.width, c / box.height, 0,
+        0.5 - (c * x + s * y) / box.width, 0.5 + (s * x - c * y) / box.height, 1,
+      ];
+      ctx.drawImage(this.effects.treat(this.buffers[3], picture, { matrix, ...box }, frameNumber, whole), 0, 0);
+    } else paint(ctx, frame, tf, fit, picture);
     ctx.restore();
   }
 
@@ -132,10 +176,8 @@ export class Compositor {
     }
     const frame = this.frameOf(mediaOf(p, layer.mediaId), layer);
     if (!frame) return;
-    ctx.save();
-    ctx.globalCompositeOperation = { normal: 'source-over', add: 'lighter' }[layer.blendMode] ?? layer.blendMode;
-    this.drawPicture(ctx, frame, tf, 'contain');
-    ctx.restore();
+    const blend = { normal: 'source-over', add: 'lighter' }[layer.blendMode] ?? layer.blendMode;
+    this.place(ctx, frame, tf, 'contain', layer, Math.round((time - start) * p.settings.fps), false, blend);
   }
 
   drawText(ctx, p, layer, since, left, tf) {
@@ -157,37 +199,111 @@ export class Compositor {
       if (phase.preset === 'bounce') lift -= Math.abs(Math.cos(k * Math.PI * 1.5)) * (1 - k) * size * 1.2;
     }
     ctx.save();
-    ctx.globalAlpha *= Math.min(1, alpha);
+    ctx.globalAlpha *= Math.max(0, Math.min(1, alpha));
     ctx.translate(tf.x * w, tf.y * h + lift);
     ctx.rotate((tf.rotation * Math.PI) / 180);
     ctx.scale(scale, scale);
-    ctx.font = `600 ${size}px "${style.fontFamily}", sans-serif`;
+    ctx.font = `600 ${size}px "${style.fontFamily}", "Be Vietnam Pro", sans-serif`;
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.lineWidth = style.strokePx * 2 * unit;
     ctx.strokeStyle = style.strokeColor;
-    const lines = wrap(ctx, layer.text.slice(0, letters), w * 0.88);
-    let wordIndex = 0;
-    lines.forEach((line, row) => {
-      const width = ctx.measureText(line).width;
-      let x = style.align === 'left' ? 0 : style.align === 'right' ? -width : -width / 2;
-      const y = (row - (lines.length - 1) / 2) * size * 1.25;
-      if (style.strokePx > 0) ctx.strokeText(line, x, y);
-      if (!layer.words.length) {
-        ctx.fillStyle = style.color;
-        ctx.fillText(line, x, y);
-        return;
-      }
-      for (const word of line.split(' ')) {
-        const timing = layer.words[wordIndex++];
-        const spoken = timing && since >= timing.startSec && since < timing.endSec;
-        ctx.fillStyle = spoken ? style.color : '#FFFFFF';
-        ctx.fillText(word, x, y);
-        x += ctx.measureText(`${word} `).width;
-      }
+    const lines = wrap(ctx, layer.text, w * 0.88);
+    const widths = lines.map((line) => ctx.measureText(line).width);
+    const wide = Math.max(1, ...widths);
+    const tall = lines.length * size * 1.25;
+    const from = style.align === 'left' ? 0 : style.align === 'right' ? -wide : -wide / 2;
+    const { background, shadow } = style;
+    const pad = background.opacity > 0 ? background.paddingPx * unit : 0;
+    const middle = style.align === 'left' ? wide / 2 : style.align === 'right' ? -wide / 2 : 0;
+    const turn = (tf.rotation * Math.PI) / 180;
+    this.bounds.set(layer.id, {
+      x: tf.x * w + Math.cos(turn) * middle * scale, y: tf.y * h + lift + Math.sin(turn) * middle * scale,
+      width: (wide + pad * 2) * scale, height: (tall + pad * 2) * scale, rotation: tf.rotation,
     });
+    if (background.opacity > 0) {
+      ctx.save();
+      ctx.globalAlpha *= background.opacity;
+      ctx.fillStyle = background.color;
+      ctx.beginPath();
+      ctx.roundRect(from - pad, -tall / 2 - pad * 0.6, wide + pad * 2, tall + pad * 1.2, background.radiusPx * unit);
+      ctx.fill();
+      ctx.restore();
+    }
+    const write = () => {
+      let wordIndex = 0;
+      let written = 0;
+      lines.forEach((line, row) => {
+        const shown = line.slice(0, Math.max(0, letters - written));
+        written += line.length + 1;
+        let x = style.align === 'left' ? 0 : style.align === 'right' ? -widths[row] : -widths[row] / 2;
+        const y = (row - (lines.length - 1) / 2) * size * 1.25;
+        if (style.strokePx > 0) ctx.strokeText(shown, x, y);
+        if (!layer.words.length) {
+          ctx.fillStyle = style.color;
+          ctx.fillText(shown, x, y);
+          return;
+        }
+        for (const word of shown.split(' ')) {
+          const timing = layer.words[wordIndex++];
+          const spoken = timing && since >= timing.startSec && since < timing.endSec;
+          ctx.fillStyle = spoken ? style.color : '#FFFFFF';
+          ctx.fillText(word, x, y);
+          x += ctx.measureText(`${word} `).width;
+        }
+      });
+    };
+    if (shadow.opacity > 0) {
+      // Bóng vẽ ở lượt riêng để không đổ lên chữ bên cạnh. Canvas không phóng bóng theo tỉ lệ nên phải tự nhân.
+      ctx.save();
+      const reach = unit * scale;
+      ctx.shadowColor = `${shadow.color}${Math.round(shadow.opacity * 255).toString(16).padStart(2, '0')}`;
+      ctx.shadowBlur = shadow.blurPx * reach;
+      ctx.shadowOffsetX = ctx.shadowOffsetY = shadow.offsetPx * reach;
+      write();
+      ctx.restore();
+    }
+    write();
     ctx.restore();
   }
+}
+
+const sizeOf = (frame) => [
+  frame.videoWidth || frame.naturalWidth || frame.displayWidth || frame.width,
+  frame.videoHeight || frame.naturalHeight || frame.displayHeight || frame.height,
+];
+
+// Kích thước hình trong khung sau khi cắt khung và xoay góc vuông.
+function boxOf(frame, tf, fit, { crop, rotate }, w, h) {
+  const [fw, fh] = sizeOf(frame);
+  const [cw, ch] = [fw * crop.width, fh * crop.height];
+  const [bw, bh] = rotate % 180 ? [ch, cw] : [cw, ch];
+  const scale = (fit === 'contain' ? Math.min : Math.max)(w / bw, h / bh) * tf.scale;
+  return { width: bw * scale, height: bh * scale, scale };
+}
+
+function paint(ctx, frame, tf, fit, picture) {
+  const { width: w, height: h } = ctx.canvas;
+  const [fw, fh] = sizeOf(frame);
+  const { crop = fullCrop(), rotate, flipH, flipV } = picture;
+  const { scale } = boxOf(frame, tf, fit, picture, w, h);
+  if (!(scale > 0)) return;
+  ctx.save();
+  ctx.translate(tf.x * w, tf.y * h);
+  ctx.rotate((tf.rotation * Math.PI) / 180);
+  ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+  ctx.rotate((rotate * Math.PI) / 180);
+  const [dw, dh] = [fw * scale, fh * scale];
+  const box = [-(crop.x + crop.width / 2) * dw, -(crop.y + crop.height / 2) * dh, dw, dh];
+  if (!isFull(crop)) {
+    ctx.beginPath();
+    ctx.rect((-crop.width * dw) / 2, (-crop.height * dh) / 2, crop.width * dw, crop.height * dh);
+    ctx.clip();
+  }
+  // Khung hình của bộ xuất tự vẽ để áp đúng góc xoay ghi trong tệp quay bằng điện thoại.
+  if (frame.draw) frame.draw(ctx, ...box);
+  else ctx.drawImage(frame, ...box);
+  ctx.restore();
 }
 
 function wrap(ctx, text, max) {

@@ -1,59 +1,131 @@
 [
   {
-    "id": "energy",
-    "name": "Năng động",
-    "beats": {
-      "low": 8,
-      "mid": 4,
-      "high": 2
-    },
+    "id": "beat",
+    "name": "Bắt Beat",
+    "note": "Đi phượt, giật beat, phóng theo nhịp",
     "transitions": [
       "whip",
       "zoom",
-      "slide",
+      "flash",
       "glitch"
     ],
-    "transitionSec": 0.26,
     "kenBurns": 0.18,
     "lut": "teal-orange",
     "lutIntensity": 0.7,
     "effects": [
       {
-        "type": "glow",
+        "type": "beatBounce",
         "params": {
-          "intensity": 0.55,
-          "radius": 0.5
+          "intensity": 0.4,
+          "speed": 0.5
+        },
+        "beatReactive": true,
+        "when": "all"
+      },
+      {
+        "type": "flash",
+        "params": {
+          "intensity": 0.45,
+          "speed": 0.5
+        },
+        "beatReactive": true,
+        "when": "high"
+      },
+      {
+        "type": "rgbSplit",
+        "params": {
+          "intensity": 0.6
         },
         "beatReactive": true,
         "when": "high"
       }
     ],
     "title": {
+      "y": 0.42,
+      "enter": "pop",
+      "exit": "fade",
+      "style": {
+        "fontFamily": "Bangers",
+        "sizePx": 190,
+        "color": "#F5C542",
+        "strokeColor": "#000000",
+        "strokePx": 6,
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0.6,
+          "blurPx": 18,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#000000",
+          "opacity": 0,
+          "radiusPx": 22,
+          "paddingPx": 30
+        }
+      }
+    },
+    "caption": {
+      "y": 0.76,
       "enter": "pop",
       "exit": "fade",
       "style": {
         "fontFamily": "Be Vietnam Pro",
-        "sizePx": 130,
-        "color": "#F5C542",
+        "sizePx": 84,
+        "color": "#FFFFFF",
         "strokeColor": "#000000",
         "strokePx": 5,
-        "align": "center"
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0.5,
+          "blurPx": 18,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#000000",
+          "opacity": 0,
+          "radiusPx": 22,
+          "paddingPx": 30
+        }
+      }
+    },
+    "lengths": {
+      "15": {
+        "beats": {
+          "low": 4,
+          "mid": 2,
+          "high": 1
+        },
+        "transitionSec": 0.2
+      },
+      "45": {
+        "beats": {
+          "low": 8,
+          "mid": 4,
+          "high": 2
+        },
+        "transitionSec": 0.26
+      },
+      "60": {
+        "beats": {
+          "low": 8,
+          "mid": 4,
+          "high": 2
+        },
+        "transitionSec": 0.26
       }
     }
   },
   {
     "id": "cinema",
-    "name": "Điện ảnh",
-    "beats": {
-      "low": 16,
-      "mid": 8,
-      "high": 8
-    },
+    "name": "Điện Ảnh",
+    "note": "Du lịch, màu phim, chuyển cảnh mượt",
     "transitions": [
       "dissolve",
-      "fade"
+      "fade",
+      "lightLeak"
     ],
-    "transitionSec": 0.6,
     "kenBurns": 0.1,
     "lut": "film-fade",
     "lutIntensity": 0.8,
@@ -61,58 +133,27 @@
       {
         "type": "filmGrain",
         "params": {
-          "intensity": 0.35,
+          "intensity": 0.25,
           "size": 0.4
-        },
-        "beatReactive": false,
-        "when": "all"
-      }
-    ],
-    "title": {
-      "enter": "fade",
-      "exit": "fade",
-      "style": {
-        "fontFamily": "Be Vietnam Pro",
-        "sizePx": 110,
-        "color": "#FFFFFF",
-        "strokeColor": "#000000",
-        "strokePx": 5,
-        "align": "center"
-      }
-    }
-  },
-  {
-    "id": "memory",
-    "name": "Kỷ niệm",
-    "beats": {
-      "low": 8,
-      "mid": 8,
-      "high": 4
-    },
-    "transitions": [
-      "lightLeak",
-      "dissolve",
-      "zoom"
-    ],
-    "transitionSec": 0.5,
-    "kenBurns": 0.12,
-    "lut": "warm-gold",
-    "lutIntensity": 0.85,
-    "effects": [
-      {
-        "type": "lightLeak",
-        "params": {
-          "intensity": 0.45,
-          "speed": 0.35
         },
         "beatReactive": false,
         "when": "all"
       },
       {
-        "type": "particles",
+        "type": "flare",
         "params": {
-          "intensity": 0.4,
-          "size": 0.45,
+          "intensity": 0.45,
+          "position": 0.25,
+          "speed": 0.35
+        },
+        "beatReactive": false,
+        "when": "first"
+      },
+      {
+        "type": "flare",
+        "params": {
+          "intensity": 0.35,
+          "position": 0.6,
           "speed": 0.3
         },
         "beatReactive": false,
@@ -120,44 +161,286 @@
       }
     ],
     "title": {
-      "enter": "slideUp",
+      "y": 0.46,
+      "enter": "fade",
       "exit": "fade",
       "style": {
-        "fontFamily": "Be Vietnam Pro",
+        "fontFamily": "Playfair Display",
         "sizePx": 120,
         "color": "#FFFFFF",
         "strokeColor": "#000000",
-        "strokePx": 5,
-        "align": "center"
+        "strokePx": 0,
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0.7,
+          "blurPx": 18,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#000000",
+          "opacity": 0,
+          "radiusPx": 22,
+          "paddingPx": 30
+        }
+      }
+    },
+    "caption": {
+      "y": 0.8,
+      "enter": "fade",
+      "exit": "fade",
+      "style": {
+        "fontFamily": "Playfair Display",
+        "sizePx": 72,
+        "color": "#FFFFFF",
+        "strokeColor": "#000000",
+        "strokePx": 0,
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0.8,
+          "blurPx": 18,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#000000",
+          "opacity": 0,
+          "radiusPx": 22,
+          "paddingPx": 30
+        }
+      }
+    },
+    "lengths": {
+      "15": {
+        "beats": {
+          "low": 8,
+          "mid": 4,
+          "high": 4
+        },
+        "transitionSec": 0.4
+      },
+      "45": {
+        "beats": {
+          "low": 16,
+          "mid": 8,
+          "high": 8
+        },
+        "transitionSec": 0.6
+      },
+      "60": {
+        "beats": {
+          "low": 16,
+          "mid": 8,
+          "high": 8
+        },
+        "transitionSec": 0.7
+      }
+    }
+  },
+  {
+    "id": "memory",
+    "name": "Kỷ Niệm",
+    "note": "Ảnh kỷ niệm, kiếm hiệp, cổ trang, loang mực",
+    "transitions": [
+      "ink",
+      "dissolve"
+    ],
+    "kenBurns": 0.08,
+    "lut": "warm-gold",
+    "lutIntensity": 0.75,
+    "effects": [
+      {
+        "type": "inkWash",
+        "params": {
+          "intensity": 0.5,
+          "bleed": 0.5
+        },
+        "beatReactive": false,
+        "when": "first"
+      },
+      {
+        "type": "inkWash",
+        "params": {
+          "intensity": 0.28,
+          "bleed": 0.4
+        },
+        "beatReactive": false,
+        "when": "low"
+      },
+      {
+        "type": "particles",
+        "params": {
+          "intensity": 0.3,
+          "size": 0.4,
+          "speed": 0.25
+        },
+        "beatReactive": false,
+        "when": "high"
+      }
+    ],
+    "title": {
+      "y": 0.44,
+      "enter": "fade",
+      "exit": "fade",
+      "style": {
+        "fontFamily": "Charm",
+        "sizePx": 150,
+        "color": "#FFF6E0",
+        "strokeColor": "#000000",
+        "strokePx": 0,
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0.85,
+          "blurPx": 18,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#000000",
+          "opacity": 0,
+          "radiusPx": 22,
+          "paddingPx": 30
+        }
+      }
+    },
+    "caption": {
+      "y": 0.8,
+      "enter": "fade",
+      "exit": "fade",
+      "style": {
+        "fontFamily": "Charm",
+        "sizePx": 88,
+        "color": "#FFF6E0",
+        "strokeColor": "#000000",
+        "strokePx": 0,
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0.85,
+          "blurPx": 18,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#000000",
+          "opacity": 0,
+          "radiusPx": 22,
+          "paddingPx": 30
+        }
+      }
+    },
+    "lengths": {
+      "15": {
+        "beats": {
+          "low": 8,
+          "mid": 4,
+          "high": 4
+        },
+        "transitionSec": 0.6
+      },
+      "45": {
+        "beats": {
+          "low": 8,
+          "mid": 8,
+          "high": 4
+        },
+        "transitionSec": 0.8
+      },
+      "60": {
+        "beats": {
+          "low": 16,
+          "mid": 8,
+          "high": 8
+        },
+        "transitionSec": 0.9
       }
     }
   },
   {
     "id": "clean",
-    "name": "Tối giản",
-    "beats": {
-      "low": 8,
-      "mid": 4,
-      "high": 4
-    },
+    "name": "Sạch Chữ",
+    "note": "Reels, TikTok, Threads, Facebook, chữ rõ",
     "transitions": [
-      "dissolve"
+      "dissolve",
+      "slide"
     ],
-    "transitionSec": 0.3,
-    "kenBurns": 0.08,
+    "kenBurns": 0.06,
     "lut": null,
     "lutIntensity": 1,
     "effects": [],
     "title": {
-      "enter": "fade",
+      "y": 0.3,
+      "enter": "slideUp",
       "exit": "fade",
       "style": {
         "fontFamily": "Be Vietnam Pro",
-        "sizePx": 110,
+        "sizePx": 112,
+        "color": "#111111",
+        "strokeColor": "#000000",
+        "strokePx": 0,
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0.0,
+          "blurPx": 18,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#FFFFFF",
+          "opacity": 0.88,
+          "radiusPx": 22,
+          "paddingPx": 30
+        }
+      }
+    },
+    "caption": {
+      "y": 0.72,
+      "enter": "slideUp",
+      "exit": "fade",
+      "style": {
+        "fontFamily": "Be Vietnam Pro",
+        "sizePx": 78,
         "color": "#FFFFFF",
         "strokeColor": "#000000",
-        "strokePx": 5,
-        "align": "center"
+        "strokePx": 0,
+        "align": "center",
+        "shadow": {
+          "color": "#000000",
+          "opacity": 0.0,
+          "blurPx": 18,
+          "offsetPx": 6
+        },
+        "background": {
+          "color": "#0B0B0D",
+          "opacity": 0.88,
+          "radiusPx": 22,
+          "paddingPx": 30
+        }
+      }
+    },
+    "lengths": {
+      "15": {
+        "beats": {
+          "low": 4,
+          "mid": 4,
+          "high": 2
+        },
+        "transitionSec": 0.2
+      },
+      "45": {
+        "beats": {
+          "low": 8,
+          "mid": 4,
+          "high": 4
+        },
+        "transitionSec": 0.24
+      },
+      "60": {
+        "beats": {
+          "low": 8,
+          "mid": 4,
+          "high": 4
+        },
+        "transitionSec": 0.24
       }
     }
   }

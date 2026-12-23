@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>M-Studio Auto</title>
-  <meta name="claude:search" content="Trình dựng video tiếng Việt chạy trong trình duyệt. Người dùng thêm video, ảnh và nhạc, xem trước, cắt, đổi chỗ và tách đoạn trên timeline bám theo nhịp nhạc. Giao diện tối, vàng kim, bốn tab Edit, VFX/Color, Audio, Export.">
+  <meta name="claude:search" content="Trình dựng video tiếng Việt chạy trong trình duyệt. Luồng Auto dựng theo 12 gói và nhịp nhạc; luồng Manual cho cắt, ghép, chữ, lớp chồng, tách nền, màu và âm thanh. Xuất MP4 ngay trên máy.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0B0B0D">
   <meta name="description" content="Dựng video khớp nhịp nhạc ngay trên máy, không cần mạng.">
@@ -25,12 +25,13 @@
     <header id="top">
       <button id="about-open" type="button" aria-label="Giới thiệu M-Studio Auto"><img src="assets/icons/mark-192.png" width="34" height="34" alt=""></button>
       <h1 class="wordmark"><span class="silver">M-STUDIO</span> <span class="gold">AUTO</span></h1>
+      <div id="flow" class="switch" role="group" aria-label="Luồng dựng">
+        <button id="flow-auto" type="button">Auto</button>
+        <button id="flow-manual" type="button">Manual</button>
+      </div>
       <button id="undo" class="icon" type="button" aria-label="Hoàn tác"></button>
       <button id="redo" class="icon" type="button" aria-label="Làm lại"></button>
-      <div class="switch" role="group" aria-label="Chế độ giao diện">
-        <button id="mode-simple" type="button">Simple</button>
-        <button id="mode-pro" type="button">Pro</button>
-      </div>
+      <button id="export-open" class="icon" type="button" aria-label="Export"></button>
     </header>
 
     <section id="preview" aria-label="Xem trước">

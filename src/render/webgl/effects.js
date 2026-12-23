@@ -25,6 +25,105 @@ void main() {
   color = vec4(sum / total, 1.);
 }`;
 
+// Chỉnh màu, tách nền và mask trên một hình đã đặt đúng chỗ trong khung. Nền quanh hình trong suốt.
+const TREAT = `#version 300 es
+precision highp float;
+in vec2 uv;
+out vec4 color;
+uniform sampler2D image;
+uniform vec2 size;
+uniform mat3 toLocal;   // từ điểm ảnh của khung sang tọa độ 0..1 trong hình
+uniform vec2 box;       // kích thước hình theo điểm ảnh
+uniform vec4 tone;      // sáng, tương phản, bão hòa, ấm lạnh
+uniform vec4 tone2;     // vùng sáng, vùng tối, nét, tối góc
+uniform vec2 grain;     // cường độ, số khung
+uniform float useFrame; // 1: tối góc tính theo cả khung thay vì theo hình
+uniform vec3 key;
+uniform vec4 keying;    // bật, độ giống, làm mềm, khử ám
+uniform int maskType;
+uniform vec4 maskBox;   // tâm, rộng, cao
+uniform vec4 maskMore;  // góc, làm mềm, bo góc, đảo
+
+float hash(vec2 v) {
+  vec3 q = fract(vec3(v.xyx) * .1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+vec3 plain(vec4 c) { return c.a > .001 ? c.rgb / c.a : vec3(0.); }
+vec2 chroma(vec3 c) {
+  return vec2(-.168736 * c.r - .331264 * c.g + .5 * c.b, .5 * c.r - .418688 * c.g - .081312 * c.b);
+}
+
+void main() {
+  vec4 raw = texture(image, uv);
+  vec3 c = plain(raw);
+  float a = raw.a;
+  vec2 px = vec2(uv.x, 1. - uv.y) * size;
+  vec2 at = (toLocal * vec3(px, 1.)).xy;
+
+  if (keying.x > .5) {
+    vec2 target = chroma(key);
+    float gap = distance(chroma(c), target);
+    float edge = keying.y * .55;
+    float soft = max(.004, keying.z * .3);
+    a *= smoothstep(edge, edge + soft, gap);
+    // Ám màu nền trên tóc và viền: giảm phần màu cùng hướng với nền.
+    vec2 dir = normalize(target + vec2(1e-5));
+    float along = max(0., dot(chroma(c), dir));
+    float near = 1. - smoothstep(edge, edge + soft + .35, gap);
+    float cut = along * keying.w * (.35 + .65 * near);
+    vec2 cc = chroma(c) - dir * cut;
+    float y = dot(c, vec3(.299, .587, .114));
+    c = clamp(vec3(y + 1.402 * cc.y, y - .344136 * cc.x - .714136 * cc.y, y + 1.772 * cc.x), 0., 1.);
+  }
+
+  if (tone2.z > 0.) {
+    vec2 d = vec2(min(size.x, size.y) / 1080.) / size * 1.4;
+    vec3 around = plain(texture(image, uv + vec2(d.x, 0.))) + plain(texture(image, uv - vec2(d.x, 0.)))
+      + plain(texture(image, uv + vec2(0., d.y))) + plain(texture(image, uv - vec2(0., d.y)));
+    c = clamp(c + (c - around * .25) * tone2.z * 2.2, 0., 1.);
+  }
+  c *= exp2(tone.x * 1.2);
+  c.r *= 1. + tone.w * .22;
+  c.b *= 1. - tone.w * .22;
+  c.g *= 1. + tone.w * .03;
+  float l = dot(clamp(c, 0., 1.), vec3(.2126, .7152, .0722));
+  c += (tone2.x * .38) * smoothstep(.35, 1., l) * (tone2.x > 0. ? (1.05 - c) : c);
+  c += (tone2.y * .42) * (1. - smoothstep(0., .55, l)) * (tone2.y > 0. ? vec3(.75) * (l + .12) * 2. * (1. - c) : c);
+  c = (c - .5) * (tone.y > 0. ? 1. + tone.y * 1.2 : 1. + tone.y * .8) + .5;
+  l = dot(c, vec3(.2126, .7152, .0722));
+  c = mix(vec3(l), c, tone.z > 0. ? 1. + tone.z * 1.3 : 1. + tone.z);
+  if (tone2.w > 0.) {
+    vec2 q = (useFrame > .5 ? uv : at) - .5;
+    c *= 1. - tone2.w * .95 * smoothstep(.28, .82, length(q) * 1.18);
+  }
+  if (grain.x > 0.) {
+    vec2 cell = floor(px / max(1., min(size.x, size.y) / 720.));
+    c += (hash(cell + vec2(grain.y * 17.13, grain.y * 9.71)) - .5) * grain.x * .36;
+  }
+
+  if (maskType > 0) {
+    float s = sin(maskMore.x), k = cos(maskMore.x);
+    vec2 q = (at - maskBox.xy) * box;
+    q = vec2(k * q.x + s * q.y, -s * q.x + k * q.y);
+    vec2 half_ = max(vec2(1.), maskBox.zw * box * .5);
+    float soft = max(1., maskMore.y * min(box.x, box.y) * .5);
+    float d;
+    if (maskType == 1) d = q.y;
+    else if (maskType == 2) d = abs(q.y) - half_.y;
+    else if (maskType == 3) d = (length(q / half_) - 1.) * min(half_.x, half_.y);
+    else {
+      float r = maskMore.z * min(half_.x, half_.y);
+      vec2 e = abs(q) - half_ + r;
+      d = length(max(e, 0.)) + min(max(e.x, e.y), 0.) - r;
+    }
+    float keep = 1. - smoothstep(-soft * .5, soft * .5, d);
+    a *= maskMore.w > .5 ? 1. - keep : keep;
+  }
+  c = clamp(c, 0., 1.);
+  color = vec4(c * a, a);
+}`;
+
 const FINAL = `#version 300 es
 precision highp float;
 precision highp sampler3D;
@@ -37,6 +136,11 @@ uniform float time, frame, lutMix, lutSize, blurMix, glow;
 uniform vec3 leak;      // cường độ, tốc độ, hạt giống
 uniform vec3 grain;     // cường độ, cỡ hạt, hạt giống
 uniform vec4 particles; // mật độ, cỡ hạt, tốc độ, hạt giống
+uniform vec4 motion;    // phóng, lệch ngang, lệch dọc, xoay
+uniform vec3 split;     // lệch màu, nhiễu, bước nhiễu
+uniform float flash;
+uniform vec2 ink;       // độ đậm, loang mép
+uniform vec3 flare;     // cường độ, vị trí, tốc độ
 
 float hash(vec2 v) {
   vec3 q = fract(vec3(v.xyx) * .1031);
@@ -44,9 +148,40 @@ float hash(vec2 v) {
   return fract((q.x + q.y) * q.z);
 }
 
+float noise(vec2 v) {
+  vec2 i = floor(v), f = fract(v);
+  f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1.)), f.x), f.y);
+}
+float cloud(vec2 v) { return noise(v) * .55 + noise(v * 2.1 + 7.) * .3 + noise(v * 4.3 + 19.) * .15; }
+
+// Rung và phóng làm lộ mép hình nên lấy đối xứng gương thay vì viền đen.
+vec2 mirror(vec2 v) { return 1. - abs(1. - mod(v, 2.)); }
+
+vec3 pick(vec2 at) { return mix(texture(image, at).rgb, texture(soft, at).rgb, blurMix); }
+
 void main() {
-  vec3 c = mix(texture(image, uv).rgb, texture(soft, uv).rgb, blurMix);
-  c = 1. - (1. - c) * (1. - clamp(texture(bloom, uv).rgb * glow, 0., 1.));
+  float frameRatio = size.x / size.y;
+  vec2 q0 = (uv - .5) * vec2(frameRatio, 1.);
+  float turn = motion.w;
+  q0 = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * q0 / motion.x;
+  vec2 at0 = q0 / vec2(frameRatio, 1.) + .5 - motion.yz;
+  if (split.y > 0.) {
+    float row = floor(uv.y * 26.);
+    float roll = hash(vec2(row, split.z));
+    if (roll < split.y * .7) at0.x += (hash(vec2(row, split.z + 9.)) - .5) * split.y * .3;
+    vec2 cell = floor(uv * vec2(6., 14.));
+    if (hash(cell + split.z * 3.7) < split.y * .1) at0 += (vec2(hash(cell + 1.7 + split.z), hash(cell + 5.3 + split.z)) - .5) * split.y * .24;
+  }
+  at0 = mirror(at0);
+  float shift = split.x * .022 + split.y * .008;
+  vec3 c = pick(at0);
+  if (shift > 0.) {
+    vec2 d = vec2(shift, shift * .25);
+    c.r = pick(mirror(at0 + d)).r;
+    c.b = pick(mirror(at0 - d)).b;
+  }
+  c = 1. - (1. - c) * (1. - clamp(texture(bloom, at0).rgb * glow, 0., 1.));
   if (lutMix > 0.) {
     vec3 at = (clamp(c, 0., 1.) * (lutSize - 1.) + .5) / lutSize;
     c = mix(c, texture(lut, at).rgb, lutMix);
@@ -76,6 +211,45 @@ void main() {
     }
     c = 1. - (1. - c) * (1. - clamp(sum, 0., 1.));
   }
+  if (ink.x > 0.) {
+    vec2 d = 1.6 * min(size.x, size.y) / 1080. / size;
+    vec3 lum = vec3(.2126, .7152, .0722);
+    float gx = dot(texture(image, mirror(at0 + vec2(d.x, 0.))).rgb - texture(image, mirror(at0 - vec2(d.x, 0.))).rgb, lum);
+    float gy = dot(texture(image, mirror(at0 + vec2(0., d.y))).rgb - texture(image, mirror(at0 - vec2(0., d.y))).rgb, lum);
+    float line = smoothstep(.05, .34, length(vec2(gx, gy)));
+    vec2 paperAt = vec2(uv.x * frameRatio, uv.y);
+    float fibre = cloud(paperAt * 34.);
+    float wash = dot(c, lum);
+    wash = clamp((wash - .5) * 1.25 + .56 + (cloud(paperAt * 6. + 3.) - .5) * .2, 0., 1.);
+    // Mép giữa các mảng mực chuyển mềm, để sai lệch nhỏ khi giải mã không làm mảng mực đổi hình.
+    float tone = wash * 5. + .5;
+    wash = mix(wash, (floor(tone) - .5 + smoothstep(.3, .7, fract(tone))) / 5., .45);
+    vec3 paper = vec3(.95, .925, .865) * (.95 + .08 * fibre);
+    vec3 painted = mix(vec3(.09, .1, .12), paper, wash);
+    painted = mix(painted, painted * (.55 + c * .9), .35);
+    painted *= 1. - line * .75;
+    c = mix(c, painted, ink.x);
+    // Mép tranh loang như mực thấm giấy, đậm nhạt theo vân nhiễu.
+    float rim = max(abs(uv.x - .5), abs(uv.y - .5)) * 2.;
+    float bleed = smoothstep(1.02 - ink.y * .55, 1.16, rim + (cloud(paperAt * 5. + time * .02) - .5) * .6 * ink.y);
+    c = mix(c, vec3(.05, .055, .07), bleed * step(.001, ink.y) * .92);
+  }
+  if (flare.x > 0.) {
+    vec2 q = vec2(uv.x * frameRatio, uv.y);
+    vec2 sun = vec2((.08 + .84 * fract(flare.y + time * flare.z * .05)) * frameRatio, .76 + .06 * sin(time * .4));
+    vec2 centre = vec2(.5 * frameRatio, .5);
+    float d = distance(q, sun);
+    vec3 light = vec3(1., .86, .62) * exp(-d * 7.) * 1.3 + vec3(.45, .62, 1.) * exp(-abs(q.y - sun.y) * 90.) * exp(-abs(q.x - sun.x) * 1.7) * .9;
+    for (int i = 1; i <= 5; i++) {
+      float along = float(i) * .42;
+      vec2 ghost = mix(sun, centre, along);
+      float r = .025 + .028 * hash(vec2(float(i), 4.));
+      vec3 tint = .5 + .5 * cos(6.28 * (float(i) * .21 + vec3(0., .33, .67)));
+      light += tint * smoothstep(r, r * .55, distance(q, ghost)) * .16;
+    }
+    c = 1. - (1. - c) * (1. - clamp(light * flare.x, 0., 1.));
+  }
+  c = mix(c, vec3(1.), clamp(flash, 0., 1.) * .9);
   if (grain.x > 0.) {
     vec2 cell = floor(uv * size / (1. + grain.y * 4. * size.x / 1080.));
     float n = hash(cell + vec2(frame * 17.13, frame * 9.71 + grain.z * 53.)) - .5;
@@ -90,7 +264,7 @@ export class Effects {
     this.canvas = globalThis.document ? document.createElement('canvas') : new OffscreenCanvas(2, 2);
     this.luts = new Map();
     this.ready = false;
-    const gl = this.canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false });
+    const gl = this.canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
     this.supported = Boolean(gl);
     if (!gl) return;
     this.gl = gl;
@@ -109,6 +283,7 @@ export class Effects {
     const { gl } = this;
     this.blur = this.program(BLUR);
     this.final = this.program(FINAL);
+    this.treating = this.program(TREAT);
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -219,14 +394,47 @@ export class Effects {
     }
   }
 
-  render(image, { effects, lut, time, frame }) {
+  upload(image, premultiply) {
     const { gl } = this;
     this.resize(image.width, image.height);
     this.bind(0, this.source);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  }
 
-    const { glow, blur, lightLeak, filmGrain, particles } = effects;
+  // `place`: { matrix, width, height } mô tả chỗ của hình trong khung; matrix đổi điểm ảnh sang tọa độ 0..1 của hình.
+  treat(image, { color, chroma, mask }, place, frame, wholeFrame) {
+    const { gl } = this;
+    this.upload(image, true);
+    const { program, u } = this.treating;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, image.width, image.height);
+    gl.useProgram(program);
+    gl.uniform1i(u.image, 0);
+    gl.uniform2f(u.size, image.width, image.height);
+    gl.uniformMatrix3fv(u.toLocal, false, place.matrix);
+    gl.uniform2f(u.box, place.width, place.height);
+    gl.uniform4f(u.tone, color.brightness, color.contrast, color.saturation, color.temp);
+    gl.uniform4f(u.tone2, color.highlights, color.shadows, color.sharpen, color.vignette);
+    gl.uniform2f(u.grain, color.grain, (frame + 9000) % 997);
+    gl.uniform1f(u.useFrame, wholeFrame ? 1 : 0);
+    const key = chroma ? [1, 3, 5].map((i) => parseInt(chroma.color.slice(i, i + 2), 16) / 255) : [0, 0, 0];
+    gl.uniform3f(u.key, ...key);
+    gl.uniform4f(u.keying, chroma ? 1 : 0, chroma?.similarity ?? 0, chroma?.feather ?? 0, chroma?.spill ?? 0);
+    gl.uniform1i(u.maskType, ['none', 'linear', 'mirror', 'circle', 'rect'].indexOf(mask.type));
+    gl.uniform4f(u.maskBox, mask.x, mask.y, mask.width, mask.height);
+    gl.uniform4f(u.maskMore, (mask.rotation * Math.PI) / 180, mask.feather, mask.roundness, mask.invert ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return this.canvas;
+  }
+
+  render(image, { effects, lut, time, frame }) {
+    const { gl } = this;
+    this.upload(image, false);
+
+    const { glow, blur, lightLeak, filmGrain, particles, beatBounce, shake, flash, rgbSplit, glitch, inkWash, flare } = effects;
     const [soft, bloom] = this.targets;
     if (blur) this.soften(soft, blur.intensity * 0.09, 0);
     if (glow) this.soften(bloom, 0.02 + glow.radius * 0.1, 0.45);
@@ -254,6 +462,16 @@ export class Effects {
     gl.uniform3f(u.leak, lightLeak?.intensity ?? 0, lightLeak?.speed ?? 0, lightLeak?.seed ?? 0);
     gl.uniform3f(u.grain, filmGrain?.intensity ?? 0, filmGrain?.size ?? 0, filmGrain?.seed ?? 0);
     gl.uniform4f(u.particles, particles?.intensity ?? 0, particles?.size ?? 0, particles?.speed ?? 0, particles?.seed ?? 0);
+    const wobble = (speed, seed) => Math.sin(time * speed + seed) * 0.6 + Math.sin(time * speed * 2.3 + seed * 1.7) * 0.4;
+    const amount = shake?.intensity ?? 0;
+    const pace = 14 + (shake?.speed ?? 0) * 40;
+    gl.uniform4f(u.motion, 1 + (beatBounce?.intensity ?? 0) * 0.3 + amount * 0.06,
+      wobble(pace, 1.3) * amount * 0.035, wobble(pace * 1.13, 4.1) * amount * 0.035, wobble(pace * 0.7, 2.2) * amount * 0.03);
+    gl.uniform3f(u.split, rgbSplit?.intensity ?? 0, glitch?.intensity ?? 0,
+      glitch ? Math.floor((time + 300) * (6 + glitch.speed * 18)) % 997 : 0);
+    gl.uniform1f(u.flash, flash?.intensity ?? 0);
+    gl.uniform2f(u.ink, inkWash?.intensity ?? 0, inkWash?.bleed ?? 0);
+    gl.uniform3f(u.flare, flare?.intensity ?? 0, flare?.position ?? 0, flare?.speed ?? 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return this.canvas;
   }

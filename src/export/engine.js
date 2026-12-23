@@ -8,7 +8,7 @@ import { setWatermarkOn } from '../core/cache/hash.js';
 import { frameCount, planUnits } from '../core/export/plan.js';
 import { parseCube } from '../core/lut/cube.js';
 import { duration, fromFrame, mediaOf, totalDuration } from '../core/timeline/time.js';
-import { Compositor, sceneAt, sourceTime } from '../render/compositor.js';
+import { Compositor, layerSourceTime, needsTreat, sceneAt, sourceTime } from '../render/compositor.js';
 import { lookAt } from '../render/look.js';
 import { Effects } from '../render/webgl/effects.js';
 import { ChunkStore } from './chunks.js';
@@ -32,7 +32,7 @@ export async function runExport(job) {
     const { config, reused } = await encodeWithFallback(job, units, chunks, files);
     const file = await mux(job, units, chunks, files, config);
     await verify(file.blob, frameCount(p));
-    await chunks.keepOnly(new Set(units.map((u) => u.hash)));
+    await chunks.keepOnly(new Set([...units.map((u) => u.hash), ...(job.keep ?? [])]));
     return { ...file, codec: config.codec, reused, total: units.length };
   } finally {
     files.close();
@@ -191,10 +191,10 @@ async function renderUnits(job, units, chunks, files, config, key) {
 function checkEffects(p, t, effects) {
   if (effects.ready) return;
   const { from, to } = sceneAt(p, t);
-  if (![from, to].some((seg) => seg && lookAt(p, seg, t))) return;
+  if (![from, to].some((seg) => seg && (lookAt(p, seg, t) || needsTreat(seg.picture))) && !p.overlays.some((o) => needsTreat(o.picture))) return;
   throw new ExportError(effects.supported
     ? 'Điện thoại vừa thu hồi bộ xử lý đồ họa. Bấm Xuất lại, các đoạn đã xong được giữ nguyên.'
-    : 'Máy này không có WebGL2 nên không xuất được hiệu ứng và LUT.');
+    : 'Máy này không có WebGL2 nên không xuất được hiệu ứng, chỉnh màu và tách nền.');
 }
 
 async function loadPictures(p, t, files, readers, pictures) {
@@ -206,7 +206,7 @@ async function loadPictures(p, t, files, readers, pictures) {
     if (layer.segmentId !== null && !owner) continue;
     const local = owner ? Math.max(0, Math.min(t - owner.timeRange.startSec, duration(owner) - 1e-4)) : t;
     if (local < layer.timeRange.startSec || local >= layer.timeRange.endSec) continue;
-    wanted.push([layer, layer.mediaId, local - layer.timeRange.startSec + layer.sourceInSec]);
+    wanted.push([layer, layer.mediaId, layerSourceTime(p, layer, local - layer.timeRange.startSec)]);
   }
   const ids = new Set(wanted.map(([item]) => item.id));
   for (const [id, reader] of readers) {

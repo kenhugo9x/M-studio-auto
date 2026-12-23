@@ -24,21 +24,19 @@ rồi thay `OWNER_KEY_SHA256` bằng kết quả của lệnh:
 
 App chạy hoàn toàn trên máy người dùng nên người sửa được mã vẫn bỏ được watermark.
 
-## Đã có trong bản 0.4.0
+## Đã có trong bản 0.5.0
 
-- Bốn tab, Simple/Pro, hoàn tác, tự lưu, chạy offline
-- Preview: phát, AB Loop, chỉ báo khớp nhịp, chữ, keyframe, chuyển cảnh
-- Watermark mặc định trong tab Export, xem trước đúng vị trí; khóa chủ sở hữu để tắt
-- Timeline: bám beat, Chính xác, hoán đổi theo ô nhịp, tách, xóa, đánh dấu đoạn cần render lại
-
-- 1-Tap Auto với bốn phong cách trong `assets/presets/templates.json`
-- Tự dò beat, đặt BPM, gõ nhịp
-- Xuất MP4 H.264 và AAC ngay trên máy bằng WebCodecs, watermark theo cờ chủ sở hữu, chỉ render lại phần đã sửa
-- Thử mã hóa WebCodecs trên máy đang dùng, đo tốc độ thật
-- Glow, Blur, Light Leak, Film Grain, Particles và LUT .cube trên WebGL2
+- Hai luồng tách riêng, mỗi luồng giữ một dự án: Auto (theo gói) và Manual (dự án trống, không tự cắt hay ép nhịp)
+- Auto: 12 gói Bắt Beat, Điện Ảnh, Kỷ Niệm, Sạch Chữ × 15s, 45s, 60s trong `assets/presets/templates.json`; phần tự sửa được giữ khi đổi gói
+- Cắt: tách, tỉa, xóa, nhân bản, đổi thứ tự, đóng băng khung, 0,2x–10x, speed ramp, crop, xoay, lật, bốn tỉ lệ khung
+- Lớp: PIP, độ mờ, chế độ hòa trộn, mask, keyframe vị trí, cỡ, góc, độ mờ
+- Màu: tách nền theo màu, chín thông số chỉnh màu, LUT dựng sẵn và tệp .cube
+- 12 hiệu ứng, chuyển cảnh, chữ nhiều lớp với năm phông có dấu tiếng Việt
+- Tiếng: tự dò beat, sửa mốc beat bằng tay, tách tiếng, nhiều track nhạc và SFX, fade
+- Xuất MP4 H.264 và AAC ngay trên máy bằng WebCodecs; "Dựng lại" chỉ render phần đã sửa, phần còn lại lấy từ OPFS
 
 Chưa có: proxy, chia sẻ template và QR.
 
 ## Mã nguồn bên thứ ba
 
-`vendor/mediabunny` dùng để đọc và ghi MP4, giấy phép MPL-2.0. Phông Be Vietnam Pro dùng giấy phép OFL.
+`vendor/mediabunny` dùng để đọc và ghi MP4, giấy phép MPL-2.0. Các phông trong `assets/fonts` dùng giấy phép OFL, xem `assets/fonts/LICENSE.txt`.

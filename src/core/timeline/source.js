@@ -1,4 +1,5 @@
 // Điều chỉnh điểm cắt trong file gốc khi độ dài của segment trên timeline thay đổi.
+import { averageSpeed, splitCurve } from './speed.js';
 import { duration, mediaOf, round, setRange } from './time.js';
 
 const LAYER_KEYS = ['textAnimations', 'overlays', 'effects'];
@@ -13,6 +14,11 @@ export function fitTail(p, seg, durationSec) {
   setRange(p, seg, seg.timeRange.startSec, durationSec);
   const length = duration(seg);
   const { source } = seg;
+  if (source.freeze) {
+    source.outSec = source.inSec;
+    source.freezeTailSec = length;
+    return;
+  }
   source.outSec = round(Math.min(source.inSec + length * source.speed, mediaLength(p, seg)));
   const covered = (source.outSec - source.inSec) / source.speed;
   source.freezeTailSec = length - covered > 1e-4 ? round(length - covered) : 0;
@@ -24,7 +30,7 @@ export function rollHead(p, seg, newStartSec) {
   const shift = round(startSec - newStartSec);
   if (Math.abs(shift) < 1e-6) return;
   const { source } = seg;
-  if (Number.isFinite(mediaLength(p, seg))) {
+  if (Number.isFinite(mediaLength(p, seg)) && !source.freeze) {
     source.inSec = round(Math.max(0, Math.min(source.inSec - shift * source.speed, source.outSec)));
   }
   seg.timeRange.startSec = newStartSec;
@@ -42,13 +48,32 @@ export function shiftLayers(p, segmentId, delta) {
   }
 }
 
+// Phần video gốc mà đoạn thật sự phát, không tính quãng giữ khung cuối.
+export const playedLength = (seg) => (seg.source.outSec - seg.source.inSec) / seg.source.speed;
+
+// Thông số tốc độ theo dạng mà speed.js cần.
+export const pace = (seg) => ({ speed: seg.source.speed, curve: seg.source.speedCurve, length: playedLength(seg) });
+
+// Tách một đoạn có speed ramp: mỗi nửa giữ đúng phần đường tốc độ của nó.
+export function splitPace(left, right, cutSec) {
+  const { speedCurve, inSec, outSec, freezeTailSec } = left.source;
+  if (!speedCurve) return false;
+  const length = playedLength(left);
+  if (cutSec >= length - 1e-6) return false;
+  const [a, b] = splitCurve(speedCurve, cutSec / length);
+  const middle = round(inSec + cutSec * averageSpeed(a));
+  Object.assign(left.source, { speedCurve: a, speed: averageSpeed(a), outSec: middle, freezeTailSec: 0 });
+  Object.assign(right.source, { speedCurve: b, speed: averageSpeed(b), inSec: middle, outSec, freezeTailSec });
+  return true;
+}
+
 // Đặt nội dung vào ô thời gian mới: cắt bớt đuôi, hoặc lấy thêm đuôi rồi tới đầu video gốc.
 export function fitSlot(p, seg, slotRange) {
   const slotLength = round(slotRange.endSec - slotRange.startSec);
   seg.timeRange = { ...slotRange };
   fitTail(p, seg, slotLength);
   const { source } = seg;
-  if (source.freezeTailSec > 0 && source.inSec > 0) {
+  if (!source.freeze && source.freezeTailSec > 0 && source.inSec > 0) {
     const borrow = Math.min(source.freezeTailSec, source.inSec / source.speed);
     source.inSec = round(source.inSec - borrow * source.speed);
     fitTail(p, seg, slotLength);

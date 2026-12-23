@@ -3,8 +3,10 @@ import {
   EditError, activeSegmentIndex, beatOf, duration, insideBeatGrid, markOf, mediaOf,
   nearestBeat, round, setRange, snapFrame, toFrame, totalDuration,
 } from './time.js';
-import { fitSlot, fitTail, layersOf, rollHead } from './source.js';
+import { defaultPicture } from '../project/defaults.js';
+import { fitSlot, fitTail, layersOf, rollHead, shiftLayers, splitPace } from './source.js';
 import { refreshCacheStatus, snapshotHashes } from '../cache/hash.js';
+import { recordOverrides } from '../auto/overrides.js';
 
 const EPS = 1e-6;
 
@@ -15,22 +17,36 @@ export function offBeatSegments(p) {
     .map((s) => ({ id: s.id, name: s.name, offsetSec: s.syncOffsetSec }));
 }
 
+// Trong lúc kéo thanh trượt hay kéo trên Preview chỉ cần hình mới, chưa cần tính lại dấu vân tay.
+let light = false;
+export function lightly(run) {
+  light = true;
+  try {
+    return run();
+  } finally {
+    light = false;
+  }
+}
+
+const NO_HASHES = { segments: new Map(), transitions: new Map() };
+
 export function apply(project, mutate) {
   const p = structuredClone(project);
-  const before = snapshotHashes(project);
+  const before = light ? NO_HASHES : snapshotHashes(project);
   const oldStart = new Map(project.segments.map((s) => [s.id, s.timeRange.startSec]));
   const oldFreeze = new Map(project.segments.map((s) => [s.id, s.source.freezeTailSec]));
-  const notes = { unlocked: [], touched: [] };
+  const notes = { unlocked: [], touched: [], rebuilt: false };
   mutate(p, notes);
   syncMusicEnd(p);
+  if (!light && !notes.rebuilt) recordOverrides(project, p);
   clampTransitions(p);
   if (totalDuration(p) > p.settings.maxDurationSec + EPS) {
     throw new EditError(`Dự án vượt quá ${p.settings.maxDurationSec / 60} phút.`);
   }
-  refreshCacheStatus(p);
+  if (!light) refreshCacheStatus(p);
   p.revision += 1;
   p.updatedAt = new Date().toISOString();
-  const after = snapshotHashes(p);
+  const after = light ? NO_HASHES : snapshotHashes(p);
   const changed = (kind) =>
     [...after[kind]].filter(([id, hash]) => before[kind].get(id) !== hash).map(([id]) => id);
   return {
@@ -66,7 +82,7 @@ export function anchorAt(p, seg, sec) {
 
 // Đồng bộ lại các segment sau vị trí `index`.
 // holdMarks: giữ nguyên mốc của mọi segment khóa phía sau, dù khoảng cần bù lớn tới đâu.
-function ripple(p, index, notes, { holdMarks = false } = {}) {
+export function ripple(p, index, notes, { holdMarks = false } = {}) {
   const { maxAbsorbSec, minSegmentSec } = p.settings.ripple;
   for (let k = index + 1; k < p.segments.length; k++) {
     const seg = p.segments[k];
@@ -99,7 +115,7 @@ function ripple(p, index, notes, { holdMarks = false } = {}) {
   }
 }
 
-function segmentAt(p, id) {
+export function segmentAt(p, id) {
   const index = p.segments.findIndex((s) => s.id === id);
   if (index < 0) throw new EditError('Không tìm thấy đoạn này.');
   return index;
@@ -260,8 +276,17 @@ export function splitSegment(project, atSec) {
     const cut = round(at - startSec);
     copyLayers(p, left, right, cut);
     p.segments.splice(i + 1, 0, right);
-    rollHead(p, right, at);
-    fitTail(p, left, cut);
+    if (splitPace(left, right, cut)) {
+      setRange(p, left, startSec, cut);
+      setRange(p, right, at, endSec - at);
+      shiftLayers(p, right.id, -cut);
+    } else {
+      rollHead(p, right, at);
+      fitTail(p, left, cut);
+    }
+    // Phần tăng giảm âm lượng ở hai đầu clip không lặp lại ở chỗ tách.
+    left.source.fadeOutSec = 0;
+    right.source.fadeInSec = 0;
     if (left.lockSync && insideBeatGrid(p, at)) anchorAt(p, right, at);
     else if (left.lockSync) unlock(right, notes);
     const exit = p.transitions.find((t) => t.fromSegmentId === left.id);
@@ -296,7 +321,7 @@ function copyLayers(p, left, right, cut) {
   copyKeyframes(p, left.id, right.id);
 }
 
-function copyKeyframes(p, fromId, toId) {
+export function copyKeyframes(p, fromId, toId) {
   const copies = p.keyframes
     .filter((k) => k.targetId === fromId)
     .map((k) => ({ ...k, id: newId('kf'), targetId: toId }));
@@ -304,7 +329,7 @@ function copyKeyframes(p, fromId, toId) {
 }
 
 export function deleteSegment(project, segmentId) {
-  if (project.segments.length === 1) throw new EditError('Dự án cần ít nhất một đoạn.');
+  if (project.segments.length === 1 && project.mode !== 'manual') throw new EditError('Dự án cần ít nhất một đoạn.');
   return apply(project, (p, notes) => {
     const i = segmentAt(p, segmentId);
     const gone = new Set([segmentId, ...layersOf(p, segmentId).map((l) => l.id)]);
@@ -321,8 +346,9 @@ export function deleteSegment(project, segmentId) {
     const exit = p.transitions.find((t) => t.fromSegmentId === segmentId);
     if (enter && i < p.segments.length) enter.toSegmentId = p.segments[i].id;
     else if (enter) p.transitions = p.transitions.filter((t) => t !== enter);
-    if (exit && !exit.toSegmentId) exit.fromSegmentId = p.segments.at(-1).id;
+    if (exit && !exit.toSegmentId && p.segments.length) exit.fromSegmentId = p.segments.at(-1).id;
     else if (exit) p.transitions = p.transitions.filter((t) => t !== exit);
+    if (!p.segments.length) return;
     if (i === 0) {
       const first = p.segments[0];
       setRange(p, first, 0, duration(first));
@@ -332,7 +358,7 @@ export function deleteSegment(project, segmentId) {
   });
 }
 
-function anchorFirst(p, seg, notes) {
+export function anchorFirst(p, seg, notes) {
   if (insideBeatGrid(p, 0)) anchorAt(p, seg, 0);
   else unlock(seg, notes);
 }
@@ -349,11 +375,18 @@ export function appendClips(project, mediaItems, { lengthSec = 4, replace = fals
     }
     for (const media of mediaItems) {
       p.media.push(media);
-      const start = p.segments.length ? totalDuration(p) : 0;
+      const start = totalDuration(p);
       const seg = createSegment(media, p.segments.length + 1);
       seg.timeRange = { startSec: start, endSec: start };
       p.segments.push(seg);
       const available = media.durationSec ?? Infinity;
+      // Luồng Manual đặt nguyên cả clip, không cắt và không ép nhịp.
+      if (p.mode === 'manual') {
+        const room = p.settings.maxDurationSec - start;
+        if (room < p.settings.ripple.minSegmentSec) throw new EditError(`Dự án đã đủ ${p.settings.maxDurationSec / 60} phút.`);
+        fitTail(p, seg, Math.max(p.settings.ripple.minSegmentSec, Math.min(media.durationSec ?? lengthSec, room)));
+        continue;
+      }
       const wanted = Math.max(Math.min(lengthSec, available), p.settings.ripple.minSegmentSec);
       let end = snappedEnd(p, seg.id, start + wanted);
       if (end - start > available) {
@@ -382,9 +415,10 @@ export function createSegment(media, number) {
     cache: { renderHash: null, chunkPath: null },
     source: {
       mediaId: media.id, inSec: 0, outSec: 0, speed: 1, freezeTailSec: 0,
-      fit: 'cover', volume: 1, muted: false,
+      fit: 'cover', volume: 1, muted: false, fadeInSec: 0, fadeOutSec: 0, speedCurve: null, freeze: false,
     },
     transform: { position: { x: 0.5, y: 0.5 }, scale: 1, rotation: 0, opacity: 1 },
+    picture: defaultPicture(),
     lutOverride: null,
   };
 }
@@ -398,7 +432,7 @@ export function placeMusic(p, media) {
   p.audioClips = p.audioClips.filter((c) => !oldIds.has(c.id));
   p.audioClips.push({
     id, segmentId: null, timeRange: { startSec: 0, endSec: 0 }, mediaId: media.id,
-    sourceInSec: 0, volume: old[0]?.volume ?? 1, fadeInSec: 0, fadeOutSec: 0.8, role: 'music',
+    sourceInSec: 0, volume: old[0]?.volume ?? 1, fadeInSec: 0, fadeOutSec: 0.8, role: 'music', speed: 1, speedCurve: null,
   });
   p.media.push(media);
   const track = p.tracks.find((t) => t.type === 'audio');
@@ -409,7 +443,7 @@ export function placeMusic(p, media) {
 }
 
 export const usedMediaIds = (p) =>
-  new Set([...p.segments.map((s) => s.source.mediaId), ...[...p.overlays, ...p.audioClips].map((x) => x.mediaId)]);
+  new Set([...(p.template?.mediaIds ?? []), ...p.segments.map((s) => s.source.mediaId), ...[...p.overlays, ...p.audioClips].map((x) => x.mediaId)]);
 
 // Đặt lưới nhịp mới. Segment giữ số thứ tự beat nên bản dựng tự co giãn theo tốc độ mới.
 export function setBeatGrid(project, bpm, firstBeatSec) {
@@ -436,28 +470,42 @@ export function placeBeats(p, beats, origin) {
 export function setBeats(project, beats, origin) {
   return apply(project, (p, notes) => {
     placeBeats(p, beats, origin);
-    p.segments.forEach((seg, i) => {
-      if (i === 0) {
-        if (seg.lockSync) anchorFirst(p, seg, notes);
-        return;
-      }
-      const prev = p.segments[i - 1];
-      const beat = seg.lockSync ? beatOf(p, seg.anchorBeatId) : null;
-      let target = beat ? snapFrame(p, beat.timeSec) : prev.timeRange.endSec;
-      if (beat && target - prev.timeRange.startSec < p.settings.ripple.minSegmentSec - EPS) {
-        target = prev.timeRange.endSec;
-        anchorAt(p, seg, target);
-      } else if (beat) {
-        seg.syncOffsetSec = 0;
-        fitTail(p, prev, target - prev.timeRange.startSec);
-      } else if (seg.lockSync) {
-        unlock(seg, notes);
-      }
-      setRange(p, seg, target, duration(seg));
-    });
-    const last = p.segments.at(-1);
-    if (last.lockSync) fitTail(p, last, snappedEnd(p, last.id, last.timeRange.endSec) - last.timeRange.startSec);
+    followBeats(p, notes);
   });
+}
+
+// Đưa các đoạn khóa nhịp về đúng mốc sau khi lưới nhịp đổi. Đoạn không khóa giữ nguyên độ dài.
+export function followBeats(p, notes) {
+  p.segments.forEach((seg, i) => {
+    if (i === 0) {
+      if (seg.lockSync) anchorFirst(p, seg, notes);
+      return;
+    }
+    const prev = p.segments[i - 1];
+    const beat = seg.lockSync ? beatOf(p, seg.anchorBeatId) : null;
+    let target = beat ? snapFrame(p, beat.timeSec) : prev.timeRange.endSec;
+    if (beat && target - prev.timeRange.startSec < p.settings.ripple.minSegmentSec - EPS) {
+      target = prev.timeRange.endSec;
+      anchorAt(p, seg, target);
+    } else if (beat) {
+      seg.syncOffsetSec = 0;
+      fitTail(p, prev, target - prev.timeRange.startSec);
+    } else if (seg.lockSync) {
+      unlock(seg, notes);
+    }
+    setRange(p, seg, target, duration(seg));
+  });
+  const last = p.segments.at(-1);
+  if (last?.lockSync) fitTail(p, last, snappedEnd(p, last.id, last.timeRange.endSec) - last.timeRange.startSec);
+}
+
+// Mốc beat bị xóa thì đoạn đang neo vào nó giữ nguyên vị trí và neo sang mốc gần nhất.
+export function nearestLock(p, beatId, notes) {
+  for (const seg of p.segments) {
+    if (!seg.lockSync || (beatId !== null && seg.anchorBeatId !== beatId)) continue;
+    if (p.beatMarkers.length) anchorAt(p, seg, seg.timeRange.startSec);
+    else unlock(seg, notes);
+  }
 }
 
 export function setWatermark(project, values) {
@@ -471,6 +519,8 @@ export function setMusicVolume(project, volume) {
 }
 
 function syncMusicEnd(p) {
+  // Manual: người dùng tự đặt điểm đầu và điểm cuối của nhạc.
+  if (p.mode === 'manual') return;
   const total = totalDuration(p);
   for (const clip of p.audioClips) {
     if (clip.segmentId !== null || clip.role !== 'music') continue;
@@ -508,9 +558,9 @@ export function createEffect(segmentId, type, params, { beatReactive = false, pr
 
 const effectTrack = (p) => p.tracks.find((t) => t.type === 'effect');
 
-export function addEffect(project, segmentId, type, params) {
+export function addEffect(project, segmentId, type, params, { beatReactive = false } = {}) {
   return apply(project, (p) => {
-    const effect = createEffect(segmentId, type, params, { seed: p.effects.length + 1 });
+    const effect = createEffect(segmentId, type, params, { beatReactive, seed: p.effects.length + 1 });
     p.effects.push(effect);
     effectTrack(p).itemIds.push(effect.id);
   });
@@ -557,6 +607,9 @@ export function setGlobalLut(project, { item, id, intensity }) {
   });
 }
 
-export function setLutOverride(project, segmentId, override) {
-  return apply(project, (p) => { p.segments[segmentAt(p, segmentId)].lutOverride = override; });
+export function setLutOverride(project, segmentId, override, item = null) {
+  return apply(project, (p) => {
+    if (item && !p.lut.items.some((x) => x.id === item.id)) p.lut.items.push(item);
+    p.segments[segmentAt(p, segmentId)].lutOverride = override;
+  });
 }

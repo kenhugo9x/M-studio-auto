@@ -3,7 +3,7 @@ import { duration, toFrame } from '../timeline/time.js';
 import { layersOf } from '../timeline/source.js';
 
 // Tăng số này khi cách dựng hình thay đổi, để các phần đã render bằng bản cũ không bị dùng lại.
-const RENDERER = 1;
+const RENDERER = 2;
 const BEAT_TAIL_SEC = 2;
 
 function cyrb53(text, seed) {
@@ -32,12 +32,16 @@ const digest = (value) => {
   return cyrb53(text, 1) + cyrb53(text, 2);
 };
 
+// Tiếng luôn được trộn lại ở mỗi lần xuất và không nằm trong phần đã render,
+// nên đổi âm lượng không buộc dựng lại hình.
+const pictureOnly = ({ volume, muted, fadeInSec, fadeOutSec, ...rest }) => rest;
+
 function segmentContent(p, seg) {
   const { startSec, endSec } = seg.timeRange;
-  const own = layersOf(p, seg.id);
+  const own = layersOf(p, seg.id).map(pictureOnly);
   const shared = [...p.textAnimations, ...p.overlays, ...p.effects]
     .filter((l) => l.segmentId === null && l.timeRange.startSec < endSec && l.timeRange.endSec > startSec)
-    .map((l) => ({ ...l, offset: toFrame(p, l.timeRange.startSec) - toFrame(p, startSec) }));
+    .map((l) => ({ ...pictureOnly(l), offset: toFrame(p, l.timeRange.startSec) - toFrame(p, startSec) }));
   const layers = [...own, ...shared];
   const targets = new Set([seg.id, ...layers.map((l) => l.id)]);
   const beats = layers.some((l) => l.beatReactive)
@@ -47,15 +51,16 @@ function segmentContent(p, seg) {
     : [];
   return {
     frames: toFrame(p, duration(seg)),
-    source: seg.source,
+    source: pictureOnly(seg.source),
     transform: seg.transform,
-    lutOverride: seg.lutOverride,
+    picture: seg.picture,
+    background: p.settings.background,
     own,
     shared,
     beats,
     keyframes: p.keyframes.filter((k) => targets.has(k.targetId)),
     easing: p.easing,
-    lut: p.lut,
+    lut: seg.lutOverride ?? [p.lut.globalLutId, p.lut.globalIntensity],
     export: watermarkOn ? p.export : { ...p.export, watermark: null },
     frame: [p.settings.width, p.settings.height, p.settings.fps],
   };

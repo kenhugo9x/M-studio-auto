@@ -1,7 +1,8 @@
 // Gom hiệu ứng và LUT đang tác động lên một segment tại thời điểm `t`.
-import { defaultParams } from './effect-spec.js';
+import { defaultParams, EFFECTS } from './effect-spec.js';
 
 const FLOOR = 0.3;
+const PULSED = new Set(['beatBounce', 'flash']);
 
 // 1 ngay tại beat rồi tắt dần; beat mạnh nảy cao hơn.
 export function beatPulse(beats, t) {
@@ -17,6 +18,13 @@ export function beatPulse(beats, t) {
   return Math.exp(-6 * Math.max(0, t - beat.timeSec)) * (0.5 + 0.5 * beat.strength);
 }
 
+// Không theo beat thì nảy đều theo thanh tốc độ, từ 1 tới 4 lần mỗi giây.
+function steadyPulse(speed, local) {
+  const rate = 1 + speed * 3;
+  const phase = (((local * rate) % 1) + 1) % 1;
+  return Math.exp((-6 * phase) / rate);
+}
+
 export function lookAt(p, seg, t) {
   const local = t - seg.timeRange.startSec;
   const effects = {};
@@ -25,7 +33,9 @@ export function lookAt(p, seg, t) {
     const at = e.segmentId === null ? t : local;
     if (at < e.timeRange.startSec || at >= e.timeRange.endSec) continue;
     const params = { ...defaultParams(e.type), ...e.params };
-    if (e.beatReactive) params.intensity *= FLOOR + (1 - FLOOR) * beatPulse(p.beatMarkers, t);
+    const floor = EFFECTS[e.type].floor ?? FLOOR;
+    if (e.beatReactive) params.intensity *= floor + (1 - floor) * beatPulse(p.beatMarkers, t);
+    else if (PULSED.has(e.type)) params.intensity *= steadyPulse(params.speed, local);
     effects[e.type] = { ...params, seed: e.seed };
   }
   const lut = seg.lutOverride

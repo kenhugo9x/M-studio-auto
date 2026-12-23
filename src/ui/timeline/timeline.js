@@ -1,5 +1,9 @@
-// Timeline: chạm để chọn, kéo mép để đổi độ dài, giữ rồi kéo để hoán đổi hai đoạn.
+// Timeline: chạm để chọn, kéo mép để đổi độ dài, giữ rồi kéo để dời.
+// Luồng Auto đổi chỗ hai đoạn theo ô nhịp; luồng Manual chèn đoạn vào vị trí mới.
+import { moveBeat, softSnap } from '../../core/timeline/beat-tools.js';
+import { moveSegment, trimHead } from '../../core/timeline/clip-tools.js';
 import { resizeSegment, snappedEnd, swapSegments } from '../../core/timeline/edit.js';
+import { keyTimes, moveItem, spanOf, trimItem } from '../../core/timeline/layer-tools.js';
 import { duration, mediaOf, snapFrame, totalDuration } from '../../core/timeline/time.js';
 import { EFFECTS } from '../../render/effect-spec.js';
 import { thumbnail } from '../../media/thumbs.js';
@@ -9,15 +13,19 @@ import { describe } from '../report.js';
 const PAD = 14;
 const HOLD_MS = 280;
 const MOVE_PX = 6;
+const SNAP_PX = 10;
+const TAB_OF = { textAnimations: 'layer', overlays: 'layer', audioClips: 'audio', effects: 'vfx' };
 
 export class Timeline {
-  constructor(root, store, player) {
+  constructor(root, store, player, showAdd) {
     this.store = store;
+    this.showAdd = showAdd;
     this.player = player;
     this.pps = 0;
     this.drag = null;
     this.modeSnap = el('button', { type: 'button', textContent: 'Bám beat', onclick: () => store.set({ exact: false }) });
     this.modeExact = el('button', { type: 'button', textContent: 'Chính xác', onclick: () => store.set({ exact: true }) });
+    this.modePro = el('button', { type: 'button', id: 'mode-pro', textContent: 'Pro', onclick: () => store.setSettings((s) => { s.uiMode = s.uiMode === 'pro' ? 'simple' : 'pro'; }) });
     const zoom = (name, label, factor) =>
       el('button', { type: 'button', className: 'icon', ariaLabel: label, onclick: () => this.zoom(factor) }, icon(name));
     this.hintText = el('span');
@@ -27,7 +35,8 @@ export class Timeline {
     root.append(
       el('div', { id: 'tl-tools' },
         el('div', { className: 'switch', role: 'group', ariaLabel: 'Cách cắt' }, this.modeSnap, this.modeExact),
-        zoom('minus', 'Thu nhỏ timeline', 1 / 1.5), zoom('plus', 'Phóng to timeline', 1.5)),
+        this.modePro, zoom('zoomOut', 'Thu nhỏ timeline', 1 / 1.5), zoom('zoomIn', 'Phóng to timeline', 1.5),
+        el('button', { type: 'button', id: 'add-open', className: 'primary', ariaLabel: 'Thêm video, nhạc, chữ', onclick: () => showAdd() }, icon('plus'))),
       this.hint, this.scroll,
     );
     // Khi đang giữ một đoạn, chặn trình duyệt cuộn ngang.
@@ -43,7 +52,9 @@ export class Timeline {
   secAt(clientX) { return (clientX - this.body.getBoundingClientRect().left - PAD) / this.pps; }
 
   zoom(factor) {
-    const fit = (this.scroll.clientWidth - PAD * 2) / totalDuration(this.project);
+    const total = totalDuration(this.project);
+    if (!total) return;
+    const fit = (this.scroll.clientWidth - PAD * 2) / total;
     const center = this.player.time;
     this.pps = Math.min(400, Math.max(Math.min(fit, 24), this.pps * factor));
     this.render();
@@ -54,20 +65,25 @@ export class Timeline {
     if (!this.scroll.clientWidth) return;
     const p = this.project;
     const total = totalDuration(p);
-    if (!this.pps) this.pps = Math.max(30, (this.scroll.clientWidth - PAD * 2) / total);
+    // Dự án khác thì tính lại mức phóng cho vừa màn hình.
+    if (this.shownId !== p.id) this.pps = 0;
+    if (total) this.shownId = p.id;
+    if (!this.pps) this.pps = Math.max(30, (this.scroll.clientWidth - PAD * 2) / (total || 10));
     this.modeSnap.setAttribute('aria-pressed', !this.store.exact);
     this.modeExact.setAttribute('aria-pressed', this.store.exact);
+    this.modeExact.textContent = p.mode === 'manual' ? 'Tự do' : 'Chính xác';
+    this.modePro.setAttribute('aria-pressed', p.settings.uiMode === 'pro');
     const from = p.segments.find((s) => s.id === this.store.swapFrom);
     this.hint.hidden = !from;
     if (from) this.hintText.textContent = `Chạm vào đoạn muốn đổi chỗ với ${from.name}`;
 
-    const left = this.scroll.scrollLeft;
+    const { scrollLeft: left, scrollTop: top } = this.scroll;
     this.body = el('div', { id: 'tl-body', style: { width: `${PAD * 2 + total * this.pps}px` } });
     this.body.append(this.ruler(total));
     const pro = p.settings.uiMode === 'pro';
     for (const track of [...p.tracks].sort((a, b) => a.order - b.order)) {
-      if (track.type === 'video') this.body.append(this.videoTrack());
-      else if (pro || track.itemIds.length) this.body.append(this.layerTrack(track));
+      if (track.type === 'video') this.body.append(total ? this.videoTrack() : this.emptyTrack());
+      else if (total && (pro || track.itemIds.length)) this.body.append(...this.layerTrack(track));
     }
     const loop = p.settings.preview.abLoop;
     if (loop) {
@@ -77,6 +93,7 @@ export class Timeline {
     this.body.append(this.playhead);
     this.scroll.replaceChildren(this.body);
     this.scroll.scrollLeft = left;
+    this.scroll.scrollTop = top;
     this.movePlayhead();
   }
 
@@ -87,7 +104,12 @@ export class Timeline {
     for (const beat of p.beatMarkers) {
       if (beat.timeSec > total + 1e-6) break;
       if (!beat.isDownbeat && gap < 7) continue;
-      ruler.append(el('i', { className: beat.isDownbeat ? 'tick down' : 'tick', style: { left: `${this.x(beat.timeSec)}px` } }));
+      const tick = el('i', { className: beat.isDownbeat ? 'tick down' : 'tick', style: { left: `${this.x(beat.timeSec)}px` } });
+      if (this.store.beatEdit) {
+        tick.classList.add('grab');
+        tick.onpointerdown = (e) => this.dragBeat(e, beat, tick);
+      }
+      ruler.append(tick);
     }
     const step = [1, 2, 5, 10, 15, 30, 60].find((s) => s * this.pps >= 52) ?? 60;
     for (let t = 0; t < total; t += step) {
@@ -104,6 +126,35 @@ export class Timeline {
     return ruler;
   }
 
+  dragBeat(e, beat, tick) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.player.pause();
+    tick.setPointerCapture(e.pointerId);
+    let at = null;
+    tick.onpointermove = (m) => {
+      at = Math.max(0, this.secAt(m.clientX));
+      tick.style.left = `${this.x(at)}px`;
+    };
+    tick.onpointerup = tick.onpointercancel = (u) => {
+      tick.onpointermove = tick.onpointerup = tick.onpointercancel = null;
+      const done = u.type === 'pointerup' && at !== null && this.store.edit((p) => moveBeat(p, beat.id, at), () => `Đã dời mốc beat tới ${formatLength(at)}.`);
+      if (!done) this.render();
+    };
+  }
+
+  emptyTrack() {
+    return el('div', { className: 'track video' }, el('button', { type: 'button', id: 'tl-empty', onclick: () => this.showAdd('video') }, icon('plus'), 'Thêm video, ảnh'));
+  }
+
+  // Chỗ hít khi kéo: mốc beat, mép các đoạn và đầu phát. Tắt "Bám beat" thì không hít vào đâu.
+  snap(sec, except = null) {
+    if (this.store.exact || sec < 0) return snapFrame(this.project, sec);
+    const edges = this.project.segments.filter((s) => s.id !== except).flatMap((s) => [s.timeRange.startSec, s.timeRange.endSec]);
+    return softSnap(this.project, sec, SNAP_PX / this.pps, [...edges, this.player.time]);
+  }
+
   videoTrack() {
     const p = this.project;
     const { selectedId, swapFrom, lastChanged } = this.store;
@@ -112,7 +163,7 @@ export class Timeline {
     this.nodes = new Map();
     p.segments.forEach((seg, i) => {
       const off = i > 0 && seg.lockSync && seg.syncOffsetSec !== 0;
-      const classes = ['seg', seg.id === selectedId && 'selected', off && 'off', lastChanged.has(seg.id) && 'changed',
+      const classes = ['seg', seg.id === selectedId && !this.store.itemId && 'selected', off && 'off', lastChanged.has(seg.id) && 'changed',
         group && seg.id !== swapFrom && seg.swapGroup === group && 'suggest'].filter(Boolean).join(' ');
       const length = duration(seg);
       const node = el('button', {
@@ -131,9 +182,12 @@ export class Timeline {
     for (const t of p.transitions) {
       if (!t.fromSegmentId || !t.toSegmentId || t.durationSec === 0) continue;
       const at = p.segments.find((s) => s.id === t.toSegmentId).timeRange.startSec;
-      row.append(el('i', { className: 'cut', style: { left: `${this.x(at)}px` } }));
+      row.append(el('button', {
+        type: 'button', className: 'cut', ariaLabel: 'Sửa chuyển cảnh', style: { left: `${this.x(at)}px` },
+        onclick: () => this.store.set({ selectedId: t.toSegmentId, itemId: null, tab: 'edit', tool: 'transition' }),
+      }));
     }
-    const selected = this.store.selected;
+    const selected = this.store.itemId ? null : this.store.selected;
     if (selected && !swapFrom) {
       const handle = el('div', {
         className: 'handle', role: 'slider', tabIndex: 0, ariaLabel: `Kéo để đổi độ dài ${selected.name}`,
@@ -143,35 +197,154 @@ export class Timeline {
       handle.onpointerdown = (e) => this.resize(e, selected, handle);
       handle.onkeydown = (e) => this.nudge(e, selected);
       row.append(handle);
+      if (!selected.lockSync) {
+        const head = el('div', { className: 'handle head', ariaLabel: `Kéo để cắt đầu ${selected.name}`, style: { left: `${this.x(selected.timeRange.startSec)}px` } });
+        head.onpointerdown = (e) => this.trimStart(e, selected, head);
+        row.append(head);
+      }
+      for (const time of keyTimes(p, selected.id)) {
+        const at = selected.timeRange.startSec + time;
+        if (at >= selected.timeRange.startSec - 1e-6 && at <= selected.timeRange.endSec + 1e-6) row.append(el('i', { className: 'keyframe', style: { left: `${this.x(at)}px` } }));
+      }
     }
     return row;
   }
 
+  // Mỗi loại lớp có một hoặc nhiều hàng; mục trùng thời gian nhau thì xuống hàng dưới.
   layerTrack(track) {
     const p = this.project;
-    const row = el('div', { className: 'track', title: track.name });
-    const items = [...p.textAnimations, ...p.overlays, ...p.effects, ...p.audioClips];
+    const kind = { text: 'textAnimations', overlay: 'overlays', effect: 'effects', audio: 'audioClips' }[track.type];
+    const rows = [];
+    const place = (from, to) => {
+      const free = rows.find((r) => r.end <= from + 1e-6);
+      if (free) {
+        free.end = to;
+        return free.node;
+      }
+      const node = el('div', { className: 'track', title: track.name });
+      rows.push({ node, end: to });
+      return node;
+    };
     const grouped = new Set();
-    for (const id of track.itemIds) {
-      const item = items.find((x) => x.id === id);
+    const items = p[kind].map((item) => ({ item, span: spanOf(p, item) }))
+      .map(({ item, span }) => ({ item, from: span.startSec, to: Math.min(span.endSec, totalDuration(p)) }))
+      .filter(({ from, to }) => to > from).sort((a, b) => a.from - b.from);
+    for (const { item, from, to } of items) {
       // Các hiệu ứng phủ cả đoạn trùng khít nhau nên gộp thành một thanh ghi đủ tên.
       const isFull = (x) => x.segmentId === item.segmentId && x.timeRange.endSec - x.timeRange.startSec >= 599;
       const stack = track.type === 'effect' && isFull(item) ? p.effects.filter(isFull) : null;
       if (stack && grouped.has(item.segmentId)) continue;
       if (stack) grouped.add(item.segmentId);
-      const owner = p.segments.find((s) => s.id === item.segmentId);
-      const base = owner?.timeRange.startSec ?? 0;
-      const from = base + Math.max(owner ? 0 : -Infinity, item.timeRange.startSec);
-      const to = Math.min(owner?.timeRange.endSec ?? totalDuration(p), base + item.timeRange.endSec);
-      if (to <= from) continue;
       const label = stack?.map((x) => EFFECTS[x.type].name).join(', ') ?? item.text ?? EFFECTS[item.type]?.name ?? mediaOf(p, item.mediaId)?.name ?? track.name;
-      row.append(el('div', {
-        className: `clip ${track.type}`, textContent: label,
-        style: { left: `${this.x(from)}px`, width: `${(to - from) * this.pps - 1}px` },
-      }));
+      const selected = item.id === this.store.itemId;
+      const node = el('button', {
+        type: 'button', className: `clip ${track.type}${selected ? ' selected' : ''}`, textContent: label, ariaLabel: `${track.name}: ${label}`,
+        style: { left: `${this.x(from)}px`, width: `${Math.max(4, (to - from) * this.pps - 1)}px` },
+      });
+      const row = place(from, to);
+      row.append(node);
+      node.onclick = (e) => { if (e.detail === 0) this.tapItem(kind, item); };
+      if (kind === 'effects') {
+        node.onpointerup = () => this.tapItem(kind, item);
+        continue;
+      }
+      node.onpointerdown = (e) => this.grabItem(e, kind, item, from, node);
+      if (!selected) continue;
+      for (const [edge, at] of [['start', from], ['end', to]]) {
+        const handle = el('div', { className: `handle small${edge === 'start' ? ' head' : ''}`, ariaLabel: edge === 'start' ? 'Kéo mép đầu' : 'Kéo mép cuối', style: { left: `${this.x(at)}px` } });
+        handle.onpointerdown = (e) => this.edge(e, handle, at, (sec) => (project) => trimItem(project, item.id, edge, sec));
+        row.append(handle);
+      }
+      for (const time of keyTimes(p, item.id)) row.append(el('i', { className: 'keyframe', style: { left: `${this.x(from + time)}px` } }));
     }
-    if (!row.childElementCount) row.append(el('span', { className: 'none', textContent: `${track.name}: trống` }));
-    return row;
+    if (rows.length) return rows.map((r) => r.node);
+    if (track.type === 'effect') return [];
+    const focus = track.type;
+    const name = track.name.toLowerCase();
+    return [el('div', { className: 'track empty' },
+      el('button', { type: 'button', className: 'none', textContent: `+ ${track.name}`, ariaLabel: `Thêm ${name}`, onclick: () => this.showAdd(focus) }))];
+  }
+
+  tapItem(kind, item) {
+    const { store, player } = this;
+    if (kind === 'effects') {
+      if (item.segmentId) store.set({ selectedId: item.segmentId, itemId: null, tab: 'vfx', tool: 'effects' });
+      return;
+    }
+    const { startSec, endSec } = spanOf(this.project, item);
+    if (!player.playing && kind !== 'audioClips' && (player.time < startSec || player.time >= endSec)) player.seek(Math.min(startSec + 0.5, (startSec + endSec) / 2));
+    store.set({ itemId: item.id, tab: TAB_OF[kind], tool: store.itemId === item.id ? store.tool : null });
+  }
+
+  // Giữ (cảm ứng) hoặc kéo (chuột) để dời chữ, lớp chồng, âm thanh theo thời gian.
+  grabItem(e, kind, item, from, node) {
+    if (e.button !== 0 || this.drag) return;
+    const startX = e.clientX;
+    const drag = { active: false };
+    this.drag = drag;
+    let to = from;
+    const lift = () => {
+      drag.active = true;
+      node.setPointerCapture(e.pointerId);
+      node.classList.add('lifted');
+      this.player.pause();
+      navigator.vibrate?.(15);
+    };
+    if (e.pointerType !== 'mouse') drag.timer = setTimeout(lift, HOLD_MS);
+    node.onpointermove = (m) => {
+      if (!drag.active) {
+        if (Math.abs(m.clientX - startX) < MOVE_PX) return;
+        drag.moved = true;
+        if (e.pointerType === 'mouse') lift();
+        else { clearTimeout(drag.timer); return; }
+      }
+      this.edgeScroll(m.clientX);
+      to = this.snap(from + (m.clientX - startX) / this.pps);
+      node.style.left = `${this.x(to)}px`;
+    };
+    const finish = (cancelled) => {
+      clearTimeout(drag.timer);
+      node.onpointermove = node.onpointerup = node.onpointercancel = null;
+      this.drag = null;
+      if (!drag.active) {
+        if (!cancelled && !drag.moved) this.tapItem(kind, item);
+        return;
+      }
+      if (!cancelled && Math.abs(to - from) > 1e-6) {
+        this.store.itemId = item.id;
+        this.store.tab = TAB_OF[kind];
+        if (this.store.edit((p) => moveItem(p, item.id, to), describe)) return;
+      }
+      this.render();
+    };
+    node.onpointerup = () => finish(false);
+    node.onpointercancel = () => finish(true);
+  }
+
+  // Kéo một mép có xem trước vị trí. `commit(sec)` trả về thao tác sửa.
+  edge(e, handle, origin, commit) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    this.player.pause();
+    handle.setPointerCapture(e.pointerId);
+    this.drag = { active: true };
+    const offset = this.secAt(e.clientX) - origin;
+    let at = null;
+    handle.onpointermove = (m) => {
+      this.edgeScroll(m.clientX);
+      at = this.snap(this.secAt(m.clientX) - offset);
+      handle.style.left = `${this.x(at)}px`;
+    };
+    handle.onpointerup = handle.onpointercancel = (u) => {
+      handle.onpointermove = handle.onpointerup = handle.onpointercancel = null;
+      this.drag = null;
+      if (u.type !== 'pointerup' || at === null || Math.abs(at - origin) < 1e-6 || !this.store.edit(commit(at), describe)) this.render();
+    };
+  }
+
+  trimStart(e, seg, handle) {
+    const { startSec } = seg.timeRange;
+    this.edge(e, handle, startSec, (sec) => (p) => trimHead(p, seg.id, sec - startSec));
   }
 
   tap(id) {
@@ -184,7 +357,8 @@ export class Timeline {
     const seg = this.project.segments.find((s) => s.id === id);
     const { startSec, endSec } = seg.timeRange;
     if (!this.player.playing && (this.player.time < startSec || this.player.time >= endSec)) this.player.seek(startSec);
-    this.store.set({ selectedId: id, tab: this.store.tab === 'audio' || this.store.tab === 'export' ? 'edit' : this.store.tab });
+    const { store } = this;
+    store.set({ selectedId: id, itemId: null, tab: store.tab === 'vfx' ? 'vfx' : 'edit', tool: store.tab === 'layer' || store.tab === 'audio' ? null : store.tool });
   }
 
   swap(a, b) {
@@ -194,7 +368,8 @@ export class Timeline {
   grab(e, seg, node) {
     if (e.button !== 0 || this.drag) return;
     const startX = e.clientX;
-    const drag = { active: false, target: null };
+    const manual = this.project.mode === 'manual';
+    const drag = { active: false, target: null, index: null };
     this.drag = drag;
     const lift = () => {
       drag.active = true;
@@ -214,6 +389,10 @@ export class Timeline {
       node.style.transform = `translateX(${dx}px)`;
       this.edgeScroll(m.clientX);
       const at = this.secAt(m.clientX);
+      if (manual) {
+        this.showDrop(seg, at, drag);
+        return;
+      }
       const over = this.project.segments.find((s) => at >= s.timeRange.startSec && at < s.timeRange.endSec);
       const target = over && over.id !== seg.id ? over.id : null;
       if (target !== drag.target) {
@@ -228,11 +407,27 @@ export class Timeline {
       this.drag = null;
       if (cancelled) { if (drag.active) this.render(); return; }
       if (!drag.active) { if (!drag.moved) this.tap(seg.id); return; }
+      this.dropMark?.remove();
+      if (drag.index !== null && this.store.edit((p) => moveSegment(p, seg.id, drag.index), () => `Đã dời ${seg.name}.`)) return;
       if (drag.target) this.swap(seg.id, drag.target);
       else this.render();
     };
     node.onpointerup = () => finish(false);
     node.onpointercancel = () => finish(true);
+  }
+
+  // Vạch báo chỗ sẽ chèn khi thả tay.
+  showDrop(seg, at, drag) {
+    const others = this.project.segments.filter((s) => s.id !== seg.id);
+    const from = this.project.segments.indexOf(seg);
+    let index = others.findIndex((s) => at < (s.timeRange.startSec + s.timeRange.endSec) / 2);
+    if (index < 0) index = others.length;
+    drag.index = index === from ? null : index;
+    this.dropMark ??= el('i', { id: 'tl-drop' });
+    const edge = index < others.length ? others[index].timeRange.startSec : others.at(-1)?.timeRange.endSec ?? 0;
+    this.dropMark.style.left = `${this.x(edge)}px`;
+    this.dropMark.hidden = drag.index === null;
+    this.body.append(this.dropMark);
   }
 
   resize(e, seg, handle) {
@@ -250,7 +445,8 @@ export class Timeline {
     handle.onpointermove = (m) => {
       this.edgeScroll(m.clientX);
       const raw = Math.max(min, snapFrame(this.project, this.secAt(m.clientX) - offset));
-      end = this.store.exact ? raw : snappedEnd(this.project, seg.id, raw);
+      const manual = this.project.mode === 'manual';
+      end = manual ? Math.max(min, this.snap(this.secAt(m.clientX) - offset, seg.id)) : this.store.exact ? raw : snappedEnd(this.project, seg.id, raw);
       ghost.hidden = false;
       ghost.style.left = `${this.x(end)}px`;
       ghost.classList.toggle('flip', this.x(end) - this.scroll.scrollLeft > this.scroll.clientWidth - 110);
@@ -275,7 +471,7 @@ export class Timeline {
     e.stopPropagation();
     const p = this.project;
     let end = seg.timeRange.endSec + direction / p.settings.fps;
-    if (!this.store.exact) {
+    if (!this.store.exact && p.beatMarkers.length) {
       const ends = p.beatMarkers.map((b) => snapFrame(p, b.timeSec));
       const now = seg.timeRange.endSec;
       end = direction > 0 ? ends.find((t) => t > now + 1e-6) : ends.findLast((t) => t < now - 1e-6 && t > seg.timeRange.startSec + 0.1);
@@ -286,7 +482,7 @@ export class Timeline {
   }
 
   applyLength(seg, length) {
-    const { exact } = this.store;
+    const exact = this.store.exact || this.project.mode === 'manual';
     return this.store.edit((p) => resizeSegment(p, seg.id, length, { exact }), describe);
   }
 

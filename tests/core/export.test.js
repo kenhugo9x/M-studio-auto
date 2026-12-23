@@ -64,7 +64,7 @@ test('hai đoạn cắt thẳng nối tiếng liền nhau, không hụt âm lư�
 test('đổi 44,1 kHz sang 48 kHz giữ đúng sóng, liền mạch qua ranh giới khối', async () => {
   const from = 44100;
   const wave = (n) => 0.5 * Math.sin((2 * Math.PI * 3000 * n) / from);
-  const voice = { start: 0, end: 10, sourceAt: 0, speed: 1, volume: 1, fadeIn: 0, fadeOut: 0, smooth: false };
+  const voice = { start: 0, end: 10, sourceAt: 0, pace: { speed: 1, curve: null, length: 10 }, zero: 0, volume: 1, fadeIn: 0, fadeOut: 0, smooth: false };
   const read = async (_, at, count) => {
     const data = Float32Array.from({ length: count }, (__, i) => (at + i < 0 ? 0 : wave(at + i)));
     return [data, data];
@@ -80,7 +80,7 @@ test('đổi 44,1 kHz sang 48 kHz giữ đúng sóng, liền mạch qua ranh gi�
 });
 
 test('cộng nhiều nguồn lớn không vượt ngưỡng', async () => {
-  const voice = { start: 0, end: 1, sourceAt: 0, speed: 1, volume: 1, fadeIn: 0, fadeOut: 0, smooth: false };
+  const voice = { start: 0, end: 1, sourceAt: 0, pace: { speed: 1, curve: null, length: 10 }, zero: 0, volume: 1, fadeIn: 0, fadeOut: 0, smooth: false };
   const read = async (_, at, count) => [new Float32Array(count).fill(1), new Float32Array(count).fill(-1)];
   const [left, right] = await mixBlock([voice, voice, voice], () => RATE, read, RATE, 0, 100);
   assert.ok(left[50] < 0.97 && left[50] > 0.9 && right[50] > -0.97);

@@ -8,7 +8,7 @@ export const snapFrame = (p, sec) => fromFrame(p, toFrame(p, sec));
 export const round = (n) => Math.round(n * 1e6) / 1e6;
 
 export const duration = (seg) => round(seg.timeRange.endSec - seg.timeRange.startSec);
-export const totalDuration = (p) => p.segments.at(-1).timeRange.endSec;
+export const totalDuration = (p) => p.segments.at(-1)?.timeRange.endSec ?? 0;
 export const mediaOf = (p, id) => p.media.find((m) => m.id === id);
 export const beatOf = (p, id) => p.beatMarkers.find((b) => b.id === id);
 

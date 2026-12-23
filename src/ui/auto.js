@@ -1,14 +1,16 @@
 // Màn hình 1-Tap Auto: chọn media, nhạc rồi bấm một nút.
-import { buildAuto } from '../core/auto/auto-edit.js';
-import { BUILTIN_LUTS } from '../core/lut/builtin.js';
+import { buildAuto, packsOf } from '../core/auto/auto-edit.js';
+import { aspectOf, ASPECTS } from '../core/project/defaults.js';
 import { mediaOf, totalDuration } from '../core/timeline/time.js';
 import { analyseMusic, AnalyseError } from '../audio/analyse.js';
 import { el, formatLength, toast } from './dom.js';
-import { filePicker, readFiles } from './tabs/edit.js';
+import { button } from './fields.js';
+import { filePicker, readFiles } from './media-pick.js';
+import { packFolder, shortfall } from './packs.js';
 
-const LENGTHS = [['', 'Vừa với media'], ['15', '15 giây'], ['30', '30 giây'], ['60', '1 phút'], ['180', '3 phút'], ['300', '5 phút']];
+const LENGTHS = [['', 'Theo gói'], ['180', '3 phút'], ['300', '5 phút']];
 
-export function openAuto({ store, player, templates }) {
+export function openAuto({ store, player, templates }, pack = null) {
   const p = store.project;
   const isSample = p.id === 'proj_demo';
   const oldClip = p.audioClips.find((c) => c.role === 'music' && c.segmentId === null);
@@ -17,21 +19,26 @@ export function openAuto({ store, player, templates }) {
     clips: isSample ? [] : p.media.filter((m) => used.has(m.id)),
     music: isSample || !oldClip ? null : mediaOf(p, oldClip.mediaId),
     beats: isSample || !oldClip ? null : p.beatMarkers.map(({ timeSec, strength, isDownbeat }) => ({ timeSec, strength, isDownbeat })),
-    template: templates[0],
+    pack: pack ?? packsOf(templates).find((x) => x.id === p.template?.packId) ?? packsOf(templates)[0],
+    open: false,
     busy: false,
   };
 
   const clipNote = el('p', { className: 'muted' });
   const musicNote = el('p', { className: 'muted' });
-  const title = el('input', { id: 'auto-title', maxLength: 60, placeholder: 'Không bắt buộc' });
+  const lines = el('textarea', { id: 'auto-lines', rows: 2, maxLength: 600, value: p.template?.lines.join('\n') ?? '', placeholder: 'Không bắt buộc. Dòng đầu là tiêu đề, mỗi dòng sau là một câu' });
+  const aspect = el('select', { id: 'auto-aspect' }, Object.keys(ASPECTS).map((value) => el('option', { value, textContent: value })));
+  aspect.value = aspectOf(p.settings) ?? '9:16';
   const length = el('select', { id: 'auto-length' }, LENGTHS.map(([value, textContent]) => el('option', { value, textContent })));
   const go = el('button', { id: 'auto-go', type: 'button', className: 'primary', onclick: build });
-  const styles = el('div', { className: 'choices', role: 'group', ariaLabel: 'Phong cách' }, templates.map((t) =>
-    el('button', { type: 'button', textContent: t.name, onclick: () => { state.template = t; refresh(); } })));
+  const folder = button('', () => { state.open = !state.open; refresh(); }, { id: 'auto-packs' });
+  const list = el('div');
 
   function refresh() {
     clipNote.textContent = state.clips.length ? `${state.clips.length} tệp: ${state.clips.map((m) => m.name).join(', ')}` : 'Chưa chọn tệp nào';
-    [...styles.children].forEach((b, i) => b.setAttribute('aria-pressed', templates[i] === state.template));
+    folder.textContent = `Templates: ${state.pack.name} ▾`;
+    folder.setAttribute('aria-expanded', state.open);
+    list.replaceChildren(...(state.open ? [packFolder(templates, state.pack.id, (picked) => { Object.assign(state, { pack: picked, open: false }); refresh(); })] : []));
     go.disabled = state.busy || !state.clips.length;
     go.textContent = state.busy ? 'Đang chuẩn bị' : 'Dựng ngay';
   }
@@ -70,14 +77,13 @@ export function openAuto({ store, player, templates }) {
   });
 
   function build() {
-    const { clips, music, beats, template } = state;
-    const lut = template.lut ? BUILTIN_LUTS.find((l) => l.id === `lut_${template.lut}`) : null;
+    const { clips, music, beats } = state;
     const report = store.edit((project) => buildAuto(project, {
-      clips, music, beats, template, lut, title: title.value, lengthSec: length.value ? Number(length.value) : null,
-    }), (_, project) => `Đã dựng ${project.segments.length} đoạn, dài ${formatLength(totalDuration(project))}.`);
+      clips, music, beats, pack: state.pack, lines: lines.value.split('\n'), aspect: aspect.value, lengthSec: length.value ? Number(length.value) : null,
+    }), (_, project) => `Đã dựng ${project.segments.length} đoạn, dài ${formatLength(totalDuration(project))}.${shortfall(project, state.pack)}`);
     if (!report) return;
     dialog.close();
-    store.set({ tab: 'export', selectedId: store.project.segments[0].id });
+    store.set({ tab: 'edit', tool: null, itemId: null, selectedId: store.project.segments[0].id });
     player.seek(0);
     player.play();
   }
@@ -86,8 +92,9 @@ export function openAuto({ store, player, templates }) {
     el('h2', { textContent: '1-Tap Auto' }),
     filePicker('Chọn video, ảnh', 'video/*,image/*', true, pickClips), clipNote,
     filePicker('Chọn nhạc', 'audio/*', false, pickMusic), musicNote,
-    el('p', { textContent: 'Phong cách' }), styles,
-    el('div', { className: 'row' }, el('label', {}, 'Độ dài', length), el('label', {}, 'Tiêu đề', title)),
+    folder, list,
+    el('div', { className: 'row' }, el('label', {}, 'Khung hình', aspect), el('label', {}, 'Độ dài', length)),
+    el('label', {}, 'Chữ trong video', lines),
     go, el('button', { type: 'button', textContent: 'Hủy', onclick: () => dialog.close() }));
   musicNote.textContent = state.music ? state.music.name : 'Không có nhạc: cắt đều theo 120 BPM';
   refresh();

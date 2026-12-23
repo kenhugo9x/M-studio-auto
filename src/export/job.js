@@ -29,13 +29,16 @@ class ExportJob extends EventTarget {
   }
 
   // `mark` là ảnh watermark, hoặc null khi chủ sở hữu đã tắt.
-  async start(project, mark) {
+  // `others`: dự án của luồng còn lại, để không dọn mất phần đã render của nó.
+  async start(project, mark, others = []) {
     if (this.busy) return;
     this.dropResult();
     this.stopped = false;
     this.update({ state: 'running', message: '', progress: { phase: 'prepare', done: 0, total: 1 }, began: performance.now() });
     try {
+      if (!project.segments.length) throw new Error('Dự án đang trống. Hãy thêm video hoặc ảnh trước.');
       const job = await this.collect(structuredClone(project), mark);
+      job.keep = others.flatMap((p) => [...p.segments, ...p.transitions].map((x) => x.cache.renderHash)).filter(Boolean);
       if (this.stopped) throw new Error('stopped');
       await this.keepAwake();
       await this.run(job);

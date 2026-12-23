@@ -1,6 +1,8 @@
 // Một thẻ video kèm ảnh chụp khung hình gần nhất. Khi dừng, Preview vẽ từ ảnh chụp chứ không vẽ thẳng từ thẻ video,
 // vì Chrome trên Android có thể chưa giải mã khung nào, hoặc bỏ khung đã giải mã, cho tới khi video thật sự chạy.
 const FRAME_SEC = 0.017;
+// Tua đúng vào ranh giới hai khung thì trình duyệt lấy khung trước, còn bản xuất lấy khung sau.
+const EDGE_SEC = 0.001;
 const RETRY_MS = [250, 400, 1000, 2000, 4000];
 const WAKE_MS = 1500;
 
@@ -50,10 +52,10 @@ export class Clip {
     this.want = null;
     clearTimeout(this.timer);
     if (node.readyState < 1) return;
-    node.playbackRate = speed;
+    if (node.playbackRate !== speed) node.playbackRate = speed;
     node.muted = sound.muted || sound.volume === 0;
     node.volume = Math.min(1, sound.volume);
-    if (Math.abs(node.currentTime - want) > 0.2 && !node.seeking) this.seek(want);
+    if (Math.abs(node.currentTime - want) > 0.2 * Math.max(1, speed) && !node.seeking) this.seek(want);
     if (node.paused) node.play().catch(() => { node.muted = true; });
   }
 
@@ -127,13 +129,17 @@ export class Clip {
     const captured = this.live && this.capture(true);
     node.pause();
     if (this.want !== want) this.step();
-    else if (captured) this.done = true;
+    else if (captured) {
+      this.done = true;
+      // Lúc phát câm video đã trôi đi vài khung: đã có hình để hiện, giờ quay lại lấy đúng khung cần.
+      if (Math.abs(node.currentTime - want) > FRAME_SEC) this.seek(want);
+    }
     this.onChange();
   }
 
   seek(want) {
     this.capture();
-    this.node.currentTime = want;
+    this.node.currentTime = want + EDGE_SEC;
     // Khung hình có thể tới sau sự kiện seeked, nên chụp lại khi nó thật sự hiện ra.
     this.node.requestVideoFrameCallback?.(() => {
       if (this.running || this.waking || this.dropped || !this.live) return;

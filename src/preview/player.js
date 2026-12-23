@@ -1,7 +1,10 @@
 // Phát thử theo thời gian thực. Chỉ giữ vài thẻ video quanh đầu phát để không tràn bộ nhớ trên Android.
 import { mediaOf, totalDuration } from '../core/timeline/time.js';
 import { Clip } from './clip.js';
-import { Compositor, sceneAt, sourceTime } from '../render/compositor.js';
+import { gainAt, planVoices, voiceSource, voiceSpeed } from '../core/audio/mix.js';
+import { pace } from '../core/timeline/source.js';
+import { isAudible, speedAt } from '../core/timeline/speed.js';
+import { Compositor, layerSourceTime, sceneAt, sourceTime } from '../render/compositor.js';
 import { Effects } from '../render/webgl/effects.js';
 import { parseCube } from '../core/lut/cube.js';
 import { mediaUrl } from '../storage/files.js';
@@ -9,6 +12,8 @@ import { mediaUrl } from '../storage/files.js';
 const MAX_VIDEOS = 3;
 const PRELOAD_SEC = 1.5;
 const POSTER_HEIGHT = 320;
+const PRELOAD_AUDIO_SEC = 4;
+const SILENT = { volume: 0, muted: true };
 
 export class Player extends EventTarget {
   constructor(canvas, store) {
@@ -24,8 +29,8 @@ export class Player extends EventTarget {
     this.picture = 'ready';
     this.missing = new Set();
     this.watermark = null;
-    this.music = new Audio();
-    this.musicId = null;
+    this.sounds = new Map();
+    this.fonts = new Set(['Be Vietnam Pro']);
     this.effects = new Effects(() => this.draw());
     this.luts = new Set();
     this.compositor = new Compositor((media, item) => this.frameOf(media, item), this.effects);
@@ -74,6 +79,31 @@ export class Player extends EventTarget {
     entry.node.onload = () => { entry.ready = true; this.draw(); };
     entry.node.onerror = () => this.reportMissing(media);
     entry.node.src = url;
+  }
+
+  // Phông chỉ tải khi có chữ dùng tới; tải xong thì vẽ lại.
+  loadFonts() {
+    for (const { style } of this.project.textAnimations) {
+      if (this.fonts.has(style.fontFamily)) continue;
+      this.fonts.add(style.fontFamily);
+      document.fonts.load(`600 20px "${style.fontFamily}"`, 'aầ').then(() => this.draw(), () => this.fonts.delete(style.fontFamily));
+    }
+  }
+
+  // Cùng một bảng âm lượng với bộ xuất, nên fade và chuyển cảnh nghe giống nhau.
+  voice(id) {
+    if (this.voicesOf !== this.project) {
+      this.voicesOf = this.project;
+      this.voices = new Map(planVoices(this.project).map((v) => [v.id, v]));
+    }
+    return this.voices.get(id);
+  }
+
+  soundOf(id, t) {
+    const voice = this.voice(id);
+    if (!voice || !isAudible(voiceSpeed(voice, t))) return SILENT;
+    const volume = gainAt(voice, t);
+    return { volume, muted: volume === 0 };
   }
 
   async loadLuts() {
@@ -142,11 +172,12 @@ export class Player extends EventTarget {
     for (const seg of [...visible, ...preload]) {
       const live = visible.includes(seg);
       const local = live ? t - seg.timeRange.startSec : 0;
-      this.place(mediaOf(p, seg.source.mediaId), seg, sourceTime(p, seg, local), live, seg.source.speed, seg.source);
+      const speed = seg.source.freeze ? 0 : speedAt(pace(seg), local);
+      this.place(mediaOf(p, seg.source.mediaId), seg, sourceTime(p, seg, local), live, speed, live ? this.soundOf(seg.id, t) : SILENT);
     }
     for (const { layer, owner } of overlays) {
-      const at = t - (owner?.timeRange.startSec ?? 0) - layer.timeRange.startSec + layer.sourceInSec;
-      this.place(mediaOf(p, layer.mediaId), layer, Math.max(0, at), true, 1, { volume: 0, muted: true });
+      const since = t - (owner?.timeRange.startSec ?? 0) - layer.timeRange.startSec;
+      this.place(mediaOf(p, layer.mediaId), layer, layerSourceTime(p, layer, since), true, layer.speed, this.soundOf(layer.id, t));
     }
     for (const clip of this.videos.values()) {
       if (clip.stamp === t) continue;
@@ -171,51 +202,78 @@ export class Player extends EventTarget {
     const clip = this.video(media, item);
     clip.stamp = this.stamp;
     clip.visible = live;
-    if (this.playing && live && want < media.durationSec - 0.05) clip.play(want, speed, sound);
+    if (this.playing && live && speed > 0 && want < media.durationSec - 0.05) clip.play(want, speed, sound);
     else clip.hold(want);
   }
 
-  async syncMusic(force) {
-    const clip = this.project.audioClips.find((c) => c.role === 'music' && c.segmentId === null);
-    const media = clip && mediaOf(this.project, clip.mediaId);
-    if ((media?.id ?? null) !== this.musicId) {
-      this.musicId = media?.id ?? null;
-      this.music.pause();
-      const url = media ? await mediaUrl(media) : null;
-      if (media && !url) this.reportMissing(media);
-      if (this.musicId !== (media?.id ?? null)) return;
-      if (url) this.music.src = url;
-      else this.music.removeAttribute('src');
+  sound(clip) {
+    let entry = this.sounds.get(clip.id);
+    if (entry?.mediaId === clip.mediaId) return entry.node;
+    entry?.node.pause();
+    const node = new Audio();
+    node.preservesPitch = false;
+    entry = { mediaId: clip.mediaId, node };
+    this.sounds.set(clip.id, entry);
+    const media = mediaOf(this.project, clip.mediaId);
+    mediaUrl(media).then((url) => {
+      if (this.sounds.get(clip.id) !== entry) return;
+      if (url) node.src = url;
+      else this.reportMissing(media);
+    });
+    return node;
+  }
+
+  dropSound(id) {
+    const { node } = this.sounds.get(id);
+    this.sounds.delete(id);
+    node.pause();
+    node.removeAttribute('src');
+    node.load();
+  }
+
+  // Mọi track nhạc, giọng nói và SFX đang ở quanh đầu phát.
+  syncAudio(force) {
+    const t = this.time;
+    let master = null;
+    for (const clip of this.project.audioClips) {
+      const voice = this.voice(clip.id);
+      const near = voice && t >= voice.start - PRELOAD_AUDIO_SEC && t < voice.end;
+      if (!near) {
+        const node = this.sounds.get(clip.id)?.node;
+        if (node && !node.paused) node.pause();
+        continue;
+      }
+      const node = this.sound(clip);
+      if (!hasSource(node)) continue;
+      const speed = voiceSpeed(voice, t);
+      if (!this.playing || t < voice.start || !isAudible(speed)) {
+        if (!node.paused) node.pause();
+        continue;
+      }
+      const want = voiceSource(voice, t);
+      node.volume = Math.max(0, Math.min(1, gainAt(voice, t)));
+      if (node.playbackRate !== speed) node.playbackRate = speed;
+      const drift = (node.currentTime - want) / speed;
+      if (force || Math.abs(drift) > 0.25) {
+        if (!node.seeking) node.currentTime = want;
+      } else if (!master && voice.master && !node.paused && !node.seeking) {
+        // Tai nhạy hơn mắt nên hình bám theo đồng hồ của bản nhạc đầu tiên.
+        master = clip;
+        this.base += drift * 0.05;
+      }
+      if (node.paused && want < (node.duration || Infinity)) node.play().catch(() => {});
     }
-    if (!hasSource(this.music) || !clip) return;
-    const { startSec, endSec } = clip.timeRange;
-    const inside = this.time >= startSec && this.time < endSec;
-    if (!this.playing || !inside) {
-      if (!this.music.paused) this.music.pause();
-      return;
-    }
-    const want = this.time - startSec + clip.sourceInSec;
-    const fadeIn = clip.fadeInSec ? (this.time - startSec) / clip.fadeInSec : 1;
-    const fadeOut = clip.fadeOutSec ? (endSec - this.time) / clip.fadeOutSec : 1;
-    this.music.volume = Math.max(0, Math.min(1, clip.volume * Math.min(1, fadeIn, fadeOut)));
-    const drift = this.music.currentTime - want;
-    if (force || Math.abs(drift) > 0.25) {
-      if (!this.music.seeking) this.music.currentTime = want;
-    } else if (!this.music.paused && !this.music.seeking) {
-      // Tai nhạy hơn mắt nên hình bám theo đồng hồ của nhạc.
-      this.base += drift * 0.05;
-    }
-    if (this.music.paused) this.music.play().catch(() => {});
   }
 
   play() {
     const total = totalDuration(this.project);
+    if (!total) return;
     if (this.loop && (this.time < this.loop.startSec || this.time >= this.loop.endSec)) this.time = this.loop.startSec;
     else if (this.time >= total - 0.05) this.time = 0;
     this.playing = true;
     this.base = this.time;
     this.since = performance.now();
-    this.syncMusic(true);
+    this.syncAudio(true);
     this.dispatchEvent(new Event('state'));
     this.frame = requestAnimationFrame(() => this.tick());
   }
@@ -224,7 +282,7 @@ export class Player extends EventTarget {
     if (!this.playing) return;
     this.playing = false;
     cancelAnimationFrame(this.frame);
-    this.music.pause();
+    for (const { node } of this.sounds.values()) node.pause();
     this.dispatchEvent(new Event('state'));
     this.draw();
   }
@@ -235,7 +293,7 @@ export class Player extends EventTarget {
     this.time = Math.max(0, Math.min(t, totalDuration(this.project)));
     this.base = this.time;
     this.since = performance.now();
-    if (this.playing) this.syncMusic(true);
+    if (this.playing) this.syncAudio(true);
     this.draw();
   }
 
@@ -251,8 +309,8 @@ export class Player extends EventTarget {
       }
       this.time = this.base = this.loop.startSec;
       this.since = performance.now();
-      this.syncMusic(true);
-    } else this.syncMusic(false);
+      this.syncAudio(true);
+    } else this.syncAudio(false);
     this.draw();
     this.frame = requestAnimationFrame(() => this.tick());
   }
@@ -279,11 +337,14 @@ export class Player extends EventTarget {
   refresh() {
     this.resize();
     this.loadLuts();
+    this.loadFonts();
     const ids = new Set([...this.project.segments, ...this.project.overlays].map((x) => x.id));
     for (const id of [...this.videos.keys()]) if (!ids.has(id)) this.dropVideo(id);
+    const heard = new Set(this.project.audioClips.map((c) => c.id));
+    for (const id of [...this.sounds.keys()]) if (!heard.has(id)) this.dropSound(id);
     if (this.time > totalDuration(this.project)) this.seek(totalDuration(this.project));
     else this.draw();
-    this.syncMusic(false);
+    this.syncAudio(false);
   }
 }
 
