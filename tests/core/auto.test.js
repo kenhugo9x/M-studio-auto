@@ -1,3 +1,5 @@
+import { EFFECTS } from '../../src/render/effect-spec.js';
+import { TRANSITION_NAMES } from '../../src/render/transitions.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildRecipe, recipeOf } from '../../src/core/lut/recipes.js';
@@ -165,4 +167,16 @@ test('khung ngang và dọc: hình khác hướng hiện trọn trên nền mờ
   valid(q);
   assert.deepEqual([...fits(q)].sort(), ['media_v:contain', 'media_w:cover']);
   assert.deepEqual(q.template.overrides, {});
+});
+
+test('mười hai gói khác nhau về màu, hiệu ứng, chuyển cảnh và chạy ngay không cần tải thêm', () => {
+  const looks = packs.map((x) => JSON.stringify([x.lut, x.effects.map((e) => e.type)]));
+  assert.equal(new Set(looks).size, 12);
+  assert.equal(new Set(packs.map((x) => JSON.stringify([x.transitions, x.beats, x.transitionSec]))).size, 12);
+  for (const pack of packs) {
+    assert.ok(pack.note && pack.label, pack.id);
+    if (pack.lut) assert.ok(BUILTIN_LUTS.some((l) => l.id === `lut_${pack.lut}`), pack.lut);
+    for (const e of pack.effects) assert.equal(EFFECTS[e.type].pack, undefined, e.type);
+    for (const t of pack.transitions) assert.ok(TRANSITION_NAMES[t], t);
+  }
 });

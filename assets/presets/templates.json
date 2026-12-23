@@ -121,30 +121,231 @@
     "lengths": {
       "15": {
         "label": "Nhịp Chớp",
+        "note": "Chớp trắng và lệch màu dồn theo từng beat, màu rực",
         "beats": {
           "low": 4,
           "mid": 2,
           "high": 1
         },
-        "transitionSec": 0.2
+        "transitions": [
+          "flash",
+          "zoom",
+          "flash",
+          "whip"
+        ],
+        "transitionSec": 0.2,
+        "lut": "vivid",
+        "lutIntensity": 0.7,
+        "ramp": "jump",
+        "effects": [
+          {
+            "type": "flash",
+            "params": {
+              "intensity": 0.55,
+              "speed": 0.5
+            },
+            "beatReactive": true,
+            "when": "all"
+          },
+          {
+            "type": "rgbSplit",
+            "params": {
+              "intensity": 0.75
+            },
+            "beatReactive": true,
+            "when": "all"
+          },
+          {
+            "type": "beatBounce",
+            "params": {
+              "intensity": 0.45,
+              "speed": 0.5
+            },
+            "beatReactive": true,
+            "when": "all"
+          },
+          {
+            "type": "windRush",
+            "params": {
+              "intensity": 0.5,
+              "lines": 0.4
+            },
+            "beatReactive": true,
+            "when": "first"
+          }
+        ]
       },
       "45": {
         "label": "Tăng Tốc",
+        "note": "Lao nhanh, nhòe tỏa và vệt gió, tốc độ đổi liên tục",
         "beats": {
           "low": 8,
           "mid": 4,
           "high": 2
         },
-        "transitionSec": 0.26
+        "transitions": [
+          "zoom",
+          "whip",
+          "push",
+          "spin"
+        ],
+        "transitionSec": 0.28,
+        "lut": "teal-orange",
+        "lutIntensity": 0.85,
+        "ramp": "bullet",
+        "effects": [
+          {
+            "type": "windRush",
+            "params": {
+              "intensity": 0.7,
+              "lines": 0.85
+            },
+            "beatReactive": true,
+            "when": "all"
+          },
+          {
+            "type": "shake",
+            "params": {
+              "intensity": 0.4,
+              "speed": 0.6
+            },
+            "beatReactive": true,
+            "when": "high"
+          },
+          {
+            "type": "shake",
+            "params": {
+              "intensity": 0.35,
+              "speed": 0.6
+            },
+            "beatReactive": true,
+            "when": "first"
+          }
+        ],
+        "title": {
+          "y": 0.42,
+          "enter": "slideUp",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Bangers",
+            "sizePx": 190,
+            "color": "#FFFFFF",
+            "strokeColor": "#E4572E",
+            "strokePx": 8,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0.6,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#000000",
+              "opacity": 0,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        }
       },
       "60": {
         "label": "Xuyên Đêm",
+        "note": "Tông đêm lạnh, vệt đèn xe chạy dài và quầng sáng",
         "beats": {
           "low": 8,
           "mid": 4,
           "high": 2
         },
-        "transitionSec": 0.26
+        "transitions": [
+          "lightLeak",
+          "glitch",
+          "blurFade",
+          "whip"
+        ],
+        "transitionSec": 0.4,
+        "lut": "night-ride",
+        "lutIntensity": 1,
+        "ramp": "montage",
+        "effects": [
+          {
+            "type": "lightTrails",
+            "params": {
+              "intensity": 0.8,
+              "density": 0.7,
+              "speed": 0.5
+            },
+            "beatReactive": false,
+            "when": "all"
+          },
+          {
+            "type": "glow",
+            "params": {
+              "intensity": 0.4,
+              "radius": 0.5
+            },
+            "beatReactive": false,
+            "when": "all"
+          },
+          {
+            "type": "glitch",
+            "params": {
+              "intensity": 0.3,
+              "speed": 0.5
+            },
+            "beatReactive": true,
+            "when": "high"
+          }
+        ],
+        "title": {
+          "y": 0.42,
+          "enter": "fade",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Oswald",
+            "sizePx": 140,
+            "color": "#BFEFFF",
+            "strokeColor": "#06223A",
+            "strokePx": 4,
+            "align": "center",
+            "shadow": {
+              "color": "#1FA2FF",
+              "opacity": 0.9,
+              "blurPx": 40,
+              "offsetPx": 0
+            },
+            "background": {
+              "color": "#000000",
+              "opacity": 0,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        },
+        "caption": {
+          "y": 0.76,
+          "enter": "fade",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Be Vietnam Pro",
+            "sizePx": 84,
+            "color": "#DDF4FF",
+            "strokeColor": "#06223A",
+            "strokePx": 4,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0.5,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#000000",
+              "opacity": 0,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        }
       }
     },
     "ramp": "hero"
@@ -265,30 +466,226 @@
     "lengths": {
       "15": {
         "label": "Teal & Orange",
+        "note": "Màu xanh cam đậm, viền phim ngang và vệt sáng",
         "beats": {
           "low": 8,
           "mid": 4,
           "high": 4
         },
-        "transitionSec": 0.4
+        "transitions": [
+          "whip",
+          "dissolve"
+        ],
+        "transitionSec": 0.35,
+        "lut": "teal-orange",
+        "lutIntensity": 1,
+        "effects": [
+          {
+            "type": "cineFrame",
+            "params": {
+              "intensity": 0.6,
+              "shade": 0.45
+            },
+            "beatReactive": false,
+            "when": "all"
+          },
+          {
+            "type": "flare",
+            "params": {
+              "intensity": 0.5,
+              "position": 0.25,
+              "speed": 0.35
+            },
+            "beatReactive": false,
+            "when": "all"
+          }
+        ]
       },
       "45": {
         "label": "Phim Cổ Điển",
+        "note": "Phim nhựa ngả ấm, hạt phim và rò sáng, chuyển cảnh chậm",
         "beats": {
           "low": 16,
           "mid": 8,
           "high": 8
         },
-        "transitionSec": 0.6
+        "transitions": [
+          "lightLeak",
+          "fade",
+          "dissolve"
+        ],
+        "transitionSec": 0.7,
+        "lut": "polaroid",
+        "lutIntensity": 1,
+        "effects": [
+          {
+            "type": "filmGrain",
+            "params": {
+              "intensity": 0.45,
+              "size": 0.45
+            },
+            "beatReactive": false,
+            "when": "all"
+          },
+          {
+            "type": "lightLeak",
+            "params": {
+              "intensity": 0.5,
+              "speed": 0.3
+            },
+            "beatReactive": false,
+            "when": "all"
+          }
+        ],
+        "title": {
+          "y": 0.46,
+          "enter": "fade",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Dancing Script",
+            "sizePx": 150,
+            "color": "#FFEFC9",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0.7,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#000000",
+              "opacity": 0,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        },
+        "caption": {
+          "y": 0.8,
+          "enter": "fade",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Dancing Script",
+            "sizePx": 86,
+            "color": "#FFEFC9",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0.8,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#000000",
+              "opacity": 0,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        }
       },
       "60": {
         "label": "Đại Dương",
+        "note": "Xanh biển trong, ánh sáng loang mềm, nhịp thong thả",
         "beats": {
           "low": 16,
-          "mid": 8,
+          "mid": 16,
           "high": 8
         },
-        "transitionSec": 0.7
+        "transitions": [
+          "blurFade",
+          "dissolve",
+          "circle"
+        ],
+        "transitionSec": 0.9,
+        "lut": "deep-sea",
+        "lutIntensity": 0.9,
+        "kenBurns": 0.16,
+        "effects": [
+          {
+            "type": "glow",
+            "params": {
+              "intensity": 0.42,
+              "radius": 0.7
+            },
+            "beatReactive": false,
+            "when": "all"
+          },
+          {
+            "type": "flare",
+            "params": {
+              "intensity": 0.4,
+              "position": 0.7,
+              "speed": 0.2
+            },
+            "beatReactive": false,
+            "when": "first"
+          },
+          {
+            "type": "flare",
+            "params": {
+              "intensity": 0.35,
+              "position": 0.7,
+              "speed": 0.2
+            },
+            "beatReactive": false,
+            "when": "low"
+          }
+        ],
+        "title": {
+          "y": 0.46,
+          "enter": "fade",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Oswald",
+            "sizePx": 124,
+            "color": "#E9FBFF",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#04324A",
+              "opacity": 0.7,
+              "blurPx": 24,
+              "offsetPx": 4
+            },
+            "background": {
+              "color": "#000000",
+              "opacity": 0,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        },
+        "caption": {
+          "y": 0.8,
+          "enter": "fade",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Be Vietnam Pro",
+            "sizePx": 66,
+            "color": "#E9FBFF",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#04324A",
+              "opacity": 0.8,
+              "blurPx": 18,
+              "offsetPx": 4
+            },
+            "background": {
+              "color": "#000000",
+              "opacity": 0,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        }
       }
     }
   },
@@ -408,32 +805,215 @@
     "lengths": {
       "15": {
         "label": "Mực Loang",
+        "note": "Cảnh hóa tranh thủy mặc, chuyển cảnh loang mực",
         "beats": {
           "low": 8,
           "mid": 4,
           "high": 4
         },
-        "transitionSec": 0.6
+        "transitions": [
+          "ink"
+        ],
+        "transitionSec": 0.6,
+        "lut": null,
+        "lutIntensity": 1,
+        "effects": [
+          {
+            "type": "inkWash",
+            "params": {
+              "intensity": 0.88,
+              "bleed": 0.55
+            },
+            "beatReactive": false,
+            "when": "all"
+          }
+        ],
+        "title": {
+          "y": 0.44,
+          "enter": "fade",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Charm",
+            "sizePx": 150,
+            "color": "#1B1A18",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#F3EBD8",
+              "opacity": 0,
+              "blurPx": 26,
+              "offsetPx": 0
+            },
+            "background": {
+              "color": "#F3EBD8",
+              "opacity": 0.86,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        },
+        "caption": {
+          "y": 0.8,
+          "enter": "fade",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Charm",
+            "sizePx": 88,
+            "color": "#1B1A18",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#F3EBD8",
+              "opacity": 0.8,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        }
       },
       "45": {
         "label": "Cổ Phong",
+        "note": "Tông ngọc cổ, hoa đào rơi và bụi vàng",
         "beats": {
           "low": 8,
           "mid": 8,
           "high": 4
         },
+        "transitions": [
+          "ink",
+          "doors",
+          "dissolve"
+        ],
         "transitionSec": 0.8,
         "lut": "jade",
-        "lutIntensity": 0.8
+        "lutIntensity": 0.95,
+        "effects": [
+          {
+            "type": "petals",
+            "params": {
+              "intensity": 0.5,
+              "size": 0.5,
+              "speed": 0.3
+            },
+            "beatReactive": false,
+            "when": "all"
+          },
+          {
+            "type": "particles",
+            "params": {
+              "intensity": 0.35,
+              "size": 0.4,
+              "speed": 0.25
+            },
+            "beatReactive": false,
+            "when": "high"
+          }
+        ]
       },
       "60": {
         "label": "Hoài Niệm",
+        "note": "Trầm ấm mùa thu, lá rơi, ánh sáng mềm và rất chậm",
         "beats": {
           "low": 16,
           "mid": 8,
           "high": 8
         },
-        "transitionSec": 0.9
+        "transitions": [
+          "dissolve",
+          "fade"
+        ],
+        "transitionSec": 1,
+        "lut": "autumn",
+        "lutIntensity": 1,
+        "kenBurns": 0.15,
+        "effects": [
+          {
+            "type": "leaves",
+            "params": {
+              "intensity": 0.55,
+              "size": 0.55,
+              "speed": 0.3
+            },
+            "beatReactive": false,
+            "when": "all"
+          },
+          {
+            "type": "glow",
+            "params": {
+              "intensity": 0.28,
+              "radius": 0.6
+            },
+            "beatReactive": false,
+            "when": "all"
+          },
+          {
+            "type": "filmGrain",
+            "params": {
+              "intensity": 0.2,
+              "size": 0.4
+            },
+            "beatReactive": false,
+            "when": "all"
+          }
+        ],
+        "title": {
+          "y": 0.44,
+          "enter": "fade",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Dancing Script",
+            "sizePx": 150,
+            "color": "#FFDF9E",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0.85,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#000000",
+              "opacity": 0,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        },
+        "caption": {
+          "y": 0.8,
+          "enter": "fade",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Dancing Script",
+            "sizePx": 88,
+            "color": "#FFE9C2",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0.85,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#000000",
+              "opacity": 0,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        }
       }
     }
   },
@@ -523,30 +1103,259 @@
     "lengths": {
       "15": {
         "label": "Gây Chú Ý",
+        "note": "Ba giây đầu giật mạnh, chữ nền vàng, cắt nhanh",
         "beats": {
           "low": 4,
           "mid": 4,
           "high": 2
         },
-        "transitionSec": 0.2
+        "transitions": [
+          "push",
+          "zoom"
+        ],
+        "transitionSec": 0.2,
+        "lut": "vivid",
+        "lutIntensity": 0.55,
+        "hook": {
+          "sec": 3,
+          "beats": 1
+        },
+        "effects": [
+          {
+            "type": "windRush",
+            "params": {
+              "intensity": 0.6,
+              "lines": 0.7
+            },
+            "beatReactive": true,
+            "when": "first"
+          },
+          {
+            "type": "flash",
+            "params": {
+              "intensity": 0.35,
+              "speed": 0.5
+            },
+            "beatReactive": true,
+            "when": "first"
+          },
+          {
+            "type": "beatBounce",
+            "params": {
+              "intensity": 0.25,
+              "speed": 0.5
+            },
+            "beatReactive": true,
+            "when": "all"
+          }
+        ],
+        "title": {
+          "y": 0.3,
+          "enter": "pop",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Be Vietnam Pro",
+            "sizePx": 124,
+            "color": "#111111",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0.0,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#F5C542",
+              "opacity": 1,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        }
       },
       "45": {
         "label": "Vlog Ngày",
+        "note": "Màu da ấm, sáng nhẹ, trượt cảnh gọn như nhật ký",
         "beats": {
           "low": 8,
           "mid": 4,
           "high": 4
         },
-        "transitionSec": 0.24
+        "transitions": [
+          "slide",
+          "dissolve"
+        ],
+        "transitionSec": 0.3,
+        "lut": "peach",
+        "lutIntensity": 1,
+        "hook": {
+          "sec": 3,
+          "beats": 2
+        },
+        "effects": [
+          {
+            "type": "glow",
+            "params": {
+              "intensity": 0.2,
+              "radius": 0.5
+            },
+            "beatReactive": false,
+            "when": "all"
+          },
+          {
+            "type": "beatBounce",
+            "params": {
+              "intensity": 0.25,
+              "speed": 0.5
+            },
+            "beatReactive": true,
+            "when": "first"
+          }
+        ],
+        "title": {
+          "y": 0.3,
+          "enter": "slideUp",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Be Vietnam Pro",
+            "sizePx": 112,
+            "color": "#111111",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0.0,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#FFFFFF",
+              "opacity": 0.88,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        },
+        "caption": {
+          "y": 0.72,
+          "enter": "slideUp",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Be Vietnam Pro",
+            "sizePx": 78,
+            "color": "#111111",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0.0,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#FFFFFF",
+              "opacity": 0.88,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        }
       },
       "60": {
         "label": "Kể Chuyện",
+        "note": "Màu trầm như phim tài liệu, lật cảnh như từng trang",
         "beats": {
           "low": 8,
-          "mid": 4,
+          "mid": 8,
           "high": 4
         },
-        "transitionSec": 0.24
+        "transitions": [
+          "cover",
+          "dissolve",
+          "wipe"
+        ],
+        "transitionSec": 0.45,
+        "lut": "bleach",
+        "lutIntensity": 0.85,
+        "kenBurns": 0.12,
+        "hook": {
+          "sec": 3,
+          "beats": 2
+        },
+        "effects": [
+          {
+            "type": "cineFrame",
+            "params": {
+              "intensity": 0.22,
+              "shade": 0.5
+            },
+            "beatReactive": false,
+            "when": "all"
+          },
+          {
+            "type": "windRush",
+            "params": {
+              "intensity": 0.35,
+              "lines": 0.3
+            },
+            "beatReactive": true,
+            "when": "first"
+          }
+        ],
+        "title": {
+          "y": 0.36,
+          "enter": "typewriter",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Be Vietnam Pro",
+            "sizePx": 112,
+            "color": "#FFFFFF",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0.0,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#0B0B0D",
+              "opacity": 0.88,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        },
+        "caption": {
+          "y": 0.76,
+          "enter": "fade",
+          "exit": "fade",
+          "style": {
+            "fontFamily": "Be Vietnam Pro",
+            "sizePx": 78,
+            "color": "#F5C542",
+            "strokeColor": "#000000",
+            "strokePx": 0,
+            "align": "center",
+            "shadow": {
+              "color": "#000000",
+              "opacity": 0.0,
+              "blurPx": 18,
+              "offsetPx": 6
+            },
+            "background": {
+              "color": "#0B0B0D",
+              "opacity": 0.88,
+              "radiusPx": 22,
+              "paddingPx": 30
+            }
+          }
+        }
       }
     },
     "hook": {

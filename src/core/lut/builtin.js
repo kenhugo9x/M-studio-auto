@@ -3,8 +3,8 @@ import { RECIPE_SIZE } from './recipes.js';
 
 const FILES = [['warm-gold', 'Vàng ấm'], ['teal-orange', 'Xanh cam'], ['film-fade', 'Phim cũ'], ['noir', 'Đen trắng'], ['jade', 'Ngọc cổ']];
 const RECIPES = [
-  ['clear', 'Trong trẻo'], ['vivid', 'Rực rỡ'], ['peach', 'Da đào'], ['milk', 'Trắng sữa'], ['matcha', 'Trà xanh'], ['ocean', 'Biển xanh'],
-  ['sunset', 'Hoàng hôn'], ['sakura', 'Anh đào'], ['autumn', 'Lá thu'], ['midnight', 'Đêm lạnh'], ['neon', 'Phố đêm'], ['polaroid', 'Ảnh lấy liền'],
+  ['clear', 'Trong trẻo'], ['vivid', 'Rực rỡ'], ['peach', 'Da đào'], ['milk', 'Trắng sữa'], ['matcha', 'Trà xanh'], ['ocean', 'Biển xanh'], ['deep-sea', 'Đại dương'],
+  ['sunset', 'Hoàng hôn'], ['sakura', 'Anh đào'], ['autumn', 'Lá thu'], ['midnight', 'Đêm lạnh'], ['neon', 'Phố đêm'], ['night-ride', 'Xuyên đêm'], ['polaroid', 'Ảnh lấy liền'],
   ['sepia', 'Nâu cổ'], ['silver', 'Bạc mờ'], ['bleach', 'Phai màu'],
 ];
 

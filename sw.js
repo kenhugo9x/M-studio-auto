@@ -1,6 +1,6 @@
 // Offline-first: tải sẵn toàn bộ vỏ app, sau đó đọc từ bộ nhớ đệm.
 // Tăng VERSION mỗi khi phát hành để người dùng nhận bản mới.
-const VERSION = 'm-studio-0.9.0';
+const VERSION = 'm-studio-0.10.0';
 const SHELL = [
   './',
   'index.html',
@@ -71,8 +71,10 @@ const SHELL = [
   'assets/thumbs/fx-halftone.webp',
   'assets/thumbs/fx-impact.webp',
   'assets/thumbs/fx-inkWash.webp',
+  'assets/thumbs/fx-leaves.webp',
   'assets/thumbs/fx-kaleido.webp',
   'assets/thumbs/fx-lightLeak.webp',
+  'assets/thumbs/fx-lightTrails.webp',
   'assets/thumbs/fx-mirrorTwin.webp',
   'assets/thumbs/fx-oldFilm.webp',
   'assets/thumbs/fx-particles.webp',
@@ -100,6 +102,7 @@ const SHELL = [
   'assets/thumbs/lut-autumn.webp',
   'assets/thumbs/lut-bleach.webp',
   'assets/thumbs/lut-clear.webp',
+  'assets/thumbs/lut-deep-sea.webp',
   'assets/thumbs/lut-film-fade.webp',
   'assets/thumbs/lut-jade.webp',
   'assets/thumbs/lut-matcha.webp',
@@ -107,6 +110,7 @@ const SHELL = [
   'assets/thumbs/lut-milk.webp',
   'assets/thumbs/lut-mine.webp',
   'assets/thumbs/lut-neon.webp',
+  'assets/thumbs/lut-night-ride.webp',
   'assets/thumbs/lut-noir.webp',
   'assets/thumbs/lut-ocean.webp',
   'assets/thumbs/lut-peach.webp',

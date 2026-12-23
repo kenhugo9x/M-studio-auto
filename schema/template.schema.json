@@ -264,6 +264,8 @@
                     "inkWash",
                     "particles",
                     "petals",
+                    "leaves",
+                    "lightTrails",
                     "impact",
                     "spinBlur",
                     "ghostShake",

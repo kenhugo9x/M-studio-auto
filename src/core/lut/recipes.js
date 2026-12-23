@@ -25,6 +25,13 @@ const RECIPES = {
   sakura: (c) => split(lift(saturate(gamma(c, 0.88), 0.85), 0.05), [0.05, 0, 0.05], [0.05, -0.02, 0.025]),
   autumn: ([r, g, b]) => { const green = Math.max(0, g - Math.max(r, b)); return split(saturate([r + green * 0.85, g - green * 0.12, b - green * 0.2], 1.12), [0.03, 0, -0.02], [0.06, 0.015, -0.07]); },
   midnight: (c) => split(contrast(saturate(gamma(c, 1.28), 0.7), 1.1, 0.3), [-0.02, 0.01, 0.075], [-0.07, -0.02, 0.07]),
+  'night-ride': (c) => split(contrast(saturate(scale(gamma(c, 1.55), [0.62, 0.74, 0.98]), 0.78), 1.12, 0.22), [0, 0.01, 0.07], [0, 0.03, 0.08]),
+// Vùng ấm như da người chỉ ngả xanh một phần để mặt không bị tái.
+  'deep-sea': (c) => {
+    const keep = clamp((c[0] - c[2]) * 2.2) * 0.65;
+    const sea = split(scale(curve(saturate(c, 1.08), 0.2), [0.7, 1, 1.06]), [-0.02, 0.05, 0.12], [0, 0.03, 0.06]);
+    return each(sea, (v, k) => v + (c[k] - v) * keep);
+  },
   neon: (c) => split(curve(saturate(c, 1.35), 0.5), [0.07, -0.05, 0.16], [0.03, -0.02, 0.09]),
   polaroid: (c) => split(lift(saturate(c, 0.82), 0.09, 0.95), [-0.01, 0.03, 0.05], [0.055, 0.03, -0.075]),
   sepia: (c) => { const [y] = mono(c, [0.3, 0.59, 0.11]); return lift([y * 1.07 + 0.03, y * 0.9 + 0.015, y * 0.68], 0.04, 0.98); },

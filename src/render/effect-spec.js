@@ -18,6 +18,8 @@ export const EFFECTS = {
   inkWash: { name: 'Loang Mực', cats: ['hot', 'ancient'], params: { intensity: ['Độ đậm mực', 0.6], bleed: ['Loang mép', 0.4] } },
   particles: { name: 'Bụi Vàng', cats: ['ancient', 'overlay'], params: { intensity: ['Mật độ', 0.5], size: ['Cỡ hạt', 0.5], speed: ['Tốc độ', 0.4] } },
   petals: { name: 'Hoa Rơi', cats: ['hot', 'ancient', 'overlay'], params: { intensity: ['Mật độ', 0.5], size: ['Cỡ cánh hoa', 0.5], speed: ['Tốc độ rơi', 0.4] } },
+  leaves: { fresh: true, name: 'Lá Rơi', cats: ['hot', 'ancient', 'overlay'], params: { intensity: ['Mật độ', 0.5], size: ['Cỡ lá', 0.5], speed: ['Tốc độ rơi', 0.35] } },
+  lightTrails: { fresh: true, name: 'Vệt Đèn Đêm', cats: ['hot', 'film', 'overlay'], params: { intensity: ['Độ sáng', 0.6], density: ['Số vệt', 0.5], speed: ['Tốc độ', 0.5] } },
   impact: { fresh: true, pack: 'motion', name: 'Tác Động Mạnh', cats: ['hot', 'motion', 'beat'], beat: true, pulse: true, floor: 0, params: { intensity: ['Độ mạnh', 0.8], split: ['Lệch màu', 0.5], speed: ['Nhịp khi không có beat', 0.3] } },
   spinBlur: { fresh: true, pack: 'motion', name: 'Xoáy Tròn', cats: ['motion', 'beat'], beat: true, floor: 0.1, params: { intensity: ['Độ xoáy', 0.6], twist: ['Vặn tâm', 0.4] } },
   ghostShake: { fresh: true, pack: 'motion', name: 'Rung Bóng Đôi', cats: ['motion', 'beat'], beat: true, floor: 0.12, params: { intensity: ['Độ rung', 0.6], speed: ['Tốc độ', 0.5] } },

@@ -1,6 +1,6 @@
 {
   "name": "m-studio-auto",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "description": "M-Studio Auto: ứng dụng dựng video PWA cho Android và Windows",

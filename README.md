@@ -21,17 +21,17 @@ Mã nguồn chỉ giữ giá trị băm của khóa trong `src/app/owner.js`: kh
 
 App chạy hoàn toàn trên máy người dùng nên người sửa được mã vẫn bỏ được watermark.
 
-## Đã có trong bản 0.9.0
+## Đã có trong bản 0.10.0
 
 - Hai luồng tách riêng, mỗi luồng giữ một dự án: Auto (theo gói) và Manual (dự án trống, không tự cắt hay ép nhịp)
 - Trang chủ: 1-Tap Auto, Manual, 12 gói, video ngang/vuông, danh sách dự án, xóa một hoặc nhiều dự án
 - Editor: đầu phát đứng giữa, timeline trượt bên dưới; thanh công cụ một tầng, chạm vào mở tầng con
 - Ngăn kéo nửa dưới cho Templates và Hiệu ứng, có ô tìm kiếm và ô "Không có"; Preview và timeline thu gọn nằm phía trên
-- Auto: 12 gói Xé Gió Beat, Cine Frame, Giang Hồ Ký, Hook 3 Giây × 15s, 45s, 60s trong `assets/presets/templates.json`; phần tự sửa được giữ khi đổi gói
+- Auto: 12 gói Xé Gió Beat, Cine Frame, Giang Hồ Ký, Hook 3 Giây × 15s, 45s, 60s trong `assets/presets/templates.json`; mỗi gói có màu, hiệu ứng, chuyển cảnh, nhịp cắt và kiểu chữ riêng; phần tự sửa được giữ khi đổi gói
 - Template của tôi: lưu trên máy, đổi tên, xóa, xuất và nhập tệp .json (`schema/template.schema.json`), không kèm video, ảnh, nhạc, lớp phủ
-- 51 hiệu ứng có thumbnail: 15 có sẵn, 36 nằm trong 5 gói tải khi cần (`packs/`), dùng được khi mất mạng, cập nhật app không mất, xóa được
+- 53 hiệu ứng có thumbnail: 17 có sẵn, 36 nằm trong 5 gói tải khi cần (`packs/`), dùng được khi mất mạng, cập nhật app không mất, xóa được
 - Hiệu ứng cơ thể và làm đẹp da chạy ngay trên máy bằng mô hình Selfie Segmenter của Google MediaPipe (Apache 2.0, `packs/LICENSE-person.txt`)
-- 23 chuyển cảnh, 20 bộ lọc màu, nhập `.cube`; hoạt ảnh vào, ra, lặp cho clip, lớp phủ và chữ
+- 23 chuyển cảnh, 22 bộ lọc màu, nhập `.cube`; hoạt ảnh vào, ra, lặp cho clip, lớp phủ và chữ
 - Cắt: tách, tỉa, xóa, nhân bản, đổi thứ tự, đóng băng khung, 0,2x–10x, speed ramp, crop, xoay, lật, bốn tỉ lệ khung
 - Lớp phủ: chuyển hoặc nhân clip giữa track chính và lớp phủ, độ mờ, hòa trộn, mask, tách nền, keyframe
 - Timeline: khóa và tắt tiếng từng track, marker, Fit, so sánh Trước/Sau trên Preview

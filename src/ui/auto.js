@@ -35,6 +35,7 @@ export function openAuto(context, pack = null, { fresh = false, browse = false }
   const length = el('select', { id: 'auto-length' }, LENGTHS.map(([value, textContent]) => el('option', { value, textContent })));
   const go = el('button', { id: 'auto-go', type: 'button', className: 'primary', onclick: build });
   const folder = button('', () => { state.open = !state.open; refresh(); }, { id: 'auto-packs' });
+  const packNote = el('p', { id: 'auto-pack-note', className: 'muted' });
   const list = el('div');
   const pick = (picked) => {
     Object.assign(state, { pack: picked, open: false });
@@ -46,6 +47,7 @@ export function openAuto(context, pack = null, { fresh = false, browse = false }
     clipNote.textContent = state.clips.length ? `${state.clips.length} tệp: ${state.clips.map((m) => m.name).join(', ')}` : 'Chưa chọn tệp nào';
     folder.textContent = `Templates: ${state.pack.label ? `${state.pack.label} ${state.pack.lengthSec}s` : state.pack.name} ▾`;
     folder.setAttribute('aria-expanded', state.open);
+    packNote.textContent = state.pack.mine ? '' : state.pack.note;
     list.replaceChildren(...(state.open ? [packGrid(templates, state.pack.id, pick), el('h3', { textContent: 'Template của tôi' }), mineGrid(context, state.pack.id, pick, refresh)] : []));
     go.disabled = state.busy || !state.clips.length;
     go.textContent = state.busy ? 'Đang chuẩn bị' : 'Dựng ngay';
@@ -107,7 +109,7 @@ export function openAuto(context, pack = null, { fresh = false, browse = false }
     el('h2', { textContent: '1-Tap Auto' }),
     filePicker('Chọn video, ảnh', 'video/*,image/*', true, pickClips), clipNote,
     filePicker('Chọn nhạc', 'audio/*', false, pickMusic), musicNote,
-    folder, list,
+    folder, packNote, list,
     el('div', { className: 'row' }, el('label', {}, 'Khung hình', aspect), el('label', {}, 'Độ dài', length)),
     el('label', {}, 'Chữ trong video', lines),
     go, el('button', { type: 'button', textContent: 'Hủy', onclick: () => dialog.close() }));

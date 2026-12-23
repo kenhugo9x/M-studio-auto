@@ -152,6 +152,8 @@ uniform vec3 flare;     // cường độ, vị trí, tốc độ
 uniform vec3 wind;      // độ xé gió, vệt gió, bước vệt gió
 uniform vec2 cine;      // độ dày viền phim, tối quanh khung
 uniform vec4 petals;    // mật độ, cỡ, tốc độ, hạt giống
+uniform vec4 leaves;    // mật độ, cỡ, tốc độ, hạt giống
+uniform vec4 trails;    // độ sáng, số vệt, tốc độ, hạt giống
 
 float hash(vec2 v) {
   vec3 q = fract(vec3(v.xyx) * .1031);
@@ -232,6 +234,28 @@ void main() {
     float reach = smoothstep(.34, .95, length(q) + .3 * hash(vec2(id, wind.z + 31.)));
     c = 1. - (1. - c) * (1. - clamp(lit * reach * wind.y * min(1., wind.x * 2.2), 0., 1.));
   }
+  if (trails.x > 0.) {
+    // Vệt đèn xe phơi sáng chạy dọc mặt đường: đỏ một bên, trắng vàng một bên, tụ về chân trời.
+    vec2 q = vec2((uv.x - .5) * frameRatio / min(frameRatio, 1.), uv.y - .56);
+    float down = max(-q.y, 1e-4);
+    float bend = .32 * exp(-down * 5.) * sin(time * .25 + trails.w);
+    vec3 sum = vec3(0.);
+    for (int i = 0; i < 14; i++) {
+      if (float(i) >= 3. + trails.y * 11.) break;
+      float n = float(i) + trails.w * 29.;
+      float side = mod(float(i), 2.) < .5 ? 1. : -1.;
+      float lane = side * (.35 + 1.5 * hash(vec2(n, 21.)));
+      float wide = .003 + down * (.007 + .012 * hash(vec2(n, 22.)));
+      float off = abs(q.x - bend - lane * down);
+      float run = fract(log(down * 9. + .08) * .42 - side * time * (.12 + trails.z * .5) * (.7 + .6 * hash(vec2(n, 23.))) + hash(vec2(n, 24.)));
+      float body = smoothstep(0., .12, run) * smoothstep(1., .45, run);
+      float line = exp(-off * off / (wide * wide)) + .28 * exp(-off / (wide * 4.5));
+      vec3 tint = side > 0. ? vec3(1., .13, .08) : mix(vec3(1., .9, .72), vec3(1., .66, .25), hash(vec2(n, 25.)));
+      sum += tint * line * body;
+    }
+    sum *= smoothstep(.02, .2, -q.y) * trails.x * 1.5;
+    c = 1. - (1. - c) * (1. - clamp(sum, 0., 1.));
+  }
   if (petals.x > 0.) {
     vec2 q = vec2(uv.x * ratio, uv.y);
     for (int i = 0; i < 30; i++) {
@@ -247,6 +271,28 @@ void main() {
       float body = length(vec2(v.x * (1.55 + .5 * v.y), v.y));
       vec3 tint = mix(vec3(1., .8, .84), vec3(.93, .42, .5), clamp(.5 - v.y * .5, 0., 1.) * .8 + .2 * hash(vec2(n, 16.)));
       c = mix(c, tint, (1. - smoothstep(.86, 1.02, body)) * .94);
+    }
+  }
+  if (leaves.x > 0.) {
+    vec2 q = vec2(uv.x * ratio, uv.y);
+    for (int i = 0; i < 24; i++) {
+      if (float(i) >= leaves.x * 24.) break;
+      float n = float(i) + leaves.w * 43.;
+      float near = hash(vec2(n, 31.));
+      float r = (.016 + .024 * near) * (.5 + leaves.y * 1.4) * min(1., .55 + ratio * .6);
+      float fall = (.04 + .16 * leaves.z) * (.55 + .8 * near);
+      float drop_ = fract(hash(vec2(n, 32.)) + time * fall);
+      vec2 at = vec2((hash(vec2(n, 33.)) * 1.2 - .1 + .1 * sin(time * .9 + n * 2.3) - drop_ * .12) * ratio, 1.12 - drop_ * 1.24);
+      float spin = sin(time * 1.1 + n) * 1.3 + n * 1.7;
+      vec2 v = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * (q - at) / r;
+      v.x /= .35 + .65 * abs(cos(time * 1.3 + n * 1.3));
+      // Phiến lá nhọn hai đầu, có gân giữa và cuống.
+      float half_ = .5 * pow(max(0., 1. - v.y * v.y), .8) * (1. + .1 * sin(v.y * 16.));
+      float blade = smoothstep(.07, -.03, abs(v.x) - half_) * step(abs(v.y), 1.);
+      float stem = smoothstep(.07, .02, abs(v.x)) * step(-1.45, v.y) * step(v.y, -.8);
+      vec3 tint = mix(vec3(.93, .62, .16), vec3(.72, .27, .09), hash(vec2(n, 34.)));
+      tint *= .82 + .3 * smoothstep(-.5, .5, v.x) - .22 * smoothstep(.07, .0, abs(v.x));
+      c = mix(c, tint, max(blade, stem) * .95);
     }
   }
   if (particles.x > 0.) {
@@ -596,7 +642,7 @@ export class Effects {
     const passes = Object.entries(effects).filter(([type]) => this.prepare(type)).map(([type, params]) => [this.passes.get(type), params]);
     const input = passes.length ? this.runPasses(image, passes, { time, frame, key }) : this.source;
 
-    const { glow, blur, lightLeak, filmGrain, particles, beatBounce, shake, flash, rgbSplit, glitch, inkWash, flare, windRush, cineFrame, petals } = effects;
+    const { glow, blur, lightLeak, filmGrain, particles, beatBounce, shake, flash, rgbSplit, glitch, inkWash, flare, windRush, cineFrame, petals, leaves, lightTrails } = effects;
     const [soft, bloom] = this.targets;
     if (blur) this.soften(soft, blur.intensity * 0.09, 0, input);
     if (glow) this.soften(bloom, 0.02 + glow.radius * 0.1, 0.45, input);
@@ -636,6 +682,8 @@ export class Effects {
     gl.uniform3f(u.wind, windRush?.intensity ?? 0, windRush?.lines ?? 0, Math.floor((time + 300) * 15 + 1e-3) % 997);
     gl.uniform2f(u.cine, cineFrame?.intensity ?? 0, cineFrame?.shade ?? 0);
     gl.uniform4f(u.petals, petals?.intensity ?? 0, petals?.size ?? 0, petals?.speed ?? 0, petals?.seed ?? 0);
+    gl.uniform4f(u.leaves, leaves?.intensity ?? 0, leaves?.size ?? 0, leaves?.speed ?? 0, leaves?.seed ?? 0);
+    gl.uniform4f(u.trails, lightTrails?.intensity ?? 0, lightTrails?.density ?? 0, lightTrails?.speed ?? 0, lightTrails?.seed ?? 0);
     gl.uniform3f(u.flare, flare?.intensity ?? 0, flare?.position ?? 0, flare?.speed ?? 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return this.canvas;
