@@ -35,8 +35,10 @@ export function updateBar(store) {
 
 const STATES = {
   off: 'Trình duyệt này không hỗ trợ tự cập nhật.', idle: 'Bạn đang dùng bản mới nhất.', downloading: 'Đang tải bản mới.',
-  ready: 'Bản mới đã tải xong.', failed: 'Tải bản mới chưa trọn. Kiểm tra mạng rồi thử lại.',
+  ready: 'Bản mới đã tải xong.', failed: 'Tải bản mới chưa xong. Phần đã tải được giữ lại, bấm để tải tiếp.',
 };
+
+const describe = () => (updater.state === 'downloading' && updater.percent !== null ? `Đang tải bản mới: ${updater.percent}%` : STATES[updater.state]);
 
 // Dòng cập nhật trong màn hình Giới thiệu.
 export function updateSection(store) {
@@ -44,8 +46,8 @@ export function updateSection(store) {
   const action = el('button', { type: 'button', id: 'update-check' });
   const refresh = () => {
     const ready = updater.state === 'ready';
-    if (updater.state !== 'idle') note.textContent = STATES[updater.state];
-    action.textContent = ready ? 'Cập nhật ngay' : 'Kiểm tra cập nhật';
+    if (updater.state !== 'idle') note.textContent = describe();
+    action.textContent = ready ? 'Cập nhật ngay' : updater.state === 'failed' ? 'Tải tiếp' : 'Kiểm tra cập nhật';
     action.disabled = updater.state === 'off' || updater.state === 'downloading';
   };
   action.onclick = async () => {
@@ -56,7 +58,7 @@ export function updateSection(store) {
     action.disabled = true;
     note.textContent = 'Đang kiểm tra';
     const reached = await updater.check();
-    note.textContent = reached ? STATES[updater.state] : 'Không kết nối được. Kiểm tra mạng rồi thử lại.';
+    note.textContent = reached ? describe() : 'Không kết nối được. Kiểm tra mạng rồi thử lại.';
     refresh();
   };
   updater.addEventListener('change', refresh);
