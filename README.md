@@ -24,10 +24,12 @@ rồi thay `OWNER_KEY_SHA256` bằng kết quả của lệnh:
 
 App chạy hoàn toàn trên máy người dùng nên người sửa được mã vẫn bỏ được watermark.
 
-## Đã có trong bản 0.6.0
+## Đã có trong bản 0.7.0
 
 - Hai luồng tách riêng, mỗi luồng giữ một dự án: Auto (theo gói) và Manual (dự án trống, không tự cắt hay ép nhịp)
-- Ngăn kéo nửa dưới cho Templates và Hiệu ứng; Preview và Timeline co lại phía trên nên không bị che
+- Trang chủ: 1-Tap Auto, Manual, 12 gói, video ngang/vuông, danh sách dự án, xóa một hoặc nhiều dự án
+- Editor: đầu phát đứng giữa, timeline trượt bên dưới; thanh công cụ một tầng, chạm vào mở tầng con
+- Ngăn kéo nửa dưới cho Templates và Hiệu ứng, có ô tìm kiếm và ô "Không có"; Preview luôn nằm trọn phía trên
 - Auto: 12 gói Xé Gió Beat, Cine Frame, Giang Hồ Ký, Hook 3 Giây × 15s, 45s, 60s trong `assets/presets/templates.json`; phần tự sửa được giữ khi đổi gói
 - Template của tôi: lưu trên máy, xuất và nhập tệp .json (`schema/template.schema.json`), không kèm video, ảnh, nhạc, lớp phủ
 - 15 hiệu ứng có thumbnail, mục yêu thích, thanh cường độ nhanh và phần Tùy chỉnh

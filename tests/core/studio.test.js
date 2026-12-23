@@ -193,3 +193,11 @@ test('gói Xé Gió có speed ramp, Hook 3 Giây cắt nhanh trong 3 giây đầ
   assert.ok(hook.segments.filter((s) => s.timeRange.startSec < 2.9).length >= 5);
   assert.ok(hook.textAnimations[0].timeRange.endSec <= 3);
 });
+
+test('Auto xóa được đoạn cuối và không để lại gì của bản dựng cũ', () => {
+  let p = migrateProject(structuredClone(sample));
+  while (p.segments.length) p = edit.deleteSegment(p, p.segments.at(-1).id).project;
+  for (const key of ['media', 'audioClips', 'textAnimations', 'effects', 'overlays', 'transitions', 'keyframes']) assert.deepEqual(p[key], [], key);
+  assert.equal(p.template, null);
+  valid(p);
+});

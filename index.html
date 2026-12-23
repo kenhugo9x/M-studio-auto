@@ -24,26 +24,28 @@
   <div id="update" role="status" hidden></div>
   <div id="app">
     <header id="top">
-      <button id="about-open" type="button" aria-label="Giới thiệu M-Studio Auto"><img src="assets/icons/mark-192.png" width="34" height="34" alt=""></button>
-      <h1 class="wordmark"><span class="silver">M-STUDIO</span> <span class="gold">AUTO</span></h1>
-      <div id="flow" class="switch" role="group" aria-label="Luồng dựng">
-        <button id="flow-auto" type="button">Auto</button>
-        <button id="flow-manual" type="button">Manual</button>
-      </div>
-      <button id="undo" class="icon" type="button" aria-label="Hoàn tác"></button>
-      <button id="redo" class="icon" type="button" aria-label="Làm lại"></button>
+      <button id="home-open" class="icon" type="button" aria-label="Đóng, về Trang chủ"></button>
+      <button id="flow-open" type="button" aria-label="Đổi luồng dựng"><img src="assets/icons/mark-192.png" width="28" height="28" alt=""><span></span></button>
+      <button id="quality" type="button" aria-label="Chất lượng xuất"><span></span></button>
+      <button id="tab-export" class="primary" type="button"></button>
     </header>
 
     <section id="preview" aria-label="Xem trước">
-      <div id="stage"><canvas id="screen" width="540" height="960"></canvas></div>
+      <div id="stage"><canvas id="screen" width="540" height="960"></canvas><button id="stage-add" type="button" hidden></button></div>
       <p id="picture-note" role="status" hidden></p>
-      <button id="sync" type="button"></button>
-      <button id="compare" class="icon" type="button" aria-label="So sánh Trước và Sau"></button>
+      <button id="sync" type="button" hidden></button>
     </section>
 
     <div id="transport" role="toolbar" aria-label="Điều khiển phát">
-      <button id="play" class="primary round" type="button" aria-label="Phát"></button>
+      <div><button id="full" class="icon" type="button" aria-label="Xem toàn màn hình"></button></div>
+      <button id="play" class="round" type="button" aria-label="Phát"></button>
+      <div id="views">
+        <button id="more" class="icon" type="button" aria-label="Công cụ timeline"></button>
+        <button id="undo" class="icon" type="button" aria-label="Hoàn tác"></button>
+        <button id="redo" class="icon" type="button" aria-label="Làm lại"></button>
+      </div>
       <output id="clock">0:00.0 / 0:00.0</output>
+      <button id="compare" class="icon" type="button" aria-label="So sánh Trước và Sau"></button>
       <div id="loop" role="group" aria-label="Lặp AB">
         <button id="loop-a" type="button">A</button>
         <button id="loop-b" type="button">B</button>
@@ -52,11 +54,18 @@
     </div>
 
     <section id="timeline" aria-label="Timeline"></section>
-    <section id="panel" aria-live="off"></section>
+    <section id="panel" aria-live="off" hidden></section>
     <section id="drawer" aria-label="Ngăn kéo" hidden></section>
-    <nav id="tabs" role="tablist" aria-label="Quy trình"></nav>
+    <nav id="bar">
+      <div id="tabs" role="toolbar" aria-label="Nhóm công cụ"></div>
+      <div id="tools" hidden>
+        <button id="bar-back" type="button" aria-label="Quay lại"></button>
+        <div id="tool-strip" role="toolbar" aria-label="Công cụ"></div>
+      </div>
+    </nav>
   </div>
 
+  <main id="home" hidden></main>
   <div id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="src/main.js"></script>
 </body>

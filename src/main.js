@@ -1,36 +1,47 @@
 import { emptyProject } from './core/project/defaults.js';
 import { newId, offBeatSegments } from './core/timeline/edit.js';
 import { totalDuration } from './core/timeline/time.js';
+import { setAspect } from './core/timeline/clip-tools.js';
 import { migrateProject } from './core/project/migrate.js';
 import { forgetLostChunks, refreshCacheStatus, setRendered, setWatermarkOn } from './core/cache/hash.js';
 import { loadOwner, owner } from './app/owner.js';
 import { updater } from './app/update.js';
 import { validateProject } from './core/project/validate.js';
-import { dbGet } from './storage/db.js';
-import { drafts, loadDevice } from './storage/device.js';
+import { dbGet, dbPut } from './storage/db.js';
 import { removeUnusedFiles } from './storage/files.js';
 import { exportJob } from './export/job.js';
+import { drafts, loadDevice, saveDraft } from './storage/device.js';
 import { listChunks } from './export/chunks.js';
 import { Store } from './app/store.js';
 import { Player } from './preview/player.js';
 import { Timeline } from './ui/timeline/timeline.js';
 import { $, el, formatOffset, formatTime, icon, toast } from './ui/dom.js';
+import { Home } from './ui/home.js';
 import { openAdd } from './ui/add-menu.js';
 import { openAuto } from './ui/auto.js';
 import { Compare } from './ui/compare.js';
-import { removeWithCare } from './ui/confirm.js';
+import { blankProject, mayClear, removeWithCare } from './ui/confirm.js';
 import { Drawer } from './ui/drawer.js';
 import { openExport, trackExport } from './ui/export-screen.js';
 import { PreviewGrip } from './ui/preview-grip.js';
+import { openFlows, openQuality } from './ui/quick-sheets.js';
 import { openAbout } from './ui/about.js';
 import { updateBar } from './ui/update-bar.js';
-import { editTab } from './ui/tabs/edit.js';
+import { toolStrip } from './ui/fields.js';
+import { editTab, frameTab } from './ui/tabs/edit.js';
 import { audioTab } from './ui/tabs/audio.js';
 import { layerTab } from './ui/tabs/layer.js';
 
 const TABS = {
-  edit: ['Edit', editTab], layer: ['Chữ & Lớp', layerTab], vfx: ['Hiệu ứng'], audio: ['Audio', audioTab], export: ['Export'],
+  edit: ['Chỉnh sửa', editTab], audio: ['Âm thanh', audioTab], text: ['Văn bản', layerTab], layer: ['Lớp phủ', layerTab], frame: ['Khung hình', frameTab],
 };
+// Tầng gốc của thanh dưới. Mỗi mục mở một tầng công cụ hoặc một ngăn kéo.
+const ROOT = [
+  ['templates', 'Templates', 'grid'], ['edit', 'Chỉnh sửa', 'edit'], ['audio', 'Âm thanh', 'music'], ['text', 'Văn bản', 'text'], ['vfx', 'Hiệu ứng', 'star'],
+  ['layer', 'Lớp phủ', 'layer'], ['filter', 'Bộ lọc', 'blend'], ['adjust', 'Điều chỉnh', 'tune'], ['frame', 'Tỉ lệ khung', 'ratio'],
+];
+// Mục mở thẳng một trang trong ngăn hiệu ứng.
+const DRAWER_PAGES = { vfx: 'hot', filter: 'lut', adjust: 'color' };
 const MIN_SPLASH_MS = 700;
 
 const FLOWS = ['auto', 'manual'];
@@ -97,23 +108,105 @@ async function start() {
     refreshCacheStatus(projects[key]);
     await store.switchTo(projects[key]);
     player.seek(0);
-    toast(key === 'manual' ? 'Manual: tự dựng từ đầu tới cuối, app không tự cắt hay ép nhịp.' : 'Auto: dựng theo gói và nhịp nhạc.');
   };
-  // Mở một dự án đã lưu vào đúng luồng của nó. Dự án đang mở ở luồng đó vẫn lấy lại được bằng Hoàn tác.
-  context.openProject = async (project) => {
+  context.currentProjects = () => FLOWS.map((key) => (key === store.project.mode ? store.project : projects[key]));
+  context.enterFlow = async (key) => {
+    await switchFlow(key);
+    home.enter();
+  };
+
+  // Cất dự án đang dựng của một luồng vào danh sách trước khi dự án khác thế chỗ. Trả về false khi không cất được.
+  const park = async (key) => {
+    const p = context.currentProjects().find((x) => x.mode === key);
+    const untouched = p.id === 'proj_demo' && p.revision === 0;
+    const kept = drafts().some((d) => d.project.id === p.id && d.project.revision === p.revision && d.project.updatedAt === p.updatedAt);
+    if (!p.segments.length || untouched || kept || await saveDraft(p, { parked: true })) return true;
+    toast('Máy không cho lưu dự án đang dựng nên chưa mở dự án khác.', true);
+    return false;
+  };
+
+  // Mở một dự án vào đúng luồng của nó rồi vào Editor. Dự án đang dựng ở luồng đó chuyển vào danh sách ở Trang chủ.
+  context.openProject = async (data) => {
+    const project = migrateProject(data);
+    const errors = project ? validateProject(schema, project) : ['Tệp trống'];
+    if (errors.length) {
+      toast(`Không mở được dự án. ${errors[0]}${errors.length > 1 ? ` và ${errors.length - 1} lỗi khác` : ''}.`, true);
+      return false;
+    }
+    if (!(await park(project.mode))) return false;
     await switchFlow(project.mode);
+    loopStart = null;
     forgetLostChunks(project);
-    store.restore(project);
+    player.pause();
+    store.open(project);
+    await store.flush();
     player.seek(0);
+    home.enter();
+    return true;
   };
+  context.newManual = (aspect = '9:16') => {
+    const p = emptyProject(newId('proj'), new Date().toISOString(), `Dự án ${new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}`);
+    return context.openProject(aspect === '9:16' ? p : setAspect(p, aspect).project);
+  };
+  context.renameCurrent = async (key, name) => {
+    if (key === store.project.mode) {
+      store.project = { ...store.project, name };
+      await store.flush();
+      return;
+    }
+    projects[key] = { ...projects[key], name };
+    await dbPut('projects', key, projects[key]).catch(() => toast('Máy không cho lưu tên mới.', true));
+  };
+  // Xóa trọn dự án đang dựng của một luồng, để lại dự án trống.
+  context.clearProject = async (key, { sure = false } = {}) => {
+    player.pause();
+    if (!sure && !(await mayClear(context.currentProjects().find((p) => p.mode === key)))) return false;
+    if (key === store.project.mode) {
+      Object.assign(store, { tab: null, tool: null, drawer: null, itemId: null });
+      store.restore(blankProject(key));
+      await store.flush();
+    } else {
+      projects[key] = blankProject(key);
+      await dbPut('projects', key, projects[key]).catch(() => toast('Máy không cho lưu thay đổi này.', true));
+    }
+    return true;
+  };
+  let installPrompt = null;
+  context.installPrompt = () => installPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    if (home.visible) home.render();
+  });
+
   const openTab = (id) => {
-    if (id === 'export') context.showExport();
-    else if (id === 'vfx') context.openDrawer('effects');
-    else store.set({ tab: id, drawer: null });
+    // Công cụ của clip và hiệu ứng tác động lên đoạn đang nằm dưới đầu phát.
+    const under = store.project.segments.find((s) => player.time >= s.timeRange.startSec && player.time < s.timeRange.endSec) ?? store.project.segments.at(-1);
+    if (['edit', ...Object.keys(DRAWER_PAGES)].includes(id) && under) Object.assign(store, { selectedId: under.id, itemId: null });
+    if (DRAWER_PAGES[id]) context.openDrawer('effects', DRAWER_PAGES[id]);
+    else if (id === 'templates') context.openDrawer('templates');
+    else store.set({ tab: id, tool: id === 'frame' ? 'aspect' : null, drawer: null });
   };
-  for (const key of FLOWS) $(`flow-${key}`).onclick = () => switchFlow(key);
-  $('tabs').append(...Object.entries(TABS).map(([id, [label]]) =>
-    el('button', { type: 'button', role: 'tab', id: `tab-${id}`, onclick: () => openTab(id) }, icon(id), label)));
+  $('flow-open').onclick = () => openFlows(store, switchFlow);
+  $('quality').onclick = () => openQuality(store);
+  $('tabs').append(...ROOT.map(([id, label, glyph]) => el('button', { type: 'button', id: `tab-${id}`, onclick: () => openTab(id) }, icon(glyph), el('span', { textContent: label }))));
+  $('tab-export').append(icon('export'), el('span', { textContent: 'Xuất' }));
+  $('tab-export').onclick = () => context.showExport();
+  $('bar-back').append(icon('left'));
+  $('bar-back').onclick = () => store.set({ tab: null, tool: null, itemId: null });
+  $('more').append(icon('tune'));
+  $('more').onclick = () => store.set({ more: !store.more });
+  $('stage-add').append(icon('plus'), 'Thêm video, ảnh');
+  $('stage-add').onclick = () => (store.project.mode === 'auto' ? context.showAuto() : context.showAdd('video'));
+  $('home-open').append(icon('close'));
+  $('home-open').onclick = () => home.leave();
+  context.setFull = (on) => {
+    $('app').classList.toggle('full', on);
+    $('full').replaceChildren(icon(on ? 'unfull' : 'full'));
+    $('full').setAttribute('aria-label', on ? 'Thu nhỏ Preview' : 'Xem toàn màn hình');
+  };
+  context.setFull(false);
+  $('full').onclick = () => context.setFull(!$('app').classList.contains('full'));
 
   // Watermark chỉ hiện khi màn hình Export đang mở, nơi người dùng xem trước bản xuất.
   context.setWatermark = (on) => {
@@ -125,7 +218,7 @@ async function start() {
     store.recheckCache();
     context.setWatermark(Boolean($('export-screen')));
   });
-  context.showAuto = (pack) => openAuto(context, pack);
+  context.showAuto = (pack, options) => openAuto(context, pack, options);
   context.showAdd = (focus) => openAdd(context, focus);
   context.showExport = (options) => openExport(context, options);
   context.remove = (id) => removeWithCare(context, id);
@@ -133,7 +226,6 @@ async function start() {
   context.openDrawer = (kind, page) => drawer.open(kind, page);
   trackExport($('tab-export'));
   updateBar(store);
-  $('about-open').onclick = context.showAbout;
 
   $('play').onclick = () => player.toggle();
   const setLoop = (range) => store.setSettings((s) => { s.preview.abLoop = range; });
@@ -160,7 +252,7 @@ async function start() {
     if (!first) return;
     player.pause();
     player.seek(store.project.segments.find((s) => s.id === first.id).timeRange.startSec);
-    store.set({ selectedId: first.id, tab: 'edit' });
+    store.set({ selectedId: first.id, itemId: null, tab: 'edit' });
   };
 
   function renderShell() {
@@ -170,36 +262,58 @@ async function start() {
     $('screen').style.setProperty('--ratio-number', ratio);
     $('undo').disabled = !store.past.length;
     $('redo').disabled = !store.future.length;
-    for (const key of FLOWS) $(`flow-${key}`).setAttribute('aria-pressed', p.mode === key);
+    $('flow-open').lastChild.textContent = p.mode === 'auto' ? 'Auto' : 'Manual';
+    $('quality').lastChild.textContent = p.export.resolution === 2160 ? '4K' : `${p.export.resolution}p`;
     for (const id of ['play', 'loop-a', 'loop-b', 'loop-toggle']) $(id).disabled = !p.segments.length;
-    for (const id of Object.keys(TABS)) $(`tab-${id}`).setAttribute('aria-selected', store.drawer === 'effects' ? id === 'vfx' : store.tab === id);
+    $('tab-templates').hidden = p.mode === 'manual';
+    $('stage-add').hidden = p.segments.length > 0;
+    $('preview').classList.toggle('empty', !p.segments.length);
+    for (const id of ['more', 'compare']) $(id).disabled = !p.segments.length;
+    $('more').setAttribute('aria-pressed', store.more);
     $('loop-a').setAttribute('aria-pressed', loopStart !== null || Boolean(player.loop));
     $('loop-b').setAttribute('aria-pressed', Boolean(player.loop));
     $('loop-toggle').setAttribute('aria-pressed', Boolean(player.loop));
     $('loop-toggle').textContent = player.loop ? 'Tắt lặp' : 'Lặp đoạn';
-    const off = offBeatSegments(p);
-    const sync = $('sync');
-    sync.hidden = p.mode === 'manual';
-    sync.className = off.length ? 'off' : p.beatMarkers.length ? '' : 'none';
-    sync.textContent = off.length
-      ? `Lệch: ${off[0].name} ${formatOffset(off[0].offsetSec)}${off.length > 1 ? ` và ${off.length - 1} đoạn` : ''}`
-      : p.beatMarkers.length ? 'Khớp nhịp' : 'Chưa có nhịp';
+    // Chỉ báo khi có đoạn lệch nhịp; đang khớp thì không cần chiếm chỗ trên màn hình.
+    const off = p.mode === 'auto' ? offBeatSegments(p) : [];
+    $('sync').hidden = !off.length;
+    $('sync').textContent = `Lệch nhịp ${off.length > 1 ? `${off.length} đoạn` : formatOffset(off[0]?.offsetSec ?? 0)}`;
   }
 
   let panelTime = 0;
+  let shownTab = null;
   function renderPanel() {
     drawer.render();
     if (store.drawer) return;
-    const [, build] = TABS[store.tab];
-    // Dải công cụ được dựng lại sau mỗi thao tác nên phải giữ chỗ đang cuộn.
-    const left = $('tool-strip')?.scrollLeft ?? 0;
-    $('panel').replaceChildren(...build(context).flat().filter(Boolean));
-    if ($('tool-strip')) $('tool-strip').scrollLeft = left;
     panelTime = player.time;
+    // Mỗi lúc chỉ hiện một tầng: thanh gốc, hoặc công cụ của một tab kèm bảng của công cụ đang mở.
+    const view = store.tab && TABS[store.tab][1](context);
+    $('tabs').hidden = Boolean(view);
+    $('app').classList.toggle('panel-open', Boolean(view?.panel));
+    $('tools').hidden = !view;
+    const strip = $('tool-strip');
+    const { scrollLeft, scrollTop } = strip;
+    const tools = view ? toolStrip(store, view.tools) : [];
+    strip.replaceChildren(...tools);
+    if (shownTab === store.tab) Object.assign(strip, { scrollLeft, scrollTop });
+    shownTab = store.tab;
+    const panel = $('panel');
+    panel.hidden = !view?.panel;
+    if (!view?.panel) {
+      panel.replaceChildren();
+      return;
+    }
+    const name = view.tools.find((t) => t && t.id === store.tool)?.name ?? '';
+    const top = panel.dataset.tool === store.tool ? panel.scrollTop : 0;
+    panel.dataset.tool = store.tool;
+    panel.replaceChildren(
+      el('div', { className: 'panel-head' }, el('h2', { textContent: name }), el('button', { type: 'button', id: 'panel-done', className: 'icon gold', ariaLabel: 'Xong', onclick: () => store.set({ tool: null }) }, icon('check'))),
+      ...view.panel.flat().filter(Boolean));
+    panel.scrollTop = top;
   }
 
   function renderClock() {
-    $('clock').textContent = `${formatTime(player.time)} / ${formatTime(totalDuration(store.project))}`;
+    $('clock').replaceChildren(el('b', { textContent: formatTime(player.time) }), ` / ${formatTime(totalDuration(store.project))}`);
   }
 
   function renderPlay() {
@@ -239,7 +353,7 @@ async function start() {
   player.addEventListener('missing', ({ detail }) => toast(`Không tìm thấy tệp "${detail.name}" trên máy này.`, true));
 
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input, select, textarea, dialog')) return;
+    if (home.visible || e.target.closest('input, select, textarea, dialog')) return;
     const key = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && key === 'z') {
       e.preventDefault();
@@ -251,9 +365,11 @@ async function start() {
     } else if (key === ' ' && !e.target.closest('button')) {
       e.preventDefault();
       player.toggle();
-    } else if (key === 'delete' && (store.itemId ?? store.selectedId)) {
+    } else if (key === 'delete' && (store.itemId ?? (store.tab === 'edit' && store.selectedId))) {
       e.preventDefault();
       context.remove(store.itemId ?? store.selectedId);
+    } else if (key === 'escape' && $('app').classList.contains('full')) {
+      context.setFull(false);
     } else if (key === 'escape' && store.drawer) {
       drawer.close();
     } else if ((key === 'arrowleft' || key === 'arrowright') && !e.target.closest('.handle, #compare-line')) {
@@ -272,6 +388,7 @@ async function start() {
   renderShell();
   renderPanel();
   renderPlay();
+  const home = new Home(context);
   player.loadLuts();
   player.loadFonts();
   player.draw();

@@ -140,7 +140,7 @@ export class PreviewGrip {
     }
     const picked = this.hit(start);
     const { store } = this;
-    if (picked && picked !== store.selectedId) store.set({ itemId: picked, tab: 'layer', tool: store.itemId === picked ? store.tool : null, drawer: null });
-    else if (!picked && store.itemId) store.set({ itemId: null, tool: null, tab: store.tab === 'layer' ? 'edit' : store.tab });
+    if (picked && picked !== store.selectedId) store.set({ itemId: picked, tab: store.project.textAnimations.some((t) => t.id === picked) ? 'text' : 'layer', tool: store.itemId === picked ? store.tool : null, drawer: null });
+    else if (!picked && store.itemId) store.set({ itemId: null, tool: null, tab: ['layer', 'text'].includes(store.tab) ? null : store.tab });
   }
 }

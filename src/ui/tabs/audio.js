@@ -4,7 +4,7 @@ import { duplicateItem, patchItem, spanOf, splitItem } from '../../core/timeline
 import { mediaOf, round } from '../../core/timeline/time.js';
 import { detectBeatsOf } from '../beat-detect.js';
 import { el, formatLength, toast } from '../dom.js';
-import { button, check, choices, percent, row, slider, toolStrip } from '../fields.js';
+import { button, check, choices, hint, percent, row, slider } from '../fields.js';
 import { describe, warnings } from '../report.js';
 
 export const ROLES = { music: 'Nhạc', voice: 'Tiếng nói', sfx: 'SFX' };
@@ -72,11 +72,9 @@ function beatPanel({ store, player }) {
       button('×2', () => { bpm.value *= 2; }, { ariaLabel: 'Gấp đôi BPM' }),
       button('Gõ nhịp', tap),
       el('button', { type: 'submit', className: 'primary', textContent: 'Đặt nhịp' })),
-    el('p', {
-      textContent: p.mode === 'manual'
+    hint(p.mode === 'manual'
         ? `${p.beatMarkers.length} mốc. Mốc chỉ để hít khi kéo lúc bật "Bám beat"; app không tự cắt hay dời đoạn nào.`
-        : 'Đổi nhịp giữ nguyên bản dựng: mỗi đoạn vẫn đứng ở đúng số thứ tự beat của nó. Nếu app đếm nhanh hoặc chậm gấp đôi, bấm ÷2 hoặc ×2 rồi Đặt nhịp.',
-    }),
+        : 'Đổi nhịp giữ nguyên bản dựng: mỗi đoạn vẫn đứng ở đúng số thứ tự beat của nó. Nếu app đếm nhanh hoặc chậm gấp đôi, bấm ÷2 hoặc ×2 rồi Đặt nhịp.'),
   ];
 }
 
@@ -86,23 +84,23 @@ export function audioTab(context) {
   const clips = [...p.audioClips].sort((a, b) => spanOf(p, a).startSec - spanOf(p, b).startSec);
   const clip = clips.find((c) => c.id === store.itemId) ?? clips.find((c) => c.role === 'music') ?? clips[0];
   const nameOf = (c) => mediaOf(p, c.mediaId).name;
-  const add = button('Thêm nhạc, SFX', () => showAdd('audio'), { className: clips.length ? '' : 'primary' });
-  if (!clip) return [el('h2', { textContent: 'Chưa có âm thanh' }), row(add), ...beatPanel(context)];
+  const add = { id: 'addAudio', icon: 'plus', name: 'Thêm nhạc', run: () => showAdd('audio') };
+  const beats = { id: 'beats', icon: 'beat', name: 'Mốc beat' };
+  if (!clip) return { tools: [add, beats], panel: store.tool === 'beats' ? beatPanel(context) : null };
   const run = (action, text = warnings) => () => { player.pause(); store.edit(action, text); };
   const tools = [
     { id: 'clip', icon: 'volume', name: 'Âm lượng, fade' },
-    { id: 'beats', icon: 'beat', name: 'Mốc beat' },
+    beats,
     { id: 'detect', icon: 'vfx', name: 'Dò beat', run: () => detectBeatsOf(store, mediaOf(p, clip.mediaId), clip) },
     { id: 'split', icon: 'split', name: 'Tách', run: run((q) => splitItem(q, clip.id, player.time)) },
     { id: 'duplicate', icon: 'copy', name: 'Nhân đôi', run: run((q) => duplicateItem(q, clip.id)) },
     { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: () => remove(clip.id) },
   ];
-  const { startSec, endSec } = spanOf(p, clip);
-  return [
-    el('h2', { textContent: `${ROLES[clip.role]}: ${nameOf(clip)}, ${formatLength(startSec)} đến ${formatLength(endSec)}` }),
-    toolStrip(store, tools),
-    ...(store.tool === 'beats' ? beatPanel(context) : clipPanel(context, clip)),
-    clips.length > 1 && choices('Mọi âm thanh', clips.map((c) => [c.id, `${ROLES[c.role]}: ${nameOf(c).slice(0, 20)}`]), clip.id, (id) => store.set({ itemId: id })),
-    row(add),
-  ];
+  if (clips.length > 1) tools.push({ id: 'clips', icon: 'list', name: 'Mọi âm thanh' });
+  tools.unshift(add);
+  const panels = {
+    clip: () => clipPanel(context, clip), beats: () => beatPanel(context),
+    clips: () => [choices('Mọi âm thanh', clips.map((c) => [c.id, `${ROLES[c.role]}: ${nameOf(c).slice(0, 20)}`]), clip.id, (id) => store.set({ itemId: id }))],
+  };
+  return { tools, panel: panels[store.tool]?.() ?? null };
 }

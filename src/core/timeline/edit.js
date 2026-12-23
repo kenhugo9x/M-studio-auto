@@ -331,7 +331,6 @@ export function copyKeyframes(p, fromId, toId) {
 }
 
 export function deleteSegment(project, segmentId) {
-  if (project.segments.length === 1 && project.mode !== 'manual') throw new EditError('Dự án cần ít nhất một đoạn.');
   return apply(project, (p, notes) => {
     const i = segmentAt(p, segmentId);
     const gone = new Set([segmentId, ...layersOf(p, segmentId).map((l) => l.id)]);
@@ -350,7 +349,10 @@ export function deleteSegment(project, segmentId) {
     else if (enter) p.transitions = p.transitions.filter((t) => t !== enter);
     if (exit && !exit.toSegmentId && p.segments.length) exit.fromSegmentId = p.segments.at(-1).id;
     else if (exit) p.transitions = p.transitions.filter((t) => t !== exit);
-    if (!p.segments.length) return;
+    if (!p.segments.length) {
+      if (p.mode === 'auto') clearBuild(p, notes);
+      return;
+    }
     if (i === 0) {
       const first = p.segments[0];
       setRange(p, first, 0, duration(first));
@@ -358,6 +360,16 @@ export function deleteSegment(project, segmentId) {
     }
     ripple(p, Math.max(0, i - 1), notes);
   });
+}
+
+// Bản dựng Auto hết đoạn thì nhạc, chữ, hiệu ứng và danh sách ảnh của gói cũ cũng đi theo,
+// nếu không lần đổi gói sau sẽ dựng lại đúng những ảnh vừa xóa.
+function clearBuild(p, notes) {
+  notes.rebuilt = true;
+  for (const key of ['transitions', 'textAnimations', 'overlays', 'effects', 'audioClips', 'keyframes', 'beatMarkers', 'markers', 'media']) p[key] = [];
+  for (const track of p.tracks) track.itemIds = [];
+  p.template = null;
+  p.settings.preview.abLoop = null;
 }
 
 export function anchorFirst(p, seg, notes) {

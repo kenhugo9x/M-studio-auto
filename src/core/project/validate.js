@@ -110,7 +110,6 @@ export function validateLinks(p) {
     if (!p.tracks.some((t) => t.type === type)) errors.push(`Thiếu track ${type}`);
   }
   if (!p.easing.length) errors.push('Thiếu easing');
-  if (p.mode === 'auto' && !p.segments.length) errors.push('Dự án Auto cần ít nhất một đoạn');
   need(p.lut.globalLutId, 'lut');
   return errors;
 }

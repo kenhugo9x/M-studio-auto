@@ -1,19 +1,15 @@
 // Màn hình Export: xem trước, chọn thông số, kiểm tra máy, xuất, rồi lưu hoặc chia sẻ.
 import { owner } from '../app/owner.js';
 import { FRAME_RATES, outputBytes, outputOf, RESOLUTIONS, suggestName } from '../core/export/output.js';
-import { migrateProject } from '../core/project/migrate.js';
-import { validateProject } from '../core/project/validate.js';
 import { setOutput, setWatermark } from '../core/timeline/edit.js';
 import { mediaOf, totalDuration } from '../core/timeline/time.js';
 import { canEncode, runSelfTest } from '../export/encoder-check.js';
 import { exportJob } from '../export/job.js';
-import { drafts, encoderResult, removeDraft, saveDraft, saveEncoderResult } from '../storage/device.js';
+import { encoderResult, saveDraft, saveEncoderResult } from '../storage/device.js';
 import { credits } from './about.js';
-import { ask } from './confirm.js';
-import { el, formatLength, formatTime, icon, toast } from './dom.js';
+import { el, formatTime, icon, toast } from './dom.js';
 import { allPacks } from './drawers/templates.js';
-import { button, fact, row, select } from './fields.js';
-import { filePicker } from './media-pick.js';
+import { button, fact, hint, row, select } from './fields.js';
 import { openSaveTemplate } from './my-templates.js';
 import { describe } from './report.js';
 
@@ -26,13 +22,10 @@ const spell = (sec) => (sec < 90 ? `${Math.max(1, Math.round(sec))} giây` : `${
 const keyOf = ({ width, height, fps }) => `${width}x${height}@${fps}`;
 
 let screen = null;
-let installPrompt = null;
 let system = null;
 // Mức nào máy nhận, nhớ theo khung hình và tốc độ để khỏi hỏi lại trình duyệt.
 const support = new Map();
 let testing = false;
-
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
 
 exportJob.addEventListener('settled', () => {
   const { state, result } = exportJob;
@@ -68,7 +61,7 @@ class ExportScreen {
     this.nameInput = el('input', { id: 'export-name', maxLength: 80, autocomplete: 'off', oninput: () => { this.name = this.nameInput.value.trim() || null; } });
     this.options = el('div', { id: 'export-options' });
     this.job = el('div', { id: 'export-job' });
-    this.more = el('details', { id: 'export-more' }, el('summary', { textContent: 'Dự án, bản nháp và template' }), el('div'));
+    this.more = el('details', { id: 'export-more' }, el('summary', { textContent: 'Lưu dự án' }), el('div'));
     this.dialog = el('dialog', { id: 'export-screen', ariaLabel: 'Xuất video' },
       el('header', {}, el('button', { type: 'button', id: 'export-back', className: 'icon', ariaLabel: 'Quay lại dựng', onclick: () => this.dialog.close() }, icon('left')), el('h2', { textContent: 'Xuất video' })),
       el('div', { className: 'export-body' },
@@ -161,10 +154,10 @@ class ExportScreen {
     if (screen === this) this.renderOptions();
   }
 
-  segmented(label, options, key) {
+  segmented(label, options, key, note = null) {
     const p = this.project;
     const current = p.export[key];
-    return el('div', { className: 'field' }, el('h3', { textContent: label }),
+    return el('div', { className: 'field' }, el('h3', {}, label, note && hint(note)),
       el('div', { className: 'segments', role: 'group', ariaLabel: label }, options.map(([value, text]) => {
         const known = key === 'keyEverySec' ? null : support.get(keyOf(outputOf(p, { [key === 'resolution' ? 'resolution' : 'fps']: value })));
         const node = button(text, () => this.context.store.edit((q) => setOutput(q, { [key]: value })), {
@@ -182,13 +175,13 @@ class ExportScreen {
     const sides = p.segments.map((s) => mediaOf(p, s.source.mediaId)).filter((m) => m.width && m.height).map((m) => Math.min(m.width, m.height));
     const best = Math.max(0, ...sides);
     return [
-      known?.ok === false && `Máy này không mã hóa được H.264 ${output.width}×${output.height} ở ${output.fps}fps. Chọn mức thấp hơn.`,
-      result && !result.ok && known?.ok !== false && `Thử mã hóa không đạt: ${result.reason}. Chọn mức thấp hơn rồi kiểm tra lại.`,
-      known?.ok && !known.hardware && 'Mức này không chạy bằng chip mã hóa nên xuất chậm và nóng máy hơn.',
-      result?.ok && result.fps < output.fps && `Máy mã hóa ${Math.round(result.fps)} khung/giây, chậm hơn thời gian thực. Video dài sẽ mất nhiều thời gian.`,
-      resolution === 2160 && navigator.deviceMemory < 6 && '4K cần nhiều RAM. Máy ít RAM có thể bị Android đóng app giữa chừng.',
-      best > 0 && best < resolution && `Video gốc nét nhất là ${best}p, nên xuất ${resolution === 2160 ? '4K' : `${resolution}p`} chỉ làm tệp nặng hơn chứ không nét hơn.`,
-      result?.ok && !result.audio && 'Trình duyệt này không mã hóa được AAC nên tiếng sẽ dùng Opus. Một số ứng dụng có thể không phát được tiếng.',
+      known?.ok === false && 'Máy không mã hóa được mức này. Chọn mức thấp hơn.',
+      result && !result.ok && known?.ok !== false && `Thử mã hóa không đạt: ${result.reason}.`,
+      known?.ok && !known.hardware && 'Không có chip mã hóa cho mức này, xuất sẽ chậm.',
+      result?.ok && result.fps < output.fps && `Máy mã hóa ${Math.round(result.fps)} khung/giây, xuất lâu hơn độ dài video.`,
+      resolution === 2160 && navigator.deviceMemory < 6 && 'Máy ít RAM, xuất 4K có thể bị đóng giữa chừng.',
+      best > 0 && best < resolution && `Video gốc chỉ ${best}p, xuất mức này không nét hơn.`,
+      result?.ok && !result.audio && 'Không mã hóa được AAC, tiếng dùng Opus: vài app có thể không phát được.',
     ].filter(Boolean);
   }
 
@@ -226,8 +219,7 @@ class ExportScreen {
     this.options.replaceChildren(...[
       this.segmented('Độ phân giải', RESOLUTIONS, 'resolution'),
       this.segmented('Tốc độ khung hình', FRAME_RATES, 'fps'),
-      this.segmented('Keyframe', [[1, '1 giây/mốc'], [2, '2 giây/mốc']], 'keyEverySec'),
-      el('p', { className: 'hint', textContent: 'Để 2 giây cho tệp gọn. Chọn 1 giây nếu còn cắt ghép tiếp ở app khác, vì tua chính xác hơn.' }),
+      this.segmented('Keyframe', [[1, '1 giây/mốc'], [2, '2 giây/mốc']], 'keyEverySec', 'Để 2 giây cho tệp gọn. Chọn 1 giây nếu còn cắt ghép tiếp ở app khác, vì tua chính xác hơn.'),
       ...this.warnings(output, result).map((text) => el('p', { className: 'caution', role: 'status', textContent: text })),
       el('details', { id: 'device-more', open },
         el('summary', {}, el('span', { textContent: 'Kiểm tra mã hóa' }), el('b', { className: testing || !result ? '' : result.ok ? 'yes' : 'no', textContent: verdict })),
@@ -309,52 +301,17 @@ class ExportScreen {
 
   projectTools() {
     const { context } = this;
-    const { schema, openProject } = context;
     const p = this.project;
     const saveFile = () => {
       const url = URL.createObjectURL(new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }));
       el('a', { href: url, download: 'project.json' }).click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
-    const open = async (data, fallbackName) => {
-      const project = migrateProject(data);
-      const errors = project ? validateProject(schema, project) : ['Tệp trống'];
-      if (errors.length) {
-        toast(`Không mở được dự án. ${errors[0]}${errors.length > 1 ? ` và ${errors.length - 1} lỗi khác` : ''}.`, true);
-        return;
-      }
-      await openProject(project);
-      this.name = null;
-      this.render();
-      toast(`Đã mở ${project.name || fallbackName}. Bấm Hoàn tác để về dự án trước.`);
-    };
-    const openFile = async ([file]) => {
-      let data;
-      try {
-        data = JSON.parse(await file.text());
-      } catch {
-        toast('Tệp này không phải JSON hợp lệ.', true);
-        return;
-      }
-      await open(data, file.name);
-    };
-    const list = drafts();
     return [
       row(
-        button('Lưu bản nháp', async () => { toast((await saveDraft(p)) ? 'Đã lưu bản nháp trên máy này.' : 'Máy không cho lưu bản nháp.'); this.render(); }, { id: 'draft-save' }),
+        button('Lưu bản nháp', async () => { toast((await saveDraft(p)) ? 'Đã lưu bản nháp. Mở lại ở Trang chủ.' : 'Máy không cho lưu bản nháp.'); }, { id: 'draft-save' }),
         button('Lưu thành template', () => openSaveTemplate(context), { id: 'template-save' }),
-        button('Lưu project.json', saveFile, { disabled: embedded }), filePicker('Mở project.json', 'application/json,.json', false, openFile),
-        installPrompt && button('Cài lên máy', () => installPrompt.prompt(), { className: 'primary' })),
-      el('h3', { textContent: 'Bản nháp' }),
-      list.length ? el('ul', { className: 'drafts' }, list.map((d) => el('li', {},
-        el('span', {}, el('b', { textContent: d.project.name }), el('small', {
-          textContent: `${new Date(d.savedAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}, ${d.project.mode === 'auto' ? 'Auto' : 'Manual'}, ${d.project.segments.length} đoạn, ${formatLength(totalDuration(d.project))}`,
-        })),
-        button('Mở', () => open(structuredClone(d.project), 'bản nháp'), { ariaLabel: `Mở bản nháp ${d.project.name}` }),
-        button('Xóa', async () => {
-          const yes = await ask({ title: 'Xóa bản nháp này?', text: 'Không lấy lại được sau khi xóa.', choices: [['yes', 'Xóa bản nháp', 'danger'], [null, 'Hủy']] });
-          if (yes) { await removeDraft(d.id); this.render(); }
-        }, { className: 'danger', ariaLabel: `Xóa bản nháp ${d.project.name}` })))) : el('p', { textContent: 'Chưa có bản nháp. App giữ 12 bản mới nhất.' }),
+        button('Lưu project.json', saveFile, { disabled: embedded })),
       credits(),
     ];
   }

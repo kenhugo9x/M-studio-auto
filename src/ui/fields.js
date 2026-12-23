@@ -51,14 +51,17 @@ export const fact = (label, value, className = '') =>
   el('li', {}, el('span', { textContent: label }), el('span', { textContent: value, className }));
 export const row = (...children) => el('div', { className: 'row' }, ...children);
 
-// Dải công cụ cuộn ngang. Mục có `open` mở bảng con; mục có `run` thực hiện ngay.
+// Lời giải thích gập sau dấu ⓘ, chỉ mở khi người dùng cần.
+export const hint = (text, label = 'Giải thích') => el('details', { className: 'hint' }, el('summary', { ariaLabel: label }, icon('info')), el('p', { textContent: text }));
+
+// Dải công cụ cuộn ngang. Mục có `run` thực hiện ngay, mục còn lại mở bảng của nó.
 export function toolStrip(store, tools) {
-  return el('div', { id: 'tool-strip', role: 'toolbar', ariaLabel: 'Công cụ' }, tools.filter(Boolean).map((tool) => {
+  return tools.filter(Boolean).map((tool) => {
     const node = el('button', {
       type: 'button', id: `tool-${tool.id}`, disabled: tool.disabled, className: tool.danger ? 'danger' : '',
       onclick: () => (tool.run ? tool.run() : store.set({ tool: store.tool === tool.id ? null : tool.id })),
     }, icon(tool.icon), el('span', { textContent: tool.name }));
     if (!tool.run) node.setAttribute('aria-pressed', store.tool === tool.id);
     return node;
-  }));
+  });
 }

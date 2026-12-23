@@ -1,6 +1,6 @@
 // Offline-first: tải sẵn toàn bộ vỏ app, sau đó đọc từ bộ nhớ đệm.
 // Tăng VERSION mỗi khi phát hành để người dùng nhận bản mới.
-const VERSION = 'm-studio-0.6.0';
+const VERSION = 'm-studio-0.7.0';
 const SHELL = [
   './',
   'assets/demo/clip-a.jpg',
@@ -138,9 +138,11 @@ const SHELL = [
   'src/ui/drawers/templates.js',
   'src/ui/export-screen.js',
   'src/ui/fields.js',
+  'src/ui/home.js',
   'src/ui/media-pick.js',
   'src/ui/my-templates.js',
   'src/ui/preview-grip.js',
+  'src/ui/quick-sheets.js',
   'src/ui/report.js',
   'src/ui/sheet.js',
   'src/ui/tabs/audio.js',

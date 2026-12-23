@@ -19,7 +19,10 @@ export class Store extends EventTarget {
     this.beatEdit = false;
     this.drawer = null;
     this.stash = {};
-    this.tab = 'edit';
+    // null: tầng gốc, chỉ có thanh tab. Có giá trị: tầng công cụ của tab đó.
+    this.tab = null;
+    // Hàng nút phụ của timeline (bám beat, lặp A-B, phóng to...) đang mở hay không.
+    this.more = false;
     this.exact = project.mode === 'manual';
     this.swapFrom = null;
     this.lastChanged = new Set();
@@ -118,13 +121,21 @@ export class Store extends EventTarget {
     this.stash[this.project.mode] = { past: this.past, future: this.future };
     const { past = [], future = [] } = this.stash[project.mode] ?? {};
     Object.assign(this, {
-      past, future, lastChanged: new Set(), itemId: null, tool: null, beatEdit: false, drawer: null, tab: 'edit', exact: project.mode === 'manual',
+      past, future, lastChanged: new Set(), itemId: null, tool: null, beatEdit: false, drawer: null, tab: null, exact: project.mode === 'manual',
     });
     this.replace(project);
     await this.flush();
   }
 
-  // Thay cả dự án (mở tệp, mở bản nháp, bỏ thay đổi trong ngăn kéo) thành một bước hoàn tác được.
+  // Mở dự án khác trong luồng đang đứng: lịch sử hoàn tác bắt đầu lại.
+  open(project) {
+    this.endPeek();
+    Object.assign(this, { past: [], future: [], lastChanged: new Set(), selectedId: null, itemId: null, tool: null, tab: null, drawer: null, beatEdit: false });
+    refreshCacheStatus(project);
+    this.replace(project);
+  }
+
+  // Thay cả dự án (bỏ thay đổi trong ngăn kéo) thành một bước hoàn tác được.
   restore(project) {
     this.endPeek();
     this.past.push(this.project);

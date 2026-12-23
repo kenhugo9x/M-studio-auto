@@ -6,7 +6,12 @@ export function el(tag, props = {}, ...children) {
   for (const [key, value] of Object.entries(props)) {
     if (value === undefined || value === null) continue;
     if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-    else if (key === 'style') Object.assign(node.style, value);
+    else if (key === 'style') {
+      for (const [name, v] of Object.entries(value)) {
+        if (name.startsWith('--')) node.style.setProperty(name, v);
+        else node.style[name] = v;
+      }
+    }
     else if (key in node) node[key] = value;
     else node.setAttribute(key, value);
   }
@@ -41,6 +46,16 @@ const ICONS = {
   volume: 'M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11',
   detach: 'M9 17V5l10-2v11M9 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M19 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   swap: 'M7 4 3 8l4 4M3 8h15M17 12l4 4-4 4M21 16H6',
+  bar: 'M12 6v12',
+  full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+  unfull: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
+  search: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0M20 20l-4.8-4.8',
+  none: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M5.600 5.600l12.800 12.800',
+  square: 'M5 5h14v14H5z',
+  wide: 'M3 7h18v10H3z',
+  home: 'M4 11l8-7 8 7M6 10v10h12V10',
+  person: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21c0-5 4-7 8-7s8 2 8 7',
+  picks: 'M4 6h10M4 12h6M4 18h6M13 16l3 3 5-6',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',
   length: 'M3 6v12M21 6v12M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3',
@@ -65,6 +80,13 @@ const ICONS = {
   compare: 'M12 3v18M4 6h5v12H4zM15 6h5v12h-5z',
   down: 'M4 5h16M12 9v11M7 15l5 5 5-5',
   upTrack: 'M4 19h16M12 15V4M7 9l5-5 5 5',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  tune: 'M4 7h9M17 7h3M4 17h3M11 17h9M17 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0M11 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  folder: 'M3 6h6l2 2h10v11H3z',
+  download: 'M12 4v11M7 11l5 5 5-5M4 20h16',
+  rebuild: 'M20 11a8 8 0 1 0-2.300 6M20 5v6h-6',
+  list: 'M4 6h16M4 12h16M4 18h16',
   motion: 'M3 8h9M3 12h6M3 16h9M14 6l6 6-6 6z',
 };
 

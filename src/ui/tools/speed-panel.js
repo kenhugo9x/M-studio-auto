@@ -4,7 +4,7 @@ import { pace } from '../../core/timeline/source.js';
 import { averageSpeed, curveAt, RAMPS, SPEED_MAX, SPEED_MIN } from '../../core/timeline/speed.js';
 import { duration, mediaOf } from '../../core/timeline/time.js';
 import { el, formatLength } from '../dom.js';
-import { button, choices, row, slider } from '../fields.js';
+import { button, choices, row, slider, hint } from '../fields.js';
 import { warnings } from '../report.js';
 
 const PRESETS = [0.2, 0.5, 1, 1.5, 2, 4, 10];
@@ -94,6 +94,6 @@ export function speedPanel(context, seg) {
     el('h3', { textContent: 'Speed ramp' }),
     choices('Speed ramp có sẵn', Object.entries(RAMPS).map(([key, { name }]) => [key, name]), ramp, (key) => store.edit((project) => setSpeedCurve(project, seg.id, RAMPS[key].points), warnings)),
     speedCurve && curveEditor(context, seg),
-    el('p', { textContent: `Đoạn dài ${formatLength(duration(seg))}, trung bình ${times(speedCurve ? averageSpeed(speedCurve) : speed)}. ${p.mode === 'auto' ? 'Ô nhịp giữ nguyên, app lấy nhiều hoặc ít video gốc hơn.' : 'Các đoạn sau dời theo.'} Dưới 0,5x hoặc trên 4x thì tiếng của clip tự tắt.` }),
+    hint(`Đoạn dài ${formatLength(duration(seg))}, trung bình ${times(speedCurve ? averageSpeed(speedCurve) : speed)}. ${p.mode === 'auto' ? 'Ô nhịp giữ nguyên, app lấy nhiều hoặc ít video gốc hơn.' : 'Các đoạn sau dời theo.'} Dưới 0,5x hoặc trên 4x thì tiếng của clip tự tắt.`),
   ];
 }

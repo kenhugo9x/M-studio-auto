@@ -1,7 +1,6 @@
 // Những thứ thuộc về máy, không thuộc dự án: hiệu ứng yêu thích, template tự lưu, bản nháp, kết quả thử mã hóa.
 import { dbGet, dbPut } from './db.js';
 
-const MAX_DRAFTS = 12;
 const state = { favourites: new Set(), templates: [], drafts: [], encoder: {} };
 const keep = (key, value) => dbPut('projects', key, value).then(() => true, () => false);
 
@@ -31,10 +30,15 @@ export function removeTemplate(id) {
   return keep('templates', state.templates);
 }
 
-// Bản nháp là ảnh chụp trọn dự án. Đủ chỗ thì bản cũ nhất nhường chỗ.
+// Danh sách dự án đã lưu: bản nháp là ảnh chụp trọn dự án; `parked` là dự án tạm cất để nhường chỗ cho dự án khác.
+// Không tự bỏ bản cũ, vì đó có thể là dự án duy nhất còn lại.
 export const drafts = () => state.drafts;
-export function saveDraft(project) {
-  state.drafts = [{ id: `draft_${Date.now().toString(36)}`, savedAt: new Date().toISOString(), project: structuredClone(project) }, ...state.drafts].slice(0, MAX_DRAFTS);
+export function saveDraft(project, { parked = false } = {}) {
+  state.drafts = [{ id: `draft_${Date.now().toString(36)}`, savedAt: new Date().toISOString(), parked, project: structuredClone(project) }, ...state.drafts];
+  return keep('drafts', state.drafts);
+}
+export function renameDraft(id, name) {
+  state.drafts = state.drafts.map((d) => (d.id === id ? { ...d, project: { ...d.project, name } } : d));
   return keep('drafts', state.drafts);
 }
 export function removeDraft(id) {

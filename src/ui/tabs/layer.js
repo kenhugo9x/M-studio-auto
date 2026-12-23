@@ -1,9 +1,9 @@
-// Tab Chữ & Lớp: nhiều lớp chữ, video và ảnh chồng.
+// Hai nhóm Văn bản và Lớp phủ: nhiều lớp chữ, video và ảnh chồng.
 import { overlayToSegment } from '../../core/timeline/convert.js';
 import { duplicateItem, patchItem, restackItem, spanOf, splitItem } from '../../core/timeline/layer-tools.js';
 import { mediaOf } from '../../core/timeline/time.js';
 import { el, formatLength } from '../dom.js';
-import { button, choices, colorField, percent, row, slider, toolStrip } from '../fields.js';
+import { button, choices, colorField, percent, row, slider } from '../fields.js';
 import { warnings } from '../report.js';
 import { openCrop } from '../tools/frame-picker.js';
 import { chromaPanel, colorPanel, maskPanel, transformPanel, turnButtons } from '../tools/picture.js';
@@ -81,23 +81,22 @@ function overlayPanels(context, item) {
 export function layerTab(context) {
   const { store, player, showAdd, remove } = context;
   const p = store.project;
-  const all = [...p.textAnimations, ...p.overlays];
+  const texts = store.tab === 'text';
+  const all = texts ? p.textAnimations : p.overlays;
   const item = all.find((x) => x.id === store.itemId);
   const nameOf = (x) => (x.text !== undefined ? x.text.split('\n')[0] || 'Chữ' : mediaOf(p, x.mediaId).name);
-  const adders = row(
-    button('Thêm chữ', () => showAdd('text'), { className: all.length ? '' : 'primary' }), button('Thêm lớp phủ', () => showAdd('overlay')));
-  const list = all.length > 0 && el('div', { className: 'choices', role: 'group', ariaLabel: 'Các lớp' }, all.map((x) => {
+  const list = all.length > 0 && el('div', { className: 'choices', role: 'group', ariaLabel: 'Mọi lớp' }, all.map((x) => {
     const node = button(nameOf(x).slice(0, 24), () => {
       const span = spanOf(p, x);
       if (player.time < span.startSec || player.time >= span.endSec) { player.pause(); player.seek(Math.min(span.startSec + 0.5, (span.startSec + span.endSec) / 2)); }
-      store.set({ itemId: x.id });
+      store.set({ itemId: x.id, tool: null });
     });
     node.setAttribute('aria-pressed', x === item);
     return node;
   }));
-  if (!item) {
-    return [el('h2', { textContent: 'Chữ và lớp phủ' }), adders, list, !all.length && el('p', { textContent: 'Chưa có lớp nào. Lớp mới xuất hiện tại đầu phát, kéo thẳng trên Preview để đặt chỗ.' })];
-  }
+  const adders = [texts ? { id: 'addText', icon: 'plus', name: 'Thêm văn bản', run: () => showAdd('text') } : { id: 'addLayer', icon: 'plus', name: 'Thêm lớp phủ', run: () => showAdd('overlay') }];
+  const others = all.length > (item ? 1 : 0) && { id: 'layers', icon: 'list', name: texts ? 'Mọi văn bản' : 'Mọi lớp phủ' };
+  if (!item) return { tools: [...adders, others], panel: store.tool === 'layers' && list ? [list] : null };
   const isText = item.text !== undefined;
   const run = (action, text = warnings) => () => { player.pause(); store.edit(action, text); };
   const tools = [
@@ -118,12 +117,6 @@ export function layerTab(context) {
     !isText && { id: 'toMainCopy', icon: 'copy', name: 'Nhân lên track chính', run: run((q) => overlayToSegment(q, item.id, { copy: true }), () => 'Đã nhân lên track chính, chèn ở điểm cắt gần nhất.') },
     { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: () => remove(item.id) },
   ];
-  const panels = { ...(isText ? textPanels(context, item) : overlayPanels(context, item)), transform: () => transformPanel(context, item) };
-  const span = spanOf(p, item);
-  return [
-    el('h2', { textContent: `${nameOf(item)}, ${formatLength(span.startSec)} đến ${formatLength(span.endSec)}` }),
-    toolStrip(store, tools),
-    ...(panels[store.tool] ?? panels[isText ? 'content' : 'transform'])(),
-    el('h3', { textContent: 'Mọi lớp' }), list, adders,
-  ];
+  const panels = { ...(isText ? textPanels(context, item) : overlayPanels(context, item)), transform: () => transformPanel(context, item), layers: () => [list] };
+  return { tools: [...tools, others, ...adders], panel: panels[store.tool]?.() ?? null };
 }

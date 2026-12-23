@@ -145,7 +145,7 @@ test('xóa từng đoạn, kể cả đầu và cuối', () => {
   for (const s of sample.segments) valid(edit.deleteSegment(sample, s.id).project);
   let p = sample;
   while (p.segments.length > 1) valid((p = edit.deleteSegment(p, p.segments[0].id).project));
-  assert.throws(() => edit.deleteSegment(p, p.segments[0].id), /ít nhất/);
+  assert.equal(valid(edit.deleteSegment(p, p.segments[0].id).project)?.segments.length ?? 0, 0);
 });
 
 test('thêm media thay dự án mẫu', () => {
@@ -242,7 +242,8 @@ test('8.000 thao tác ngẫu nhiên trên nhịp không đều vẫn hợp lệ'
           assert.deepEqual(dirty(result.project).sort(), [id, other].sort());
           assert.deepEqual(ranges(result.project).map((r) => r.slice(1)), ranges(p).map((r) => r.slice(1)));
         } else if (kind < 0.93) result = edit.splitSegment(p, random() * p.segments.at(-1).timeRange.endSec);
-        else result = edit.deleteSegment(p, id);
+        else if (p.segments.length > 1) result = edit.deleteSegment(p, id);
+        else continue;
       } catch (error) {
         if (!(error.constructor.name === 'EditError')) throw error;
         continue;

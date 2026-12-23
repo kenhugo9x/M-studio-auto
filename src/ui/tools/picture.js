@@ -2,7 +2,7 @@
 import { COLOR_KEYS, defaultChroma, defaultColor, defaultMask } from '../../core/project/defaults.js';
 import { clearKeys, keyAt, keyTimes, patchItem, setKeyEasing, setTransform, spanOf, toggleKey, transformNow } from '../../core/timeline/layer-tools.js';
 import { el, icon } from '../dom.js';
-import { button, check, choices, colorField, percent, row, select, signed, slider } from '../fields.js';
+import { button, check, choices, colorField, hint, percent, row, select, signed, slider } from '../fields.js';
 import { warnings } from '../report.js';
 import { openColorPick } from './frame-picker.js';
 
@@ -53,7 +53,7 @@ export function chromaPanel(context, item) {
     return [
       row(button('Nền xanh lá', () => put(defaultChroma()), { className: 'primary' }), button('Nền xanh dương', () => put({ ...defaultChroma(), color: '#0047FF' })),
         button('Chấm màu trên hình', pick)),
-      el('p', { textContent: 'Đặt clip nền xanh làm lớp phủ thì phần nền bị xóa sẽ lộ video bên dưới.' }),
+      hint('Đặt clip nền xanh làm lớp phủ thì phần nền bị xóa sẽ lộ video bên dưới.'),
     ];
   }
   return [
@@ -107,7 +107,7 @@ export function transformPanel({ store, player }, item) {
     row(
       button('Về giữa khung', () => store.edit((project) => setTransform(project, item.id, player.time, { 'position.x': 0.5, 'position.y': 0.5, rotation: 0 }), warnings)),
       times.length > 0 && button('Xóa hết keyframe', () => store.edit((project) => clearKeys(project, item.id, player.time), warnings), { className: 'danger' })),
-    el('p', { textContent: times.length ? 'Đưa đầu phát tới chỗ khác rồi đổi giá trị, app tự ghi keyframe mới ở đó.' : 'Thêm một keyframe, đưa đầu phát tới chỗ khác rồi đổi giá trị để tạo chuyển động.' }),
+    hint(times.length ? 'Đưa đầu phát tới chỗ khác rồi đổi giá trị, app tự ghi keyframe mới ở đó.' : 'Thêm một keyframe, đưa đầu phát tới chỗ khác rồi đổi giá trị để tạo chuyển động.'),
   ];
 }
 

@@ -1,4 +1,4 @@
-// Ngăn kéo nửa dưới màn hình cho Templates và Hiệu ứng. Khi mở, Preview và Timeline co lại phía trên chứ không bị che.
+// Ngăn kéo nửa dưới màn hình cho Templates và Hiệu ứng. Trên điện thoại nó thay chỗ timeline, Preview vẫn nằm trọn phía trên.
 import { $, el, icon, toast } from './dom.js';
 import { effectsDrawer } from './drawers/effects.js';
 import { templatesDrawer } from './drawers/templates.js';
@@ -7,8 +7,8 @@ const KINDS = { effects: effectsDrawer, templates: templatesDrawer };
 const LOW = 0.34;
 const HIGH = 0.62;
 const DEFAULT = 0.45;
-// Chỗ tối thiểu giữ cho thanh phát và Preview, tính bằng điểm ảnh.
-const KEEP_PX = 170;
+// Chỗ tối thiểu giữ cho thanh trên, Preview và hàng phát, tính bằng điểm ảnh.
+const KEEP_PX = 250;
 
 export class Drawer {
   constructor(context) {
@@ -20,6 +20,9 @@ export class Drawer {
     this.shown = null;
     this.handle = el('div', { className: 'drawer-handle', role: 'separator', tabIndex: 0, ariaLabel: 'Kéo để đổi chiều cao ngăn' });
     this.title = el('h2');
+    this.query = '';
+    this.search = el('input', { id: 'drawer-search', type: 'search', autocomplete: 'off', ariaLabel: 'Tìm hiệu ứng', placeholder: 'Tìm hiệu ứng', oninput: () => { this.query = this.search.value; this.render(); } });
+    this.finder = el('label', { className: 'finder' }, icon('search'), this.search);
     this.tabs = el('div', { className: 'drawer-tabs', role: 'tablist', ariaLabel: 'Phân loại' });
     this.strip = el('div', { className: 'quick' });
     this.body = el('div', { className: 'drawer-body' });
@@ -27,7 +30,7 @@ export class Drawer {
     this.root.append(this.handle,
       el('div', { className: 'drawer-head' },
         el('button', { type: 'button', id: 'drawer-cancel', className: 'icon', ariaLabel: 'Đóng, bỏ thay đổi vừa làm trong ngăn', onclick: () => this.cancel() }, icon('close')),
-        this.title,
+        this.title, this.finder,
         el('button', { type: 'button', id: 'drawer-done', className: 'icon gold', ariaLabel: 'Hoàn tất', onclick: () => this.close() }, icon('check'))),
       this.tabs, this.strip, this.body);
     this.handle.onpointerdown = (e) => this.drag(e);
@@ -59,8 +62,7 @@ export class Drawer {
 
   resize(share) {
     this.height = Math.min(HIGH, Math.max(LOW, share));
-    // Timeline nhiều track thì ngăn thấp bớt, để phần trên không bị đẩy khỏi màn hình.
-    const room = ($('app').offsetHeight - $('timeline').offsetHeight - KEEP_PX) / window.innerHeight;
+    const room = ($('app').offsetHeight - KEEP_PX) / window.innerHeight;
     $('app').style.setProperty('--drawer', `${Math.round(Math.max(0.25, Math.min(this.height, room)) * 100)}dvh`);
   }
 
@@ -90,18 +92,26 @@ export class Drawer {
     this.root.hidden = !kind;
     if (!kind) {
       this.shown = null;
+      this.query = this.search.value = '';
       return;
     }
     this.resize(this.height);
-    const { title, pages, page, content, strip } = KINDS[kind](this.context, this.pages[kind], (next) => { this.pages[kind] = next; this.render(); });
+    const go = (next) => {
+      this.pages[kind] = next;
+      this.query = this.search.value = '';
+      this.render();
+    };
+    const { title, pages, page, content, strip, search } = KINDS[kind](this.context, this.pages[kind], go, this.query);
     this.pages[kind] = page;
     this.title.textContent = title;
-    const key = `${kind}/${page}`;
+    this.title.hidden = Boolean(search);
+    this.finder.hidden = !search;
+    const key = `${kind}/${page}/${this.query}`;
     const top = this.shown === key ? this.body.scrollTop : 0;
     const left = this.tabs.scrollLeft;
     this.tabs.replaceChildren(...pages.map(([id, name]) => {
-      const tab = el('button', { type: 'button', role: 'tab', id: `page-${id}`, textContent: name, onclick: () => { this.pages[kind] = id; this.render(); } });
-      tab.setAttribute('aria-selected', id === page);
+      const tab = el('button', { type: 'button', role: 'tab', id: `page-${id}`, textContent: name, onclick: () => go(id) });
+      tab.setAttribute('aria-selected', id === page && !this.query);
       return tab;
     }));
     this.tabs.scrollLeft = left;

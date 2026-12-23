@@ -6,7 +6,7 @@ import { totalDuration } from '../../core/timeline/time.js';
 import { myTemplates, removeTemplate } from '../../storage/device.js';
 import { ask } from '../confirm.js';
 import { el, formatLength, icon } from '../dom.js';
-import { button, row } from '../fields.js';
+import { button, hint, row } from '../fields.js';
 import { exportTemplate, importButton, openSaveTemplate } from '../my-templates.js';
 
 export const minePacks = () => myTemplates().map((record) => ({ ...packOf(record.template), record }));
@@ -26,8 +26,7 @@ function packCard(pack, currentId, onPick, extra = null) {
 export function packGrid(styles, currentId, onPick, styleId = null) {
   const packs = packsOf(styles);
   return el('div', { className: 'packs' }, styles.filter((s) => !styleId || s.id === styleId).map((style) => el('section', {},
-    el('h3', {}, el('small', { textContent: style.group }), `${style.name} · ${style.sub}`),
-    el('p', { textContent: style.note }),
+    el('h3', {}, el('small', { textContent: style.group }), `${style.name} · ${style.sub}`, hint(style.note)),
     el('div', { className: 'cards three' }, packs.filter((x) => x.styleId === style.id).map((pack) => packCard(pack, currentId, onPick))))));
 }
 
@@ -62,15 +61,20 @@ function switcher({ store, player }) {
 
 // Tình trạng bản dựng: đã sửa mấy chỗ, còn bao nhiêu phần phải render.
 function buildStatus(context, current) {
-  const { store, showExport } = context;
+  const { store, showAuto, showExport } = context;
   const p = store.project;
-  if (!p.template) return [];
+  const start = button('1-Tap Auto', () => showAuto(), { id: 'auto-open', className: 'primary' });
+  if (!p.template) return [row(start)];
   const edits = overrideCount(p);
   const parts = p.segments.length + p.transitions.length;
   const dirty = dirtyParts(p);
+  const state = !dirty ? 'Đã render xong' : dirty === parts ? 'Chưa render' : `Cần render ${dirty}/${parts}`;
   return [
-    el('p', { className: 'build-note', textContent: `${edits ? `Bạn đã sửa ${edits} chỗ, gói gốc không bị ghi đè. ` : ''}${dirty ? `Dựng lại sẽ render ${dirty}/${parts} phần, phần còn lại dùng lại.` : 'Mọi phần đã render xong.'}` }),
-    edits > 0 && current && row(button('Bỏ hết phần sửa, về đúng gói', () => switcher(context)(current, { reset: true }))),
+    el('div', { className: 'build' }, start,
+      button('Dựng lại', () => showExport({ start: true }), { id: 'rebuild' }),
+      edits > 0 && current && button('Về gói gốc', () => switcher(context)(current, { reset: true }), { id: 'pack-reset' }),
+      el('span', { className: 'build-note', textContent: `${edits ? `Đã sửa ${edits} chỗ · ` : ''}${state}` }),
+      hint('Gói gốc không bao giờ bị ghi đè. "Dựng lại" chỉ render những phần đã đổi kể từ lần xuất trước, phần còn lại dùng lại. "Về gói gốc" bỏ mọi chỗ bạn đã sửa.')),
   ];
 }
 
@@ -86,23 +90,10 @@ export function templatesDrawer(context, wanted, go) {
   return {
     title: 'Templates', pages, page,
     content: () => [
-      row(button('1-Tap Auto: chọn video và nhạc', () => showAuto(), { className: 'primary' })),
       ...buildStatus(context, current),
       ...(page === 'mine'
         ? [row(button('Lưu dự án hiện tại', () => openSaveTemplate(context, refresh), { id: 'mine-save' }), importButton(context, refresh)), mineGrid(context, current?.id, onPick, refresh)]
         : [packGrid(templates, current?.id, onPick, page === 'all' ? null : page)]),
     ],
   };
-}
-
-export function autoPanel(context) {
-  const { store, templates, showAuto, showExport, openDrawer } = context;
-  const p = store.project;
-  const current = allPacks(templates).find((x) => x.id === p.template?.packId);
-  return el('div', { id: 'auto-bar' },
-    row(
-      button('1-Tap Auto', () => showAuto(), { id: 'auto-open', className: 'primary' }),
-      button(`${current ? current.shortName ?? current.name : 'Templates'} ▾`, () => openDrawer('templates'), { id: 'packs-open' }),
-      p.template && button('Dựng lại', () => showExport({ start: true }), { id: 'rebuild' })),
-    ...buildStatus(context, current));
 }

@@ -10,8 +10,7 @@ import { aspectOf, ASPECTS } from '../../core/project/defaults.js';
 import { duration, mediaOf } from '../../core/timeline/time.js';
 import { TRANSITION_NAMES } from '../../render/transitions.js';
 import { el, formatLength, formatOffset, toast } from '../dom.js';
-import { button, check, choices, colorField, fact, percent, row, slider, toolStrip } from '../fields.js';
-import { autoPanel } from '../drawers/templates.js';
+import { button, check, choices, colorField, fact, hint, percent, row, slider } from '../fields.js';
 import { describe } from '../report.js';
 import { openCrop } from '../tools/frame-picker.js';
 import { transformPanel, turnButtons } from '../tools/picture.js';
@@ -78,15 +77,23 @@ function framePanel(context, seg) {
   ];
 }
 
-export function aspectPanel({ store }) {
-  const { settings } = store.project;
-  const { type, color } = settings.background;
+function aspectPanel({ store }) {
+  return [choices('Tỉ lệ khung', Object.keys(ASPECTS).map((key) => [key, key]), aspectOf(store.project.settings), (key) => store.edit((p) => setAspect(p, key), () => `Khung ${key}. Mọi đoạn cần render lại.`))];
+}
+
+function backgroundPanel({ store }) {
+  const { type, color } = store.project.settings.background;
   return [
-    choices('Tỉ lệ khung', Object.keys(ASPECTS).map((key) => [key, key]), aspectOf(settings), (key) => store.edit((p) => setAspect(p, key), () => `Khung ${key}. Mọi đoạn cần render lại.`)),
     choices('Nền sau hình', [['blur', 'Nền mờ'], ['color', 'Nền màu']], type, (value) => store.edit((p) => setBackground(p, { type: value }), describe)),
     type === 'color' && row(colorField(store, 'bg-color', 'Màu nền', color, (p, v) => setBackground(p, { color: v }))),
-    el('p', { textContent: 'Nền chỉ lộ ra khi hình không phủ kín khung.' }),
+    hint('Nền chỉ lộ ra khi hình không phủ kín khung.'),
   ];
+}
+
+// Khung của cả dự án, không gắn với đoạn nào.
+export function frameTab(context) {
+  const panel = { aspect: aspectPanel, background: backgroundPanel }[context.store.tool];
+  return { tools: [{ id: 'aspect', icon: 'ratio', name: 'Tỉ lệ khung' }, { id: 'background', icon: 'blend', name: 'Nền' }], panel: panel?.(context) ?? null };
 }
 
 function syncPanel({ store }, seg, index) {
@@ -109,18 +116,13 @@ function syncPanel({ store }, seg, index) {
   ];
 }
 
+// Mỗi tab trả về dải công cụ, và bảng của công cụ đang mở (hoặc null).
 export function editTab(context) {
   const { store, player, showAdd, remove } = context;
   const p = store.project;
   const seg = store.selected;
-  const head = p.mode === 'auto' && autoPanel(context);
   if (!seg) {
-    return [
-      el('h2', { textContent: 'Dự án trống' }),
-      el('p', { textContent: 'Thêm video hoặc ảnh rồi tự dựng. App không cắt, không ép nhịp và không áp mẫu.' }),
-      row(button('Thêm video, ảnh', () => showAdd('video'), { className: 'primary' })),
-      el('h3', { textContent: 'Tỉ lệ khung' }), ...aspectPanel(context),
-    ];
+    return { tools: [{ id: 'first', icon: 'plus', name: 'Thêm video, ảnh', run: () => showAdd('video') }], panel: null };
   }
   const index = p.segments.indexOf(seg);
   const pro = p.settings.uiMode === 'pro';
@@ -131,34 +133,29 @@ export function editTab(context) {
   const run = (action, text = describe) => () => { player.pause(); store.edit(action, text); };
   const tools = [
     { id: 'split', icon: 'split', name: 'Tách', run: run((q) => splitSegment(q, player.time)) },
-    { id: 'length', icon: 'length', name: 'Độ dài' },
     { id: 'speed', icon: 'speed', name: 'Tốc độ', disabled: !isVideo },
-    { id: 'frame', icon: 'crop', name: 'Cắt, xoay' },
-    { id: 'transform', icon: 'key', name: 'Vị trí, keyframe' },
-    { id: 'transition', icon: 'cut', name: 'Chuyển cảnh' },
     { id: 'sound', icon: 'volume', name: 'Âm lượng' },
+    { id: 'transition', icon: 'cut', name: 'Chuyển cảnh' },
+    { id: 'vfx', icon: 'vfx', name: 'Hiệu ứng', run: () => context.openDrawer('effects') },
+    { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, run: () => remove(seg.id) },
+    { id: 'transform', icon: 'key', name: 'Vị trí, keyframe' },
+    { id: 'frame', icon: 'crop', name: 'Cắt, xoay' },
+    { id: 'length', icon: 'length', name: 'Độ dài' },
+    !manual && { id: 'swap', icon: 'swap', name: 'Đổi chỗ', disabled: p.segments.length < 2, run: () => store.set({ swapFrom: seg.id }) },
+    manual && { id: 'back', icon: 'left', name: 'Dời trước', disabled: !index, run: run((q) => moveSegment(q, seg.id, index - 1)) },
+    manual && { id: 'forward', icon: 'right', name: 'Dời sau', disabled: index === p.segments.length - 1, run: run((q) => moveSegment(q, seg.id, index + 1)) },
     { id: 'duplicate', icon: 'copy', name: 'Nhân đôi', run: run((q) => duplicateSegment(q, seg.id)) },
     { id: 'freeze', icon: 'freeze', name: 'Đứng hình', disabled: !isVideo, run: run((q) => freezeFrame(q, seg.id, player.time), () => 'Đã chèn 2 giây đứng hình tại đầu phát.') },
     { id: 'extract', icon: 'detach', name: 'Tách tiếng', disabled: !isVideo || !media.hasAudio || seg.source.muted, run: run((q) => extractAudio(q, seg.id), () => 'Tiếng đã thành một thanh âm thanh riêng.') },
     { id: 'toLayer', icon: 'down', name: 'Xuống lớp phủ', disabled: p.segments.length < 2 || seg.source.freeze, run: run((q) => segmentToOverlay(q, seg.id), () => `Đã chuyển ${seg.name} xuống lớp phủ.`) },
     { id: 'toLayerCopy', icon: 'layer', name: 'Nhân xuống lớp phủ', disabled: seg.source.freeze, run: run((q) => segmentToOverlay(q, seg.id, { copy: true }), () => `Đã nhân ${seg.name} xuống lớp phủ.`) },
-    manual && { id: 'back', icon: 'left', name: 'Dời trước', disabled: !index, run: run((q) => moveSegment(q, seg.id, index - 1)) },
-    manual && { id: 'forward', icon: 'right', name: 'Dời sau', disabled: index === p.segments.length - 1, run: run((q) => moveSegment(q, seg.id, index + 1)) },
-    !manual && { id: 'swap', icon: 'swap', name: 'Đổi chỗ', disabled: p.segments.length < 2, run: () => store.set({ swapFrom: seg.id }) },
-    { id: 'aspect', icon: 'ratio', name: 'Tỉ lệ khung' },
     pro && { id: 'sync', icon: 'info', name: 'Nhịp, thông tin' },
-    { id: 'delete', icon: 'trash', name: 'Xóa', danger: true, disabled: !manual && p.segments.length < 2, run: () => remove(seg.id) },
   ];
   const panels = {
     length: () => lengthPanel(context, seg, index), speed: () => speedPanel(context, seg), frame: () => framePanel(context, seg),
     transform: () => transformPanel(context, seg), transition: () => transitionPanel(context, seg, index), sound: () => soundPanel(context, seg),
-    aspect: () => aspectPanel(context), sync: () => syncPanel(context, seg, index),
+    sync: () => syncPanel(context, seg, index),
   };
   const tool = store.tool === 'speed' && !isVideo ? 'length' : store.tool;
-  return [
-    head,
-    el('h2', { textContent: off ? `${seg.name} lệch ${formatOffset(seg.syncOffsetSec)}` : `${seg.name}, ${formatLength(duration(seg))}`, className: off ? 'warn' : '' }),
-    toolStrip(store, tools),
-    ...(panels[tool]?.() ?? lengthPanel(context, seg, index)),
-  ];
+  return { tools, panel: panels[tool]?.() ?? null };
 }

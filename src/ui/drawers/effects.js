@@ -16,6 +16,8 @@ const LINKS = { chroma: { name: 'Tách Nền Xanh', page: 'chroma', cats: ['hot'
 // Hiệu ứng vừa chạm, để thanh cường độ nhanh biết đang chỉnh cái nào.
 let recent = null;
 
+const plain = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
+
 function card({ id, name, fresh, thumb, on, link, onPick, onStar, starred }) {
   const main = el('button', { type: 'button', className: 'card-main', ariaLabel: name, onclick: onPick },
     el('span', { className: 'frame' },
@@ -29,7 +31,7 @@ function card({ id, name, fresh, thumb, on, link, onPick, onStar, starred }) {
   return el('div', { className: 'card', id: `card-${id}` }, main, star);
 }
 
-export function effectsDrawer(context, wanted, go) {
+export function effectsDrawer(context, wanted, go, query = '') {
   const { store, player } = context;
   const p = store.project;
   const layer = store.item?.kind === 'overlays' ? store.item.item : null;
@@ -52,15 +54,26 @@ export function effectsDrawer(context, wanted, go) {
     if (done && !current) player.preview(seg.timeRange);
   };
 
+  const noneCard = () => {
+    const node = el('button', { type: 'button', className: 'card-main', onclick: () => {
+      if (own.length) store.edit((project) => own.reduce((result, e) => removeEffect(result.project, e.id), { project }), () => `Đã bỏ mọi hiệu ứng của ${seg.name}.`);
+    } }, el('span', { className: 'frame nothing' }, icon('none')), el('span', { textContent: 'Không có' }));
+    node.setAttribute('aria-pressed', !own.length);
+    return el('div', { className: 'card', id: 'card-none' }, node);
+  };
+
   const grid = () => {
-    const wants = (id, cats) => (page === 'fav' ? stars.has(id) : cats.includes(page));
-    const cards = Object.entries(EFFECTS).filter(([type, spec]) => wants(type, spec.cats)).map(([type, spec]) => card({
+    const words = plain(query.trim());
+    const wants = (id, cats, name) => (words ? plain(name).includes(words) : page === 'fav' ? stars.has(id) : cats.includes(page));
+    const cards = Object.entries(EFFECTS).filter(([type, spec]) => wants(type, spec.cats, spec.name)).map(([type, spec]) => card({
       id: type, name: spec.name, fresh: spec.fresh, thumb: `fx-${type}`, on: own.some((e) => e.type === type), starred: stars.has(type),
       onPick: () => pick(type), onStar: () => { toggleFavourite(type); go(page); },
     }));
     for (const [id, { name, page: to, cats }] of Object.entries(LINKS)) {
-      if (wants(id, cats)) cards.push(card({ id, name, thumb: `fx-${id}`, link: true, starred: stars.has(id), onPick: () => go(to), onStar: () => { toggleFavourite(id); go(page); } }));
+      if (wants(id, cats, name)) cards.push(card({ id, name, thumb: `fx-${id}`, link: true, starred: stars.has(id), onPick: () => go(to), onStar: () => { toggleFavourite(id); go(page); } }));
     }
+    if (!cards.length && words) return [el('p', { textContent: `Không có hiệu ứng nào tên "${query.trim()}".` })];
+    if (cards.length && !words && page !== 'fav') cards.unshift(noneCard());
     return [
       cards.length ? el('div', { className: 'cards' }, cards) : el('p', { textContent: 'Chưa có hiệu ứng yêu thích. Chạm ngôi sao trên thẻ để ghim vào đây.' }),
     ];
@@ -84,8 +97,9 @@ export function effectsDrawer(context, wanted, go) {
 
   const content = {
     custom, color: () => colorPanel(context, target), lut: () => lutFields(store, seg), chroma: () => chromaPanel(context, target), mask: () => maskPanel(context, target),
-  }[page] ?? grid;
+  }[query.trim() ? 'grid' : page] ?? grid;
   return {
+    search: !layer,
     strip: content === grid ? quick() : null,
     title: `Hiệu ứng: ${layer ? mediaOf(p, layer.mediaId).name : seg.name}`, pages, page,
     content: () => [

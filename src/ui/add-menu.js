@@ -12,7 +12,7 @@ const GROUPS = { video: 'Track video', overlay: 'Lớp phủ', text: 'Chữ', au
 // Track mà người dùng đang làm việc: mục đang chọn, rồi tới tab đang mở.
 export function trackInFocus(store) {
   const kind = store.item?.kind;
-  if (kind === 'textAnimations') return 'text';
+  if (kind === 'textAnimations' || (!kind && store.tab === 'text')) return 'text';
   if (kind === 'overlays') return 'overlay';
   if (kind === 'audioClips' || store.tab === 'audio') return 'audio';
   return store.tab === 'layer' ? 'overlay' : 'video';
@@ -58,7 +58,7 @@ export function openAdd({ store, player }, focus = trackInFocus(store)) {
       type: 'button', className: 'entry', id: 'add-text',
       onclick: () => {
         done();
-        if (store.edit((project) => addText(project, at), () => 'Đã thêm chữ. Kéo trên Preview để đặt chỗ.')) store.set({ tab: 'layer', tool: 'content' });
+        if (store.edit((project) => addText(project, at), () => 'Đã thêm chữ. Kéo trên Preview để đặt chỗ.')) store.set({ tab: 'text', tool: 'content' });
       },
     }, entry('text', 'Chữ', 'Thêm một lớp chữ tại đầu phát'))],
     audio: !empty && [
