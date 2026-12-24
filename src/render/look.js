@@ -1,5 +1,6 @@
 // Gom hiệu ứng và LUT đang tác động lên một segment tại thời điểm `t`.
 import { defaultParams, EFFECTS } from './effect-spec.js';
+import { isPreset } from './effects-adapter.js';
 
 const FLOOR = 0.3;
 // Hạt và nhiễu đổi 30 lần mỗi giây ở mọi tốc độ khung hình xuất ra.
@@ -31,7 +32,7 @@ export function lookAt(p, seg, t) {
   const local = t - seg.timeRange.startSec;
   const effects = {};
   for (const e of p.effects) {
-    if (e.segmentId !== null && e.segmentId !== seg.id) continue;
+    if (isPreset(e.type) || (e.segmentId !== null && e.segmentId !== seg.id)) continue;
     const at = e.segmentId === null ? t : local;
     if (at < e.timeRange.startSec || at >= e.timeRange.endSec) continue;
     const params = { ...defaultParams(e.type), ...e.params };

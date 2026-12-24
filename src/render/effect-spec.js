@@ -1,7 +1,24 @@
+import { EFFECT_LIBRARY, NORMAL_INTENSITY } from './effects_library.js';
+
 // Danh mục hiệu ứng: tên, nhóm, thanh trượt và giá trị mặc định. Mọi tham số chạy từ 0 đến 1.
 // `beat`: khi thêm mới thì nháy theo beat ngay. `floor`: phần còn lại giữa hai beat.
 // `pulse`: không theo beat thì tự nảy đều theo thanh tốc độ. `pack`: gói phải tải về máy trước khi dùng (xem pack-catalog.js).
 // `fresh`: mới có ở bản này. Nhóm "hot" là danh sách chọn sẵn, không phải số liệu người dùng.
+// `needs`: vẽ được ngay nhưng cần mô hình nhận ra người của gói đó để bám đúng cơ thể.
+const PACED = new Set(['drift', 'star_flare', 'perlin_noise', 'fog', 'body_outline', 'clone_trail', 'heat_glow']);
+
+// Các preset gắn được lên một đoạn. Chuyển cảnh nằm trong TRANSITION_NAMES, kiểu chữ nằm trong TEXT_PHASES.
+const presetEntries = () => Object.entries(EFFECT_LIBRARY).filter(([, { trigger }]) => trigger !== 'cut' && trigger !== 'text').map(([id, preset]) => {
+  const hits = preset.trigger === 'beat' || preset.trigger === 'lead';
+  return [id, {
+    fresh: true, name: preset.name, cats: ['preset'], ...(hits && { beat: true }), ...(preset.requiresBodyMask && { needs: 'body' }),
+    params: {
+      intensity: ['Cường độ', NORMAL_INTENSITY],
+      ...(hits ? { speed: ['Nhịp khi không có beat', 0.2] } : preset.layers.some(({ type }) => PACED.has(type)) && { speed: ['Tốc độ', 0.5] }),
+    },
+  }];
+});
+
 export const EFFECTS = {
   windRush: { name: 'Xé Gió Beat', cats: ['hot', 'beat'], beat: true, floor: 0.12, params: { intensity: ['Độ xé gió', 0.6], lines: ['Vệt gió', 0.6] } },
   flash: { name: 'Nháy Flash', cats: ['hot', 'beat'], beat: true, pulse: true, floor: 0, params: { intensity: ['Độ chớp', 0.5], speed: ['Nhịp khi không có beat', 0.5] } },
@@ -56,10 +73,11 @@ export const EFFECTS = {
   bodySpot: { fresh: true, pack: 'body', name: 'Đèn Rọi', cats: ['body'], params: { intensity: ['Tối hậu cảnh', 0.8], beam: ['Chùm sáng', 0.6] } },
   skinSmooth: { fresh: true, pack: 'body', name: 'Mịn Da', cats: ['body'], params: { intensity: ['Độ mịn', 0.6], reach: ['Bán kính', 0.4] } },
   skinBright: { fresh: true, pack: 'body', name: 'Sáng Da', cats: ['body'], params: { intensity: ['Độ sáng', 0.5], blush: ['Hồng', 0.3] } },
+  ...Object.fromEntries(presetEntries()),
 };
 
 export const EFFECT_GROUPS = [
-  ['fav', 'Yêu thích'], ['hot', 'Đang thịnh hành'], ['beat', 'Bắt Beat'], ['glitch', 'Glitch/RGB'], ['film', 'Điện ảnh'], ['motion', 'Rung & Zoom'], ['retro', 'Retro'],
+  ['fav', 'Yêu thích'], ['hot', 'Đang thịnh hành'], ['preset', '30 preset'], ['beat', 'Bắt Beat'], ['glitch', 'Glitch/RGB'], ['film', 'Điện ảnh'], ['motion', 'Rung & Zoom'], ['retro', 'Retro'],
   ['nature', 'Thiên nhiên'], ['multi', 'Nhân bản'], ['body', 'Cơ thể'], ['photo', 'Hình ảnh'], ['overlay', 'Lớp phủ'], ['ancient', 'Cổ trang'],
 ];
 
@@ -74,10 +92,11 @@ export const defaultParams = (type) =>
 
 // Gói có mô hình nhận ra người, cần cho cả hiệu ứng cơ thể lẫn tách người khỏi nền.
 export const PERSON_PACK = 'body';
+export const packOf = (type) => EFFECTS[type].pack ?? EFFECTS[type].needs;
 
 // Gói tải thêm mà dự án đang dùng, tính cả hiệu ứng và tách nền của mọi đoạn, mọi lớp phủ.
 export function packsUsed({ effects, segments, overlays }) {
-  const ids = new Set(effects.map((e) => EFFECTS[e.type].pack).filter(Boolean));
+  const ids = new Set(effects.map((e) => packOf(e.type)).filter(Boolean));
   if ([...segments, ...overlays].some((x) => x.picture.person)) ids.add(PERSON_PACK);
   return ids;
 }

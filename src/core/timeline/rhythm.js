@@ -5,7 +5,7 @@ import { sourceOffset } from './speed.js';
 import { mediaOf, round } from './time.js';
 
 // Hiệu ứng ánh sáng chạy liên tục: theo beat thì chỉ phồng lên nhẹ, không tắt giữa hai nhịp.
-const SWELL = new Set(['glow', 'flare', 'lightLeak', 'lightTrails', 'rays', 'stars', 'sparks', 'bokeh']);
+const SWELL = new Set(['glow', 'flare', 'lightLeak', 'lightTrails', 'rays', 'stars', 'sparks', 'bokeh', 'light_leak', 'soft_glow', 'sparkle_blink', 'ember_sparks', 'neon_body_outline', 'motion_clone_trail']);
 const SWELL_FLOOR = 0.62;
 // Kiểu lặp có điểm nhấn thì tự theo beat. Kiểu trôi đều thì người dùng tự bật.
 const ACCENTED = new Set(['pulse', 'shake', 'swing', 'blink']);

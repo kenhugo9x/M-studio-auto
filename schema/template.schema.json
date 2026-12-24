@@ -220,7 +220,13 @@
                       "shrink",
                       "strips",
                       "diamond",
-                      "lineWipe"
+                      "lineWipe",
+                      "whip_pan",
+                      "zoom_through",
+                      "white_flash",
+                      "film_roll",
+                      "mirror_slide",
+                      "slash_wipe"
                     ]
                   },
                   "durationSec": {
@@ -302,7 +308,30 @@
                     "bodyClones",
                     "bodySpot",
                     "skinSmooth",
-                    "skinBright"
+                    "skinBright",
+                    "zoom_pop",
+                    "impact_shake",
+                    "velocity_curve",
+                    "pull_in_hole",
+                    "bass_flash",
+                    "light_leak",
+                    "soft_glow",
+                    "vintage_film",
+                    "chromatic_glow",
+                    "sparkle_blink",
+                    "cinematic_fog",
+                    "rgb_split_glitch",
+                    "digital_glitch",
+                    "rec_camera",
+                    "handheld_shake",
+                    "ember_sparks",
+                    "impact_flash_arc",
+                    "shockwave_ring",
+                    "lightning_arc",
+                    "subject_color_pop",
+                    "mirror_body_split",
+                    "neon_body_outline",
+                    "motion_clone_trail"
                   ]
                 },
                 "params": {

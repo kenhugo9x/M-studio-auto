@@ -14,7 +14,7 @@ export const LOOP_SEC = { pulse: 0.8, float: 2.4, shake: 0.5, swing: 1.6, spin: 
 // Mỗi vòng lặp dài mấy nhịp khi bám beat.
 const LOOP_BEATS = { pulse: 1, float: 4, shake: 1, swing: 2, spin: 4, blink: 1, drift: 8, breathe: 4 };
 // Các kiểu chỉ có ở chữ, compositor tự vẽ.
-export const TEXT_PHASES = { fade: 'Hiện dần', slideUp: 'Trượt lên', pop: 'Bật ra', bounce: 'Nảy', typewriter: 'Gõ chữ', scatter: 'Vỡ bay' };
+export const TEXT_PHASES = { fade: 'Hiện dần', slideUp: 'Trượt lên', pop: 'Bật ra', bounce: 'Nảy', typewriter: 'Gõ chữ', scatter: 'Vỡ bay', text_pop_typewriter: 'Bật nảy, gõ phím' };
 
 export const noLoop = () => ({ preset: 'none', periodSec: 1 });
 export const noMotion = () => ({ enter: { preset: 'none', durationSec: 0 }, exit: { preset: 'none', durationSec: 0 }, loop: noLoop() });

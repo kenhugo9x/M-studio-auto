@@ -24,6 +24,7 @@ export function effectsTab(context) {
   return {
     tools: [
       { id: 'fxVideo', icon: 'star', name: 'Hiệu ứng video', run: open('hot') },
+      { id: 'fxPreset', icon: 'vfx', name: '30 preset', run: open('preset') },
       { id: 'fxBody', icon: 'person', name: 'Hiệu ứng cơ thể', run: open('body') },
       { id: 'fxPhoto', icon: 'image', name: 'Hiệu ứng hình ảnh', run: open('photo') },
       ...(context.store.project.reel ? [{ id: 'fxRange', icon: 'length', name: 'Sửa theo khoảng', run: () => context.openDrawer('templates', 'range') }] : []),

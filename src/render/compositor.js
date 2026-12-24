@@ -6,6 +6,8 @@ import { exitAt, isStill, loopAt, motionAt, moved, phaseAt, TEXT_PHASES } from '
 import { fullCrop } from '../core/project/defaults.js';
 import { pace } from '../core/timeline/source.js';
 import { sourceOffset } from '../core/timeline/speed.js';
+import { isCutPreset, PresetAdapter, presetsAt } from './effects-adapter.js';
+import { textPopAt } from './effects_library.js';
 import { lookAt, noiseFrame } from './look.js';
 import { isPanel, TemplateRender } from './template-render.js';
 import { mix } from './transitions.js';
@@ -80,6 +82,7 @@ export class Compositor {
     // Khung bao của từng mục ở lần vẽ gần nhất, để giao diện biết ngón tay đang chạm vào gì.
     this.bounds = new Map();
     this.template = new TemplateRender(this);
+    this.presets = new PresetAdapter();
   }
 
   // `mark` là ảnh logo tối giản; bỏ trống thì khung hình không có watermark.
@@ -98,8 +101,9 @@ export class Compositor {
       const [a, b] = this.buffers;
       this.drawSide(a, p, scene.from, t);
       this.drawSide(b, p, scene.to, t);
-      const k = ease(easingOf(p, scene.transition.easingId), scene.k);
       const { type } = scene.transition;
+      // Preset của thư viện mang đường chuyển động riêng.
+      const k = isCutPreset(type) ? scene.k : ease(easingOf(p, scene.transition.easingId), scene.k);
       // Mở đầu và kết thúc dự án chỉ có một phía nên hòa thẳng với nền đen.
       mix(ctx, a, b, type === 'fade' && !(scene.from && scene.to) ? 'dissolve' : type, k, w, h);
     }
@@ -130,6 +134,13 @@ export class Compositor {
   }
 
   drawTreated(ctx, p, seg, frame, t) {
+    // Preset của EFFECT_LIBRARY áp sau hiệu ứng WebGL và LUT, trước chữ và lớp phủ. Không gắn preset thì đường vẽ cũ giữ nguyên.
+    const presets = this.effects ? presetsAt(p, seg, t) : [];
+    if (presets.length) this.presets.run(ctx, presets, (pen) => this.drawLooked(pen, p, seg, frame, t), (image) => this.effects.personMask(image, `preset:${seg.id}`));
+    else this.drawLooked(ctx, p, seg, frame, t);
+  }
+
+  drawLooked(ctx, p, seg, frame, t) {
     const local = t - seg.timeRange.startSec;
     let tf = transformAt(p, seg, local);
     if (!isStill(seg.motion)) {
@@ -244,6 +255,7 @@ export class Compositor {
     let { scale } = tf;
     let letters = Infinity;
     let burst = 0;
+    let typed = null;
     for (const [phase, elapsed] of [[layer.enter, since], [layer.exit, left]]) {
       if (phase.preset === 'none' || elapsed >= phase.durationSec) continue;
       if (!TEXT_PHASES[phase.preset]) {
@@ -251,6 +263,13 @@ export class Compositor {
         tf = moved(tf, m, LAYER_REACH);
         alpha *= m.opacity;
         scale *= m.scale;
+        continue;
+      }
+      if (phase.preset === 'text_pop_typewriter') {
+        typed = textPopAt(elapsed / phase.durationSec);
+        alpha *= typed.opacity;
+        scale *= typed.scale;
+        letters = Math.ceil(typed.typed * layer.text.length);
         continue;
       }
       const k = ease(easingOf(p, phase.easingId), elapsed / phase.durationSec);
@@ -320,6 +339,13 @@ export class Compositor {
         }
       });
     };
+    if (typed && shadow.opacity === 0) {
+      ctx.save();
+      const reach = (Math.min(w, h) / 720) * scale;
+      Object.assign(ctx, { shadowColor: `rgba(0, 0, 0, ${typed.shadow.alpha})`, shadowBlur: typed.shadow.blur * reach, shadowOffsetY: typed.shadow.y * reach });
+      write();
+      ctx.restore();
+    }
     if (shadow.opacity > 0) {
       // Bóng vẽ ở lượt riêng để không đổ lên chữ bên cạnh. Canvas không phóng bóng theo tỉ lệ nên phải tự nhân.
       ctx.save();

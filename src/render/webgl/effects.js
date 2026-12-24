@@ -621,12 +621,32 @@ export class Effects {
     }
   }
 
-  findPerson(image, key) {
+  // Mặt nạ người dạng canvas có kênh alpha, dùng cho các preset vẽ bằng Canvas2D. Chưa có mô hình thì trả về null.
+  personMask(image, key) {
+    if (!this.person) return null;
+    const data = this.maskOf(image, key);
+    this.stencil ??= new OffscreenCanvas(SIDE, SIDE);
+    const pen = this.stencil.getContext('2d');
+    const pixels = pen.createImageData(SIDE, SIDE);
+    for (let i = 0; i < data.length; i += 1) {
+      const v = Math.min(1, Math.max(0, (data[i] / 255 - 0.3) / 0.4));
+      pixels.data[i * 4 + 3] = v * v * (3 - 2 * v) * 255;
+    }
+    pen.putImageData(pixels, 0, 0);
+    return this.stencil;
+  }
+
+  maskOf(image, key) {
     const old = this.masks.get(key);
     const reuse = this.hurry && old && old.reused < Math.min(MAX_REUSE, Math.floor(this.person.costMs / MASK_BUDGET_MS));
     const data = reuse ? old.data : this.person.find(image);
     this.masks.set(key, { data, reused: reuse ? old.reused + 1 : 0 });
     if (this.masks.size > 4) this.masks.delete(this.masks.keys().next().value);
+    return data;
+  }
+
+  findPerson(image, key) {
+    const data = this.maskOf(image, key);
     const { gl } = this;
     this.bind(2, this.maskTexture);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);

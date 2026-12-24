@@ -1,9 +1,12 @@
+import { EFFECT_LIBRARY, renderEffectFrame } from './effects_library.js';
+
 // Trộn hình của hai đoạn. `k` chạy từ 0 (đoạn trước) tới 1 (đoạn sau).
 export const TRANSITION_NAMES = {
   dissolve: 'Hòa tan', fade: 'Qua màu đen', slide: 'Trượt', zoom: 'Phóng', whip: 'Quét nhanh',
   glitch: 'Nhiễu', lightLeak: 'Lóe sáng', flash: 'Chớp trắng', wipe: 'Gạt ngang', ink: 'Loang mực',
   circle: 'Mở tròn', blinds: 'Rèm lá', push: 'Đẩy lên', spin: 'Xoay', pixel: 'Vỡ khối', clock: 'Kim đồng hồ', doors: 'Mở cửa',
   blurFade: 'Nhòe dần', cover: 'Phủ trang', shake: 'Rung lắc', shrink: 'Thu về', strips: 'Cắt so le', diamond: 'Ô thoi', lineWipe: 'Gạt vạch sáng',
+  ...Object.fromEntries(Object.entries(EFFECT_LIBRARY).filter(([, { trigger }]) => trigger === 'cut').map(([id, { name }]) => [id, name])),
 };
 
 // Các giọt mực loang dần. Vị trí cố định nên Preview và bản xuất giống hệt nhau.
@@ -62,6 +65,10 @@ function drawBlocks(ctx, image, share, w, h) {
 }
 
 export function mix(ctx, a, b, type, k, w, h) {
+  if (EFFECT_LIBRARY[type]) {
+    renderEffectFrame(ctx, a, type, { progress: k, timeSec: k, nextFrame: b });
+    return;
+  }
   const draw = (image, { x = 0, y = 0, scale = 1, turn = 0, alpha = 1, filter = 'none' } = {}) => {
     ctx.save();
     ctx.globalAlpha = alpha;

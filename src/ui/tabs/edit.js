@@ -9,6 +9,7 @@ import { patchItem } from '../../core/timeline/layer-tools.js';
 import { isReversed } from '../../core/timeline/swap-media.js';
 import { aspectOf, ASPECTS } from '../../core/project/defaults.js';
 import { duration, mediaOf } from '../../core/timeline/time.js';
+import { EFFECT_LIBRARY } from '../../render/effects_library.js';
 import { TRANSITION_NAMES } from '../../render/transitions.js';
 import { card, noneCard } from '../cards.js';
 import { el, formatLength, formatOffset, toast } from '../dom.js';
@@ -50,8 +51,9 @@ function transitionPanel({ store, player }, seg, index) {
   const enter = p.transitions.find((t) => t.toSegmentId === seg.id);
   const length = enter?.durationSec || 0.6;
   const pick = (type) => {
+    const span = EFFECT_LIBRARY[type]?.duration ?? length;
     const at = seg.timeRange.startSec;
-    if (store.edit((project) => setTransition(project, seg.id, type, length), describe) && type !== 'none') player.preview({ startSec: Math.max(0, at - length / 2 - 0.5), endSec: at + length / 2 + 0.5 });
+    if (store.edit((project) => setTransition(project, seg.id, type, span), describe) && type !== 'none') player.preview({ startSec: Math.max(0, at - span / 2 - 0.5), endSec: at + span / 2 + 0.5 });
   };
   return [
     enter && row(slider(store, { id: 'trans-length', label: 'Độ dài', value: enter.durationSec, min: 0.1, max: 3, step: 0.1, show: seconds }, (project, v) => setTransition(project, seg.id, enter.type, v))),
